@@ -155,7 +155,7 @@
 - Proofread the documentation and error/warning message texts, correcting spelling, grammar, and formatting, using AI assistance.
 - nanoflann was updated to version 2.1.0
 - nanoflann is now configured not to link against the threads library, which eliminates linking issues on some platforms. igraph does not use nanoflann's multiprocessing features, so the threads library was not needed for this purpose.
-- Infomap was updated to version 2.15.1. The vendored copy is now unmodified upstream source.
+- Infomap was updated to upstream commit e13ee372, which comes after version 2.15.1. The vendored copy is now unmodified upstream source.
 - Performance improvement for `igraph_count_reachable()`. Thanks to Jonathan Berg @jberg5 for contributing this in #2926!
 - Performance improvement for `igraph_simple_cycles()` and `igraph_simple_cycles_callback()` on large graphs where the search starts from many vertices, such as sparse graphs or graphs with many small cycles. The bookkeeping done for each start vertex no longer scales with the size of the whole graph (PR #2947).
 - `igraph_matrix_is_symmetric()` is now about 1.7 to 3 times faster on large matrices (a thousand rows or more), depending on the CPU and compiler, and up to 6 times faster when the size is a power of two. This was achieved through cache blocking. Performance on small matrices is unchanged. This also speeds up `igraph_adjacency()` with `IGRAPH_ADJ_UNDIRECTED`.
