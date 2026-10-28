@@ -44,6 +44,12 @@ int main(void) {
     printf("Membership: "); print_vector_int(&membership);
     printf("Generators: "); print_vector_int(&generators);
 
+    {
+        igraph_real_t modularity = 0;
+        igraph_community_voronoi(&graph, NULL, NULL, &modularity, NULL, NULL, IGRAPH_ALL, -1);
+        IGRAPH_ASSERT(isnan(modularity));
+    }
+
     igraph_destroy(&graph);
 
     printf("\nZachary:\n");
