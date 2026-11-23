@@ -43,6 +43,7 @@
 #define NETDATATYPES_H
 
 #include "igraph_types.h"
+#include "igraph_bitset.h"
 
 #include <cassert>
 #include <cstring>
@@ -63,10 +64,9 @@ template <class DATA>
 class HugeArray {
     igraph_int_t size = 2;
     unsigned int highest_field_index = 0;
-    const igraph_int_t max_bit_left = 1UL << 31; //wir setzen das 31. Bit auf 1
     igraph_int_t max_index = 0;
     DATA *data;
-    DATA *fields[32];
+    DATA *fields[IGRAPH_INTEGER_SIZE];
 public:
     HugeArray();
     HugeArray(const HugeArray &) = delete;
@@ -300,22 +300,15 @@ template <class DATA> HugeArray<DATA>::~HugeArray() {
 template <class DATA>
 HUGE_INDEX HugeArray<DATA>::get_huge_index(igraph_int_t index) const {
     HUGE_INDEX h_index;
-    unsigned int shift_index = 0;
-    igraph_int_t help_index;
-    help_index = index;
     if (index < 2) {
         h_index.field_index = 0;
         h_index.in_field_index = index;
         return h_index;
     }
-    // wie oft muessen wir help_index nach links shiften, damit das 31. Bit gesetzt ist??
-    while (!(max_bit_left & help_index)) {
-        help_index <<= 1;
-        shift_index++;
-    }
-    h_index.field_index = 31 - shift_index;   // das hoechste  besetzte Bit im Index
-    help_index = igraph_int_t(1) << h_index.field_index;  // in help_index wird das hoechste besetzte Bit von Index gesetzt
-    h_index.in_field_index = (index ^ help_index); // index XOR help_index, womit alle bits unter dem hoechsten erhalten bleiben
+    // position of the most significant set bit of index
+    h_index.field_index = IGRAPH_INTEGER_SIZE - 1 - IGRAPH_CLZ(igraph_uint_t(index));
+    // clear that bit, keeping all bits below it
+    h_index.in_field_index = index ^ (igraph_int_t(1) << h_index.field_index);
     return h_index;
 }
 
