@@ -4,8 +4,6 @@ on:
   push:
     branches:
       - '**'
-      - '!appveyor/**'
-      - '!travis/**'
   pull_request:
 
 env:
