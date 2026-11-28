@@ -25,6 +25,7 @@
 
 #include "core/interruption.h"
 #include "linalg/arpack_internal.h"
+#include "math/safe_intop.h"
 
 #include "igraph_memory.h"
 #include "igraph_random.h"
@@ -156,6 +157,54 @@ igraph_arpack_options_t* igraph_arpack_options_get_default(void) {
     return &igraph_i_arpack_options_default;
 }
 
+/*
+ * ARPACK, like BLAS and LAPACK, uses int for array sizes and for indexing.
+ * Checks that the arrays needed for the given n, ldv and ncv have sizes that
+ * fit into an int. On success, the minimum size of the workl array is stored
+ * in 'lworkl', which may be NULL.
+ *
+ * Code translated from Fortran with f2c, such as the vendored ARPACK and
+ * BLAS, indexes a matrix with leading dimension ld as a[i + j * ld] with
+ * 1-based i and j, so the index can exceed the size of the array by up to
+ * ld. Therefore each size plus the largest leading dimension must fit.
+ */
+static igraph_error_t igraph_i_arpack_check_sizes(igraph_int_t n, igraph_int_t ldv,
+                                                  igraph_int_t ncv, igraph_bool_t symmetric,
+                                                  igraph_int_t *lworkl) {
+    igraph_int_t maxdim = n > ldv ? n : ldv;
+    igraph_int_t v_size, workd_size, workl_size;
+
+    if (ncv > maxdim) {
+        maxdim = ncv;
+    }
+
+    IGRAPH_SAFE_MULT(maxdim, ncv, &v_size);
+    IGRAPH_SAFE_MULT(3, n, &workd_size);
+    if (symmetric) {
+        /* ncv * (ncv + 8) */
+        IGRAPH_SAFE_ADD(ncv, 8, &workl_size);
+        IGRAPH_SAFE_MULT(ncv, workl_size, &workl_size);
+    } else {
+        /* 3 * ncv * (ncv + 2) */
+        IGRAPH_SAFE_ADD(ncv, 2, &workl_size);
+        IGRAPH_SAFE_MULT(ncv, workl_size, &workl_size);
+        IGRAPH_SAFE_MULT(3, workl_size, &workl_size);
+    }
+
+    if (v_size > INT_MAX - maxdim || workd_size > INT_MAX - maxdim ||
+        workl_size > INT_MAX - maxdim) {
+        IGRAPH_ERRORF("Problem too large for ARPACK: with n = %" IGRAPH_PRId
+                      " and ncv = %" IGRAPH_PRId ", the size of its work arrays "
+                      "would exceed the range of int.", IGRAPH_EOVERFLOW, n, ncv);
+    }
+
+    if (lworkl) {
+        *lworkl = workl_size;
+    }
+
+    return IGRAPH_SUCCESS;
+}
+
 /**
  * \function igraph_arpack_storage_init
  * \brief Initializes ARPACK storage.
@@ -197,6 +246,7 @@ igraph_error_t igraph_arpack_storage_init(igraph_arpack_storage_t *s, igraph_int
     if (maxldv > INT_MAX) {
         IGRAPH_ERROR("Maximum LDV parameter too large for ARPACK.", IGRAPH_EOVERFLOW);
     }
+    IGRAPH_CHECK(igraph_i_arpack_check_sizes(maxn, maxldv, maxncv, symm, NULL));
 
     s->maxn = (int) maxn;
     s->maxncv = (int) maxncv;
@@ -906,6 +956,7 @@ igraph_error_t igraph_arpack_rssolve(igraph_arpack_function_t *fun, void *extra,
     int *select, i;
 
     int ido = 0;
+    igraph_int_t lworkl;
     int rvec = vectors || storage ? 1 : 0; /* calculate eigenvectors? */
     char *all = "A";
 
@@ -931,8 +982,10 @@ igraph_error_t igraph_arpack_rssolve(igraph_arpack_function_t *fun, void *extra,
     if (options->ncv == 0) {
         igraph_i_arpack_auto_ncv(options, /* symmetric = */ true, storage);
     }
+    IGRAPH_CHECK(igraph_i_arpack_check_sizes(options->n, options->ldv, options->ncv,
+                                             /* symmetric = */ true, &lworkl));
     if (options->lworkl == 0) {
-        options->lworkl = options->ncv * (options->ncv + 8);
+        options->lworkl = (int) lworkl;
     }
     if (options->which[0] == 'X') {
         options->which[0] = 'L';
@@ -1180,6 +1233,7 @@ igraph_error_t igraph_arpack_rnsolve(igraph_arpack_function_t *fun, void *extra,
     int *select, i;
 
     int ido = 0;
+    igraph_int_t lworkl;
     int rvec = vectors || storage ? 1 : 0;
     char *all = "A";
 
@@ -1206,8 +1260,10 @@ igraph_error_t igraph_arpack_rnsolve(igraph_arpack_function_t *fun, void *extra,
     if (options->ncv == 0) {
         igraph_i_arpack_auto_ncv(options, /* symmetric = */ false, storage);
     }
+    IGRAPH_CHECK(igraph_i_arpack_check_sizes(options->n, options->ldv, options->ncv,
+                                             /* symmetric = */ false, &lworkl));
     if (options->lworkl == 0) {
-        options->lworkl = 3 * options->ncv * (options->ncv + 2);
+        options->lworkl = (int) lworkl;
     }
     if (options->which[0] == 'X') {
         options->which[0] = 'L';
