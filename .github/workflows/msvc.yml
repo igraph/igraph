@@ -1,0 +1,176 @@
+name: MSVC
+
+on:
+  push:
+    branches:
+      - '**'
+      - '!appveyor/**'
+      - '!travis/**'
+  pull_request:
+
+env:
+  CMAKE_GENERATOR: Ninja
+  CMAKE_COLOR_DIAGNOSTICS: ON
+  OMP_NUM_THREADS: 1
+  CCACHE_DIR: ${{ github.workspace }}/ccache
+  CCACHE_MAXSIZE: 256M
+  CTEST_PARALLEL_LEVEL: 4
+  CCACHE_VERSION: 4.14.3
+  WINFLEXBISON_VERSION: 2.5.26
+
+jobs:
+  build:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Each job uses a different MSVC toolset. The toolset given in 'vsver' must be installed
+          # on the runner image, see https://github.com/actions/runner-images
+          # An empty 'vsver' selects the newest one.
+          - name: static
+            os: windows-latest
+            arch: x64
+            vcpkg_triplet: x64-windows-static-md
+            shared: OFF
+            vsver: ''
+          - name: shared
+            os: windows-latest
+            arch: x64
+            vcpkg_triplet: x64-windows
+            shared: ON
+            vsver: '14.2' # VS2019
+          - name: static_32
+            os: windows-latest
+            arch: x86
+            vcpkg_triplet: x86-windows-static-md
+            shared: OFF
+            vsver: '14.4' # VS2022
+
+    name: msvc (${{ matrix.name }})
+
+    defaults:
+      run:
+        shell: cmd
+
+    steps:
+      # Download ccache and winflexbison directly instead of using Chocolatey: this is faster,
+      # and gives a native ccache on ARM64, where Chocolatey would install the x86_64 build.
+      - name: Install ccache and winflexbison
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ccache = "ccache-$env:CCACHE_VERSION-windows-${{ runner.arch == 'ARM64' && 'aarch64' || 'x86_64' }}"
+          $winflexbison = "win_flex_bison-$env:WINFLEXBISON_VERSION"
+          Invoke-WebRequest -MaximumRetryCount 3 -RetryIntervalSec 10 -OutFile "$env:RUNNER_TEMP\ccache.zip" `
+            "https://github.com/ccache/ccache/releases/download/v$env:CCACHE_VERSION/$ccache.zip"
+          Invoke-WebRequest -MaximumRetryCount 3 -RetryIntervalSec 10 -OutFile "$env:RUNNER_TEMP\winflexbison.zip" `
+            "https://github.com/lexxmark/winflexbison/releases/download/v$env:WINFLEXBISON_VERSION/$winflexbison.zip"
+          Expand-Archive "$env:RUNNER_TEMP\ccache.zip" "$env:RUNNER_TEMP\tools"
+          Expand-Archive "$env:RUNNER_TEMP\winflexbison.zip" "$env:RUNNER_TEMP\tools\$winflexbison"
+          "$env:RUNNER_TEMP\tools\$ccache" >> $env:GITHUB_PATH
+          "$env:RUNNER_TEMP\tools\$winflexbison" >> $env:GITHUB_PATH
+
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      # The env context does not contain the runner's environment variables, so pass them on as outputs.
+      - name: Get image information
+        id: image
+        shell: pwsh
+        run: |
+          echo "version=$env:ImageVersion" >> $env:GITHUB_OUTPUT
+          echo "vcpkg_root=$env:VCPKG_INSTALLATION_ROOT" >> $env:GITHUB_OUTPUT
+
+      # The caches are restored and saved in separate steps so that they are saved even when
+      # the build or the tests fail.
+      - name: Restore vcpkg cache
+        id: vcpkg-restore
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ steps.image.outputs.vcpkg_root }}\installed
+          key: vcpkg-${{ steps.image.outputs.version }}-${{ matrix.vcpkg_triplet }}-libxml2-core
+
+      # vcpkg integrate install is not needed since we pass the toolchain file to CMake.
+      # libxml2 is installed without its default features. Its iconv dependency would take
+      # several minutes to build, and igraph's tests only use UTF-8 GraphML files, which
+      # libxml2 supports without iconv.
+      - name: Install vcpkg dependencies
+        run: '"%VCPKG_INSTALLATION_ROOT%\vcpkg.exe" install libxml2[core]:${{ matrix.vcpkg_triplet }}'
+
+      - name: Save vcpkg cache
+        if: ${{ steps.vcpkg-restore.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ steps.image.outputs.vcpkg_root }}\installed
+          key: ${{ steps.vcpkg-restore.outputs.cache-primary-key }}
+
+      - name: Restore ccache cache
+        id: ccache-restore
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ env.CCACHE_DIR }}
+          key: ccache-msvc-${{ matrix.name }}-${{ github.ref_name }}-${{ github.sha }}
+          restore-keys: |
+            ccache-msvc-${{ matrix.name }}-${{ github.ref_name }}-
+            ccache-msvc-${{ matrix.name }}-
+
+      - name: Set up MSVC
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: ${{ matrix.arch }}
+          toolset: ${{ matrix.vsver }}
+
+      # Notes:
+      #  - CC and CXX are set so that CMake does not pick up another compiler, such as MinGW.
+      #  - VCPKG_APPLOCAL_DEPS=OFF disables copying dependency DLLs next to every executable. The native
+      #      vcpkg z-applocal command is implicated in intermittent file-sharing errors during parallel
+      #      builds (https://github.com/microsoft/vcpkg-tool/issues/2076). This is a temporary workaround
+      #      until that upstream bug is fixed. The legacy PowerShell alternative adds substantial overhead
+      #      when building hundreds of test executables.
+      #      Add the selected triplet's DLL directory to PATH before configuring instead. For shared
+      #      builds, test_helpers.cmake captures this PATH and adds the directory containing igraph.dll
+      #      to each test's environment.
+      - name: Configure
+        run: |
+          set CC=cl.exe
+          set CXX=cl.exe
+          set "PATH=%VCPKG_INSTALLATION_ROOT%\installed\${{ matrix.vcpkg_triplet }}\bin;%PATH%"
+          cmake -B build ^
+                -DIGRAPH_USE_INTERNAL_BLAS=ON ^
+                -DIGRAPH_USE_INTERNAL_LAPACK=ON ^
+                -DIGRAPH_USE_INTERNAL_ARPACK=ON ^
+                -DIGRAPH_USE_INTERNAL_GLPK=ON ^
+                -DIGRAPH_USE_INTERNAL_GMP=ON ^
+                -DIGRAPH_USE_INTERNAL_PLFIT=ON ^
+                -DIGRAPH_VERIFY_FINALLY_STACK=ON ^
+                -DBUILD_SHARED_LIBS=${{ matrix.shared }} ^
+                -DIGRAPH_ENABLE_TLS=ON ^
+                -DCMAKE_BUILD_TYPE=Release ^
+                -DUSE_CCACHE=ON ^
+                -DIGRAPH_PRINT_ARITH_HEADER=ON ^
+                -DVCPKG_TARGET_TRIPLET=${{ matrix.vcpkg_triplet }} ^
+                -DCMAKE_TOOLCHAIN_FILE=%VCPKG_INSTALLATION_ROOT%/scripts/buildsystems/vcpkg.cmake ^
+                -DVCPKG_APPLOCAL_DEPS=OFF ^
+                -DFLEX_KEEP_LINE_NUMBERS=ON
+
+      - name: Build
+        run: |
+          ccache -z
+          cmake --build build --target build_tests
+
+      - name: Test
+        run: ctest --test-dir build --output-on-failure --timeout 60
+
+      - name: Ccache statistics
+        if: ${{ !cancelled() }}
+        run: ccache -s
+
+      - name: Save ccache cache
+        if: ${{ !cancelled() && steps.ccache-restore.outcome == 'success' }}
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ env.CCACHE_DIR }}
+          key: ${{ steps.ccache-restore.outputs.cache-primary-key }}
