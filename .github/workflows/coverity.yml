@@ -37,4 +37,5 @@ jobs:
       with:
         email: ${{ secrets.COVERITY_SCAN_EMAIL }}
         token: ${{ secrets.COVERITY_SCAN_TOKEN }}
-        command: cmake --build ${{github.workspace}}/build --parallel
+        # Without a number, --parallel runs make -j with no limit. GitHub-hosted Linux runners have 4 cores.
+        command: cmake --build ${{github.workspace}}/build --parallel 4
