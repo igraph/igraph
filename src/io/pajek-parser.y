@@ -192,7 +192,7 @@ static const char* get_default_value_for_string_eattr(const char *attrname);
 %%
 
 input: nethead vertices edgeblock final_newlines {
-  if (context->vcount2 > 0) { check_bipartite(context); }
+  if (context->vcount2 > 0) { IGRAPH_YY_CHECK(check_bipartite(context)); }
   if (! context->eof) {
     /* In Pajek files, an empty line after *Vertices signifies the end of the network data.
      * If there is more data after one or more empty lines, we warn the user, as this
@@ -764,7 +764,7 @@ static igraph_error_t check_bipartite(igraph_i_pajek_parsedata_t *context) {
   for (igraph_int_t i=0; i<ne; i+=2) {
     igraph_int_t v1 = VECTOR(*edges)[i];
     igraph_int_t v2 = VECTOR(*edges)[i+1];
-    if ( (v1 < n1 && v2 < n1) || (v1 > n1 && v2 > n1) ) {
+    if ( (v1 < n1 && v2 < n1) || (v1 >= n1 && v2 >= n1) ) {
       IGRAPH_WARNING("Invalid edge in bipartite graph.");
     }
   }
