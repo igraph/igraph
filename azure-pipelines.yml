@@ -105,15 +105,26 @@ jobs:
 
   - job: linux_alpine
     steps:
+      - task: Cache@2
+        inputs:
+          key: 'ccache | "$(Agent.OS)" | "$(Agent.JobName)" | "$(Build.SourceVersion)"'
+          restoreKeys: |
+            ccache | "$(Agent.OS)" | "$(Agent.JobName)"
+          path: $(CCACHE_DIR)
+        displayName: Ccache
+
       # https://github.com/alpinelinux/alpine-chroot-install
+      # The chroot only sees the directory given with -i. Bind the whole pipeline workspace,
+      # not just the sources directory (the default), so that CCACHE_DIR is visible inside it.
       - bash: |
           set -e
           wget https://raw.githubusercontent.com/alpinelinux/alpine-chroot-install/v0.14.0/alpine-chroot-install && echo 'ccbf65f85cdc351851f8ad025bb3e65bae4d5b06  alpine-chroot-install' | sha1sum -c || exit 1
           alpine() { /alpine/enter-chroot -u "$USER" "$@"; }
-          sudo sh alpine-chroot-install -p 'build-base linux-headers git cmake ninja bison flex libxml2-dev' -k 'OMP_NUM_THREADS CTEST_.* CMAKE_.*'
+          sudo sh alpine-chroot-install -p 'build-base linux-headers git cmake ninja bison flex libxml2-dev ccache' -k 'OMP_NUM_THREADS CTEST_.* CMAKE_.* CCACHE_.*' -i "$(Pipeline.Workspace)"
           mkdir build && cd build
           alpine cmake .. -DIGRAPH_USE_INTERNAL_BLAS=ON -DIGRAPH_USE_INTERNAL_LAPACK=ON -DIGRAPH_USE_INTERNAL_ARPACK=ON -DIGRAPH_USE_INTERNAL_GLPK=ON -DIGRAPH_USE_INTERNAL_GMP=ON -DIGRAPH_USE_INTERNAL_PLFIT=ON -DIGRAPH_ENABLE_TLS=ON -DIGRAPH_VERIFY_FINALLY_STACK=ON
           alpine cmake --build . --target build_tests
+          alpine ccache -s
           alpine ctest --output-on-failure
 
   - job: macos
