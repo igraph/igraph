@@ -160,7 +160,7 @@ IGRAPH_BEGIN_C_DECLS
  */
 #define IGRAPH_BIT_NSLOTS(nbits) ((nbits + IGRAPH_INTEGER_SIZE - (igraph_int_t)(1)) / IGRAPH_INTEGER_SIZE)
 
-/* __GNUC__ already catch Clang in GNU mode. __clang__ also catches clang-cl. */
+/* __GNUC__ already catches Clang in GNU mode. __clang__ also catches clang-cl. */
 #if defined(__GNUC__) || defined(__clang__)
     /* GCC and Clang support these six builtins from very early versions. */
 
@@ -183,12 +183,12 @@ IGRAPH_BEGIN_C_DECLS
      * when available and safe, otherwise use a fallback implementation. */
 
     /* With MSVC, __popcnt() and __popcnt64() compile even for targets that do
-     * not support these instructiosn. We enable these only for targets which are
+     * not support these instructions. We enable these only for targets which are
      * confirmed to support them, and accept a software fallback for targets
      * where this cannot be checked in any simple way. The following check is partly
      * borrowed from the Microsoft STL, see
-     * https://github.com/microsoft/STL/blob/0cabaf3c7e0a73fe3040aabce40cd8833e80392b/stl/inc/__msvc_bit_utils.hpp#L273-L283 
-     * 
+     * https://github.com/microsoft/STL/blob/0cabaf3c7e0a73fe3040aabce40cd8833e80392b/stl/inc/__msvc_bit_utils.hpp#L273-L283
+     *
      * MSVC added the ARM64 and ARM64EC intrinsics in Visual Studio 2022 17.11,
      * which has version 1941.
      */
