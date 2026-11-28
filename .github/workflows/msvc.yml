@@ -46,6 +46,12 @@ jobs:
             vcpkg_triplet: x86-windows-static-md
             shared: OFF
             vsver: '14.4' # VS2022
+          - name: static_arm64
+            os: windows-11-arm
+            arch: arm64
+            vcpkg_triplet: arm64-windows-static-md
+            shared: OFF
+            vsver: ''
 
     name: msvc (${{ matrix.name }})
 
