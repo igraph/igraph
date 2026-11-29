@@ -845,8 +845,12 @@ igraph_error_t igraph_sparsemat_fkeep(
 
 igraph_error_t igraph_sparsemat_dropzeros(igraph_sparsemat_t *A) {
 
-    if (!cs_dropzeros(A->cs)) {
-        IGRAPH_ERROR("Cannot drop zeros from sparse matrix", IGRAPH_FAILURE);
+    if (!igraph_sparsemat_is_cc(A)) {
+        IGRAPH_ERROR("The sparse matrix is not in compressed format.", IGRAPH_EINVAL);
+    }
+    /* cs_dropzeros() returns the number of remaining entries, or -1 on error. */
+    if (cs_dropzeros(A->cs) < 0) {
+        IGRAPH_ERROR("Cannot drop zeros from sparse matrix.", IGRAPH_FAILURE);
     }
 
     return IGRAPH_SUCCESS;
