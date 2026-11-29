@@ -2243,7 +2243,6 @@ igraph_bool_t FUNCTION(igraph_vector, contains_sorted)(const TYPE(igraph_vector)
  *
  * \param v The vector.
  * \param by The constant.
- * \return Error code. The current implementation always returns with success.
  *
  * Added in version 0.2.</para><para>
  *
