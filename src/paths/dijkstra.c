@@ -361,7 +361,7 @@ igraph_error_t igraph_distances_dijkstra(
  *       edge weight may be NaN. If either case does not hold, an error
  *       is returned. If this is a null pointer, then the unweighted
  *       version, \ref igraph_get_shortest_paths() is called.
- * \param mode The type of shortest paths to be use for the
+ * \param mode The type of shortest paths to be used for the
  *        calculation in directed graphs. Possible values:
  *        \clist
  *        \cli IGRAPH_OUT
@@ -764,7 +764,7 @@ igraph_error_t igraph_get_shortest_path_dijkstra(const igraph_t *graph,
  *       edge weight may be NaN. If either case does not hold, an error
  *       is returned. If this is a null pointer, then the unweighted
  *       version, \ref igraph_get_all_shortest_paths() is called.
- * \param mode The type of shortest paths to be use for the
+ * \param mode The type of shortest paths to be used for the
  *        calculation in directed graphs. Possible values:
  *        \clist
  *        \cli IGRAPH_OUT
