@@ -150,7 +150,7 @@ igraph_error_t igraph_static_fitness_game(igraph_t *graph, igraph_int_t no_of_ed
         IGRAPH_ERRORF("Number of edges cannot be negative, got %" IGRAPH_PRId ".", IGRAPH_EINVAL, no_of_edges);
     }
 
-    if (no_of_edges > IGRAPH_ECOUNT_MAX && (no_of_nodes == 0 && no_of_edges > 0)) {
+    if (no_of_edges > IGRAPH_ECOUNT_MAX || (no_of_nodes == 0 && no_of_edges > 0)) {
         IGRAPH_ERROR("Too many edges requested.", IGRAPH_EINVAL);
     }
 
