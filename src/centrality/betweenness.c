@@ -588,6 +588,10 @@ igraph_error_t igraph_betweenness_cutoff(
 
     IGRAPH_CHECK(betweenness_check_weights(weights, no_of_edges));
 
+    if (isnan(cutoff)) {
+        IGRAPH_ERROR("The cutoff must not be NaN.", IGRAPH_EINVAL);
+    }
+
     if (weights) {
         IGRAPH_CHECK(igraph_inclist_init(graph, &inclist, mode, IGRAPH_NO_LOOPS));
         IGRAPH_FINALLY(igraph_inclist_destroy, &inclist);
@@ -842,6 +846,10 @@ igraph_error_t igraph_edge_betweenness_cutoff(
     mode = directed ? IGRAPH_OUT : IGRAPH_ALL;
 
     IGRAPH_CHECK(betweenness_check_weights(weights, no_of_edges));
+
+    if (isnan(cutoff)) {
+        IGRAPH_ERROR("The cutoff must not be NaN.", IGRAPH_EINVAL);
+    }
 
     IGRAPH_CHECK(igraph_inclist_init(graph, &inclist, mode, IGRAPH_NO_LOOPS));
     IGRAPH_FINALLY(igraph_inclist_destroy, &inclist);

@@ -113,6 +113,10 @@ igraph_error_t igraph_distances_dijkstra_cutoff(
         igraph_neimode_t mode,
         igraph_real_t cutoff) {
 
+    if (isnan(cutoff)) {
+        IGRAPH_ERROR("The cutoff must not be NaN.", IGRAPH_EINVAL);
+    }
+
     igraph_bool_t negative_weights;
     IGRAPH_CHECK(igraph_i_validate_distance_weights(graph, weights, &negative_weights));
     if (negative_weights) {
