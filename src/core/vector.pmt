@@ -2155,6 +2155,9 @@ igraph_bool_t FUNCTION(igraph_vector, binsearch)(const TYPE(igraph_vector) *v,
  *        it should be inserted (to keep the vector sorted).
  * \param start The start position of the slice to search (inclusive).
  * \param end The end position of the slice to search (exclusive).
+ *        \p start must not be negative or larger than \p end, and \p end
+ *        must not exceed the length of \p v. If \p start equals \p end,
+ *        the slice is empty, false is returned and \p pos is set to \p start.
  * \return True if \p what is found in the vector, false otherwise.
  *
  * Time complexity: O(log(n)),
@@ -2163,18 +2166,10 @@ igraph_bool_t FUNCTION(igraph_vector, binsearch)(const TYPE(igraph_vector) *v,
 
 igraph_bool_t FUNCTION(igraph_vector, binsearch_slice)(const TYPE(igraph_vector) *v,
         BASE what, igraph_int_t *pos, igraph_int_t start, igraph_int_t end) {
-    igraph_int_t left  = start;
-    igraph_int_t right = end - 1;
-
-    if (left < 0)
-        IGRAPH_ERROR("Invalid start position.", IGRAPH_EINVAL);
-
-    if (right >= FUNCTION(igraph_vector, size)(v))
-        IGRAPH_ERROR("Invalid end position.", IGRAPH_EINVAL);
-
-    if (left > right)
-        IGRAPH_ERROR("Invalid slice, start position must be smaller than end position.",
-                     IGRAPH_EINVAL);
+    /* This function cannot return an error code, so invalid slices are
+     * treated as a programming error. */
+    const igraph_int_t size = FUNCTION(igraph_vector, size)(v);
+    IGRAPH_ASSERT(0 <= start && start <= end && end <= size);
 
     return FUNCTION(igraph_i_vector, binsearch_slice)(v, what, pos, start, end);
 }
