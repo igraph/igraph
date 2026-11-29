@@ -57,10 +57,9 @@ void igraph_ncol_yylex_destroy_wrapper (void *scanner ) {
  * whitespace. They may be followed by an optional number,
  * the weight of the edge; the number can be negative and can be in
  * scientific notation. If there is no weight specified for an edge it
- * is assumed to be zero.
+ * is assumed to be 1.
  *
  * </para><para>
- * The resulting graph is always undirected.
  * LGL cannot deal with files which contain multiple or loop edges,
  * this is however not checked here, as \a igraph is happy with
  * these.
