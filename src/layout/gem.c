@@ -99,15 +99,15 @@ igraph_error_t igraph_layout_gem(const igraph_t *graph, igraph_matrix_t *res,
         IGRAPH_ERRORF("In GEM layout, seed matrix number of columns should be 2, got %" IGRAPH_PRId ".",
                 IGRAPH_EINVAL, igraph_matrix_ncol(res));
     }
-    if (temp_max <= 0) {
+    if (!(temp_max > 0)) {
         IGRAPH_ERRORF("Maximum temperature should be positive in GEM layout, got %g.",
                 IGRAPH_EINVAL, temp_max);
     }
-    if (temp_min <= 0) {
+    if (!(temp_min > 0)) {
         IGRAPH_ERRORF("Minimum temperature should be positive in GEM layout, got %g.",
                 IGRAPH_EINVAL, temp_min);
     }
-    if (temp_init <= 0) {
+    if (!(temp_init > 0)) {
         IGRAPH_ERRORF("Initial temperature should be positive in GEM layout, got %g.",
                 IGRAPH_EINVAL, temp_init);
     }

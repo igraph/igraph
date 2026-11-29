@@ -115,7 +115,7 @@ igraph_error_t igraph_layout_drl_3d(const igraph_t *graph, igraph_matrix_t *res,
         if (igraph_vector_size(weights) != no_of_edges) {
             IGRAPH_ERROR("Length of weight vector does not match number of edges.", IGRAPH_EINVAL);
         }
-        if (no_of_edges > 0 && igraph_vector_min(weights) <= 0) {
+        if (no_of_edges > 0 && !(igraph_vector_min(weights) > 0)) {
             IGRAPH_ERROR("Weights must be positive for DrL layout.", IGRAPH_EINVAL);
         }
     }

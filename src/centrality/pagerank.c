@@ -465,7 +465,7 @@ igraph_error_t igraph_personalized_pagerank(
         igraph_pagerank_algo_t algo,
         igraph_arpack_options_t *options) {
 
-    if (damping < 0.0 || damping > 1.0) {
+    if (!(damping >= 0.0 && damping <= 1.0)) {
         IGRAPH_ERROR("The PageRank damping factor must be in the range [0,1].", IGRAPH_EINVAL);
     }
 
