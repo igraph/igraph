@@ -12,6 +12,7 @@
 ### Changed
 
 - `igraph_transitive_closure()` now copies graph and vertex attributes to the result. Edge attributes are not copied, as the edges of the closure do not correspond to edges of the original graph (#2932).
+- `igraph_sparse_adjacency()` and `igraph_sparse_weighted_adjacency()` now run in linear time in the `IGRAPH_ADJ_MAX`, `IGRAPH_ADJ_MIN`, `IGRAPH_ADJ_PLUS` and `IGRAPH_ADJ_UNDIRECTED` modes. Previously, they could take time quadratic in the number of vertices, e.g. for star graphs.
 
 ### Fixed
 
