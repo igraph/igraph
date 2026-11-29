@@ -43,7 +43,7 @@
  *        is true, then this matrix is also used as the
  *        starting point of the algorithm.
  * \param use_seed Boolean, whether to use the supplied coordinates in
- *        \p res as the starting point. If false (zero), then a
+ *        \p res as the starting point. If \c false, then a
  *        uniform random starting point is used.
  * \param maxiter The maximum number of iterations to
  *        perform. Updating a single vertex counts as an iteration.

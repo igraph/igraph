@@ -68,7 +68,7 @@
  *        contain the result (x-positions in column zero and
  *        y-positions in column one) and will be resized if needed.
  * \param use_seed Boolean, whether to use the values supplied in the
- *        \p res argument as the initial configuration. If zero and there
+ *        \p res argument as the initial configuration. If \c false and there
  *        are any limits on the X or Y coordinates, then a random initial
  *        configuration is used. Otherwise the vertices are placed on a
  *        circle of radius 1 as the initial configuration.
@@ -372,7 +372,7 @@ igraph_error_t igraph_layout_kamada_kawai(const igraph_t *graph, igraph_matrix_t
  *        contain the result (x-, y- and z-positions in columns one
  *        through three) and will be resized if needed.
  * \param use_seed Boolean, whether to use the values supplied in the
- *        \p res argument as the initial configuration. If zero and there
+ *        \p res argument as the initial configuration. If \c false and there
  *        are any limits on the x, y or z coordinates, then a random initial
  *        configuration is used. Otherwise the vertices are placed uniformly
  *        on a sphere of radius 1 as the initial configuration.
