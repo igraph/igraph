@@ -617,7 +617,7 @@ igraph_error_t igraph_strvector_push_back_len(
 
 /**
  * \ingroup strvector
- * \function igraph_strvector_print
+ * \function igraph_strvector_fprint
  * \brief Prints a string vector to a file.
  *
  * \param sv The string vector.
@@ -638,6 +638,7 @@ igraph_error_t igraph_strvector_fprint(const igraph_strvector_t *sv, FILE *file,
     return IGRAPH_SUCCESS;
 }
 
+#ifndef USING_R
 /**
  * \ingroup strvector
  * \function igraph_strvector_print
@@ -647,7 +648,6 @@ igraph_error_t igraph_strvector_fprint(const igraph_strvector_t *sv, FILE *file,
  * \param sep The separator to print between strings.
  * \return Error code.
  */
-#ifndef USING_R
 igraph_error_t igraph_strvector_print(const igraph_strvector_t *sv,
                                       const char *sep) {
     return igraph_strvector_fprint(sv, stdout, sep);
