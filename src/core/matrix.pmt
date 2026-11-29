@@ -348,7 +348,6 @@ static void FUNCTION(igraph_i, transpose_copy)(
  *    \c IGRAPH_COLUMN_MAJOR to write it in column-major format. Currently
  *    igraph uses column-major storage internally, thus \c IGRAPH_COLUMN_MAJOR
  *    is much faster.
- * \return Error code.
  *
  * Time complexity: O(n),
  * n is the number of
