@@ -415,7 +415,7 @@ static igraph_int_t igraph_i_which_max_active_ratio(
  *     zero. See \ref igraph_community_to_membership() for details. The
  *     matrix will be resized as needed.
  * \param bridges Pointer to an initialized vector or \c NULL. If not
- *     \c NULL then the indices into \p result of all edges which caused
+ *     \c NULL then the indices into \p removed_edges of all edges which caused
  *     one of the \p merges will be put here. This is equivalent to all edge removals
  *     which separated the network into more components, in reverse order.
  * \param modularity If not a null pointer, then the modularity values
