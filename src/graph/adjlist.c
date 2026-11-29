@@ -308,13 +308,14 @@ igraph_error_t igraph_adjlist_init_empty(igraph_adjlist_t *al, igraph_int_t no_o
  *   or both (\c IGRAPH_ALL) types of neighbors (in the
  *   complementer graph) to include in the adjacency list. It is
  *   ignored for undirected networks.
- * \param loops Specifies how to treat loop edges. \c IGRAPH_NO_LOOPS will not
- *   include loop edges in the returned adjacency list. \c IGRAPH_LOOPS_ONCE
- *   will include vertex \p i in the adjacency list of vertex \p i \em once if
- *   the original graph did not have a loop edge incident on vertex \p i,
- *   while \c IGRAPH_LOOPS_TWICE will include vertex \p i \em twice \em if
- *   \p mode is set to \c IGRAPH_ALL (otherwise it is treated the same way as
- *   \c IGRAPH_LOOPS_ONCE ).
+ * \param loops Specifies how to treat self-loops. \c IGRAPH_NO_LOOPS will not
+ *   include self-loops in the returned adjacency list. The other two values
+ *   add a self-loop to vertex \c i only if the original graph did not have a
+ *   self-loop on vertex \c i. \c IGRAPH_LOOPS_ONCE includes vertex \c i
+ *   in the adjacency list of vertex \c i \em once, while
+ *   \c IGRAPH_LOOPS_TWICE includes it \em twice for undirected graphs and
+ *   for directed graphs with \p mode set to \c IGRAPH_ALL. In other cases,
+ *   \c IGRAPH_LOOPS_TWICE is treated the same way as \c IGRAPH_LOOPS_ONCE.
  * \return Error code.
  *
  * \sa \ref igraph_adjlist_init(), \ref igraph_complementer()
