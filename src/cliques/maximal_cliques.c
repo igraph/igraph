@@ -550,13 +550,13 @@ igraph_error_t igraph_i_maximal_cliques_callback(
  * hold on to it.
  *
  * \param graph The input graph. Edge directions are ignored.
- * \param cliquehandler_fn Callback function to be called for each clique.
- * See also \ref igraph_clique_handler_t.
- * \param arg Extra argument to supply to \p cliquehandler_fn.
  * \param min_size Integer giving the minimum size of the cliques to be
  *   returned. If negative or zero, no lower bound will be used.
  * \param max_size Integer giving the maximum size of the cliques to be
  *   returned. If negative or zero, no upper bound will be used.
+ * \param cliquehandler_fn Callback function to be called for each clique.
+ * See also \ref igraph_clique_handler_t.
+ * \param arg Extra argument to supply to \p cliquehandler_fn.
  * \return Error code.
  *
  * \sa \ref igraph_maximal_cliques(), \ref igraph_cliques_callback().
