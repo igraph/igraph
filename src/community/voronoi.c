@@ -536,6 +536,10 @@ igraph_error_t igraph_community_voronoi(
         IGRAPH_ERROR("Edge weight vector size does not match edge count.", IGRAPH_EINVAL);
     }
 
+    if (isnan(r)) {
+        IGRAPH_ERROR("The radius must not be NaN.", IGRAPH_EINVAL);
+    }
+
     IGRAPH_CHECK(igraph_is_simple(graph, &simple, mode == IGRAPH_ALL ? IGRAPH_UNDIRECTED : IGRAPH_DIRECTED));
     if (! simple) {
         IGRAPH_ERROR("The graph must be simple for Voronoi communities.", IGRAPH_EINVAL);

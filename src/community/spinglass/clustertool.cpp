@@ -249,10 +249,10 @@ static igraph_error_t igraph_i_community_spinglass_orig(
                 IGRAPH_EINVAL);
         }
     }
-    if (coolfact < 0 || coolfact >= 1.0) {
+    if (!(coolfact >= 0 && coolfact < 1.0)) {
         IGRAPH_ERROR("Cooling factor must be positive and strictly smaller than 1.", IGRAPH_EINVAL);
     }
-    if (gamma < 0.0) {
+    if (!(gamma >= 0.0)) {
         IGRAPH_ERROR("Gamma value must not be negative.", IGRAPH_EINVAL);
     }
     if ( !(starttemp == 0 && stoptemp == 0) ) {
@@ -451,7 +451,7 @@ igraph_error_t igraph_community_spinglass_single(const igraph_t *graph,
             }
             use_weights = 1;
         }
-        if (gamma < 0.0) {
+        if (!(gamma >= 0.0)) {
             IGRAPH_ERROR("Invalid gamma value.", IGRAPH_EINVAL);
         }
         if (vertex < 0 || vertex >= igraph_vcount(graph)) {
@@ -529,10 +529,10 @@ static igraph_error_t igraph_i_community_spinglass_negative(
         }
         use_weights = true;
     }
-    if (coolfact < 0 || coolfact >= 1.0) {
+    if (!(coolfact >= 0 && coolfact < 1.0)) {
         IGRAPH_ERROR("Cooling factor must be positive and strictly smaller than 1.", IGRAPH_EINVAL);
     }
-    if (gamma < 0.0) {
+    if (!(gamma >= 0.0)) {
         IGRAPH_ERROR("Gamma value must not be negative.", IGRAPH_EINVAL);
     }
     if ( !(starttemp == 0 && stoptemp == 0) ) {

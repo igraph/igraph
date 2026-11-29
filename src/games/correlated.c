@@ -109,7 +109,7 @@ igraph_error_t igraph_correlated_game(igraph_t *new_graph, const igraph_t *old_g
     igraph_real_t next_e, next_a, next_d;
     igraph_bool_t simple;
 
-    if (corr < 0 || corr > 1) {
+    if (!(corr >= 0 && corr <= 1)) {
         IGRAPH_ERRORF("Correlation must be in [0,1] in correlated Erdos-Renyi game, got %g.",
                       IGRAPH_EINVAL, corr);
     }

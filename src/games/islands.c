@@ -78,7 +78,7 @@ igraph_error_t igraph_simple_interconnected_islands_game(
     if (islands_size < 0) {
         IGRAPH_ERRORF("Size of islands cannot be negative, got %" IGRAPH_PRId ".", IGRAPH_EINVAL, islands_size);
     }
-    if (islands_pin < 0 || islands_pin > 1) {
+    if (!(islands_pin >= 0 && islands_pin <= 1)) {
         IGRAPH_ERRORF("Edge probability within islands should be between 0 and 1, got %g.", IGRAPH_EINVAL, islands_pin);
     }
     if (n_inter < 0) {
