@@ -44,7 +44,7 @@ static void igraph_i_citing_cited_type_game_free (
  * This is a quite special stochastic graph generator, it models an
  * evolving graph. In each time step a single vertex is added to the
  * network and it cites a number of other vertices (as specified by
- * the \p edges_per_step argument). The cited vertices are selected
+ * the \p edges_per_node argument). The cited vertices are selected
  * based on the last time they were cited. Time is measured by the
  * addition of vertices and it is binned into \p agebins bins.
  * So if the current time step is \c t and the last citation to a
@@ -64,7 +64,7 @@ static void igraph_i_citing_cited_type_game_free (
  *
  * </para><para>
  * Note that this function generates networks with multiple edges if
- * \p edges_per_step is bigger than one, call \ref igraph_simplify()
+ * \p edges_per_node is bigger than one, call \ref igraph_simplify()
  * on the result to get rid of these edges.
  *
  * \param graph Pointer to an uninitialized graph object, the result

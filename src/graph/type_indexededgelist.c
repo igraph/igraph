@@ -623,7 +623,7 @@ igraph_error_t igraph_delete_edges(igraph_t *graph, igraph_es_t edges) {
  * This function changes the IDs of the vertices (except in some very
  * special cases, but these should not be relied on anyway). You can use the
  * \p map argument to obtain the mapping from old vertex IDs to the new ones,
- * and the \p newmap argument to obtain the reverse mapping.
+ * and the \p invmap argument to obtain the reverse mapping.
  *
  * </para><para>
  * This function invalidates all iterators.

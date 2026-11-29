@@ -736,7 +736,7 @@ void FUNCTION(igraph_vector, null)(TYPE(igraph_vector) *v) {
  *
  * Sets each element of the vector to the supplied constant.
  *
- * \param vector The vector to work on.
+ * \param v The vector to work on.
  * \param e The element to fill with.
  *
  * Time complexity: O(n), the size of the vector.
@@ -874,8 +874,8 @@ BASE FUNCTION(igraph_vector, pop_back)(TYPE(igraph_vector) *v) {
  * than the vector being permuted, in which case the elements whose indices do
  * not occur in the index vector will be removed from the vector.
  *
- * \param v    the vector to permute
- * \param ind  the index vector
+ * \param v The vector to permute.
+ * \param index The index vector.
  *
  * \return Error code:
  *         \c IGRAPH_ENOMEM if there is not enough memory.

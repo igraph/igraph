@@ -2525,7 +2525,7 @@ igraph_error_t igraph_cattribute_VAS_set(igraph_t *graph, const char *name,
  *
  * The attribute will be added if not present already. If present it
  * will be overwritten. The same \p value is set for all edges
- * included in \p vid.
+ * included in \p eid.
  * \param graph The graph.
  * \param name Name of the attribute.
  * \param eid Edges for which to set the attribute.
@@ -2556,7 +2556,7 @@ igraph_error_t igraph_cattribute_EAN_set(igraph_t *graph, const char *name,
  *
  * The attribute will be added if not present already. If present it
  * will be overwritten. The same \p value is set for all edges
- * included in \p vid.
+ * included in \p eid.
  * \param graph The graph.
  * \param name Name of the attribute.
  * \param eid Edges for which to set the attribute.
@@ -2587,7 +2587,7 @@ igraph_error_t igraph_cattribute_EAB_set(igraph_t *graph, const char *name,
  *
  * The attribute will be added if not present already. If present it
  * will be overwritten. The same \p value is set for all edges
- * included in \p vid.
+ * included in \p eid.
  * \param graph The graph.
  * \param name Name of the attribute.
  * \param eid Edges for which to set the attribute.

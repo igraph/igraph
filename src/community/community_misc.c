@@ -61,7 +61,7 @@
  * functions in igraph.
  *
  * </para><para>
- * It takes as input the number of vertices \p n, and a \p merges matrix
+ * It takes as input the number of vertices \p nodes, and a \p merges matrix
  * encoding the dendrogram, in the format produced by hierarchical clustering
  * functions such as \ref igraph_community_edge_betweenness(),
  * \ref igraph_community_walktrap() or \ref igraph_community_fastgreedy().
