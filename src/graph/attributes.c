@@ -309,7 +309,7 @@ igraph_int_t igraph_attribute_record_size(const igraph_attribute_record_t *attr)
             return 0;
 
         default:
-            IGRAPH_ERRORF("Unsupported attribute type: %d.", IGRAPH_EINVAL, (int) attr->type);
+            IGRAPH_FATALF("Unsupported attribute type: %d.", (int) attr->type);
     }
 }
 
@@ -747,7 +747,7 @@ igraph_bool_t igraph_i_attribute_has_attr(const igraph_t *graph,
     if (igraph_i_attribute_table) {
         return igraph_i_attribute_table->has_attr(graph, type, name);
     } else {
-        return IGRAPH_SUCCESS;
+        return false;
     }
 }
 

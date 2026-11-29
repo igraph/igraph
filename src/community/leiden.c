@@ -1118,10 +1118,8 @@ static igraph_error_t community_leiden(
  *    directed graphs. If set to \c NULL, in-weights are assumed to be the same
  *    as out-weights, which effectively ignores edge directions.
  *    Must be \c NULL for undirected graphs.
- * \param n_iterations Iterate the core Leiden algorithm the indicated number
- *    of times. If this is a negative number, it will continue iterating until
- *    an iteration did not change the clustering. Two iterations are often
- *    sufficient, thus 2 is a reasonable default.
+ * \param resolution The resolution parameter, which is represented by γ in
+ *    the objective function detailed above.
  * \param beta The randomness used in the refinement step when merging. A small
  *    amount of randomness (\c beta = 0.01) typically works well.
  * \param start Start from membership vector. If this is true, the optimization
@@ -1129,7 +1127,8 @@ static igraph_error_t community_leiden(
  *    optimization will start from a singleton partition.
  * \param n_iterations Iterate the core Leiden algorithm for the indicated number
  *    of times. If this is a negative number, it will continue iterating until
- *    an iteration did not change the clustering.
+ *    an iteration did not change the clustering. Two iterations are often
+ *    sufficient, thus 2 is a reasonable default.
  * \param membership The membership vector. This is both used as the initial
  *    membership from which optimization starts and is updated in place. It
  *    must hence be properly initialized. When finding clusters from scratch it

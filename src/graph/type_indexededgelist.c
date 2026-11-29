@@ -235,6 +235,10 @@ igraph_error_t igraph_copy(igraph_t *to, const igraph_t *from) {
  * should contain an even number of integers between zero and the
  * number of vertices in the graph minus one (inclusive). If you also
  * want to add new vertices, call \ref igraph_add_vertices() first.
+ *
+ * </para><para>
+ * This function invalidates all iterators.
+ *
  * \param graph The graph to which the edges will be added.
  * \param edges The edges themselves.
  * \param attr The attributes of the new edges. You can supply a null pointer
@@ -243,9 +247,6 @@ igraph_error_t igraph_copy(igraph_t *to, const igraph_t *from) {
  *    \c IGRAPH_EINVAL: invalid (odd) edges vector length,
  *    \c IGRAPH_EINVVID: invalid vertex ID in edges vector.
  *
- * This function invalidates all iterators.
- *
- * </para><para>
  * Time complexity: O(|V|+|E|) where |V| is the number of vertices and
  * |E| is the number of edges in the \em new, extended graph.
  *

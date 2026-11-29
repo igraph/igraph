@@ -2541,10 +2541,6 @@ const unsigned int igraph_i_classedges_6u[] = { 4, 5, 3, 5, 2, 5, 1, 5, 0, 5, 3,
  * \sa \ref igraph_isomorphic(), \ref igraph_isoclass_subgraph(),
  * \ref igraph_isoclass_create(), \ref igraph_motifs_randesu().
  *
- * Because of some limitations this function works only for graphs
- * with three or four vertices.
- *
- * </para><para>
  * Time complexity: O(|E|), the number of edges in the graph.
  */
 igraph_error_t igraph_isoclass(const igraph_t *graph, igraph_int_t *isoclass) {

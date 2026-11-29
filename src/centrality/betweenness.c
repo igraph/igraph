@@ -475,7 +475,7 @@ static igraph_error_t betweenness_check_weights(
  *        Supply a null pointer here for unweighted betweenness.
  * \param res The result of the computation, a vector containing the
  *        betweenness scores for the specified vertices.
- * \param vids The vertices for which the range-limited betweenness centrality
+ * \param vids The vertices for which the betweenness centrality
  *        scores will be returned. This parameter is for convenience only and
  *        does not affect performance. Internally, the betweenness of all
  *        vertices is calculated.
