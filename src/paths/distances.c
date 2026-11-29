@@ -323,9 +323,9 @@ igraph_error_t igraph_eccentricity(
  * \param weights The edge weights. All edge weights must be
  *    non-negative for Dijkstra's algorithm to work. Additionally, no
  *    edge weight may be NaN. If either case does not hold, an error
- *    is returned. If this is a null pointer, then the unweighted
- *    version, \ref igraph_radius() is called. Edges with positive
- *    infinite weights are ignored.
+ *    is returned. If this is a null pointer, then the graph is
+ *    treated as unweighted. Edges with positive infinite weights
+ *    are ignored.
  * \param radius Pointer to a real variable, the result is stored
  *   here.
  * \param mode What kind of paths to consider for the calculation:
