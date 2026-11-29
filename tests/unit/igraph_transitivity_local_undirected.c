@@ -233,6 +233,20 @@ int main(void) {
     printf("Average: %.10g == %.10g == %.10g\n", avg_local, vector_avg(&result1), vector_avg(&result2));
     IGRAPH_ASSERT(fabs(avg_local - vector_avg(&result1)) < 1e-14);
 
+    igraph_destroy(&g);
+
+    /* Selection of >= 100 vertices, with a triangle (100, 101, 102) that
+     * contains vertex 102, which is neither selected nor adjacent to a
+     * selected vertex. This used to cause out-of-bounds access. */
+    igraph_small(&g, 103, IGRAPH_UNDIRECTED,
+                 0, 100, 0, 101, 100, 101, 100, 102, 101, 102,
+                 -1);
+    igraph_transitivity_local_undirected(&g, &result1, igraph_vss_all(), IGRAPH_TRANSITIVITY_ZERO);
+    igraph_vector_resize(&result1, 100);
+    igraph_transitivity_local_undirected(&g, &result2, igraph_vss_range(0, 100), IGRAPH_TRANSITIVITY_ZERO);
+    IGRAPH_ASSERT(VECTOR(result2)[0] == 1);
+    IGRAPH_ASSERT(vector_equal(&result1, &result2));
+
     igraph_vector_destroy(&result3);
     igraph_vector_destroy(&result2);
     igraph_vector_destroy(&result1);

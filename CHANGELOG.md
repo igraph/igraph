@@ -142,6 +142,7 @@
 - `igraph_subisomorphic_lad()` now validates the length of its `domains` argument and the vertex IDs in it. Previously, invalid `domains` could cause a crash.
 - `igraph_vs_copy()` and `igraph_es_copy()` could crash when they ran out of memory while copying a selector that holds its own vector. This bug was introduced in 0.10.1.
 - `igraph_dqueue_get()` failed with a fatal "Out-of-bounds access" error for valid indices once the elements of the queue wrapped around the end of its storage, i.e. after elements were removed from the front and new ones were added. Before igraph 0.10, it returned 0 for such indices.
+- `igraph_transitivity_local_undirected()` read out of bounds when computing results for 100 or more specific vertices, if some vertices were at distance two from this set. If such a vertex was also part of a triangle, it could also write out of bounds, which could corrupt the heap and crash igraph. The bug would not be triggered when selecting all vertices using `igraph_vs(s)_all()`.
 
 #### Input validation
 
