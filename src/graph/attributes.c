@@ -76,7 +76,7 @@
  * \section about_attribute_record
  *
  * <para>Functions in the attribute handler interface may refer to
- * \em "attribute records" or \em "attribute record lists". An attribute record
+ * \emb "attribute records"\eme or \emb "attribute record lists"\eme. An attribute record
  * is simply a triplet consisting of an attribute name, an attribute type and
  * a vector containing the values of the attribute. Attribute record lists are
  * typed containers that contain a sequence of attribute records. Attribute
