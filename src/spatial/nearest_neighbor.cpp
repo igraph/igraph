@@ -148,6 +148,10 @@ igraph_error_t igraph_nearest_neighbor_graph(igraph_t *graph,
 
     const igraph_int_t dimension = igraph_matrix_ncol(points);
 
+    if (isnan(cutoff)) {
+        IGRAPH_ERROR("The cutoff must not be NaN.", IGRAPH_EINVAL);
+    }
+
     // Negative cutoff values signify that no cutoff should be used.
     cutoff = cutoff >= 0 ? cutoff : IGRAPH_INFINITY;
 
