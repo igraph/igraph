@@ -113,10 +113,16 @@ static igraph_error_t igraph_i_perform_vf2_pre_checks(
  *   colors as well. Supply a null pointer here if your graphs are not
  *   edge-colored.
  * \param edge_color2 The edge color vector for the second graph.
- * \param map12 Pointer to an initialized vector or \c NULL. If not \c
- *   NULL and the supplied graphs are isomorphic then the permutation
- *   taking \p graph1 to \p graph is stored here. If not \c NULL and the
- *   graphs are not isomorphic then a zero-length vector is returned.
+ * \param map12 Pointer to an initialized vector or \c NULL. If not \c NULL,
+ *   it is used as workspace during the search, and the permutation taking
+ *   \p graph1 to \p graph2 is passed to \p isohandler_fn in this vector
+ *   whenever an isomorphism is found. The search may later overwrite it,
+ *   so copy the mapping within the callback if you need it, or return
+ *   \c IGRAPH_STOP from the callback to stop the search and keep the
+ *   current mapping in this vector. Its contents after the function
+ *   returns are not meaningful otherwise. In particular, it is left
+ *   unchanged when the graphs are found to be non-isomorphic before
+ *   the search starts, e.g. because their vertex or edge counts differ.
  * \param map21 This is the same as \p map12, but for the permutation
  *   taking \p graph2 to \p graph1.
  * \param isohandler_fn The callback function to be called if an
@@ -996,11 +1002,21 @@ igraph_error_t igraph_get_isomorphisms_vf2(const igraph_t *graph1,
  *   colors as well. Supply a null pointer here if your graphs are not
  *   edge-colored.
  * \param edge_color2 The edge color vector for the second graph.
- * \param map12 Pointer to a vector or \c NULL. If not \c NULL, then an
- *    isomorphic mapping from \p graph1 to \p graph2 is stored here.
- * \param map21 Pointer to a vector or \c NULL. If not \c NULL, then
- *    an isomorphic mapping from \p graph2 to \p graph1 is stored
- *    here.
+ * \param map12 Pointer to an initialized vector or \c NULL. If not \c NULL,
+ *   it is used as workspace during the search, and the mapping from
+ *   \p graph1 to \p graph2 is passed to \p isohandler_fn in this vector
+ *   whenever a subgraph isomorphism is found. Vertices of \p graph1 that
+ *   are not part of the match are mapped to -1. The search may later
+ *   overwrite it, so copy the mapping within the callback if you need it,
+ *   or return \c IGRAPH_STOP from the callback to stop the search and keep
+ *   the current mapping in this vector. Its contents after the function
+ *   returns are not meaningful otherwise. In particular, it is left
+ *   unchanged when no subgraph isomorphism can exist and the search does
+ *   not start, e.g. because \p graph2 has more vertices or edges than
+ *   \p graph1.
+ * \param map21 This is the same as \p map12, but for the mapping from
+ *   \p graph2 to \p graph1. Every vertex of \p graph2 is mapped to a
+ *   vertex of \p graph1.
  * \param isohandler_fn A pointer to a function of type \ref
  *   igraph_isohandler_t. This will be called whenever a subgraph
  *   isomorphism is found. If the function returns \c IGRAPH_SUCCESS,
@@ -1549,11 +1565,15 @@ static igraph_error_t igraph_i_subisomorphic_vf2_cb(
  * \param edge_color2 The edge color vector for the second graph.
  * \param iso Pointer to a boolean. The result of the decision problem
  *    is stored here.
- * \param map12 Pointer to a vector or \c NULL. If not \c NULL, then an
- *    isomorphic mapping from \p graph1 to \p graph2 is stored here.
- * \param map21 Pointer to a vector or \c NULL. If not \c NULL, then
- *    an isomorphic mapping from \p graph2 to \p graph1 is stored
- *    here.
+ * \param map12 Pointer to an initialized vector or \c NULL. If not \c NULL
+ *    and a subgraph isomorphism is found, the mapping from \p graph1 to
+ *    \p graph2 is stored here. Vertices of \p graph1 that are not part of
+ *    the match are mapped to -1. If there is no subgraph isomorphism, the
+ *    vector is cleared (i.e. has zero elements).
+ * \param map21 Pointer to an initialized vector or \c NULL. If not \c NULL
+ *    and a subgraph isomorphism is found, the mapping from \p graph2 to
+ *    \p graph1 is stored here. If there is no subgraph isomorphism, the
+ *    vector is cleared.
  * \param node_compat_fn A pointer to a function of type \ref
  *   igraph_isocompat_t. This function will be called by the algorithm to
  *   determine whether two nodes are compatible.
