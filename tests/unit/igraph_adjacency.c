@@ -256,6 +256,15 @@ int main(void) {
         igraph_matrix_destroy(&adjmatrix);
     }
 
+    printf("\nLower triangle only, IGRAPH_ADJ_MAX:\n");
+    {
+        int e[] = {0, 0, 0,
+                   2, 0, 0,
+                   0, 1, 0};
+        matrix_init_int_row_major(&adjmatrix, 3, 3, e);
+        print_destroy(&adjmatrix, IGRAPH_ADJ_MAX, IGRAPH_LOOPS_ONCE);
+    }
+
     VERIFY_FINALLY_STACK();
 
     return 0;

@@ -127,6 +127,49 @@ void test_single_matrix(igraph_matrix_t *mat, igraph_adjacency_t mode) {
     VERIFY_FINALLY_STACK();
 }
 
+/* Checks that the sparse and dense functions agree for all loop modes. */
+void compare_sparse_dense(igraph_matrix_t *mat, igraph_adjacency_t mode) {
+    const igraph_loops_t loop_modes[] = { IGRAPH_NO_LOOPS, IGRAPH_LOOPS_ONCE, IGRAPH_LOOPS_TWICE };
+    igraph_t g;
+    igraph_vector_t weights;
+
+    igraph_vector_init(&weights, 0);
+    for (igraph_int_t i = 0; i < 3; i++) {
+        igraph_weighted_adjacency(&g, mat, mode, &weights, loop_modes[i]);
+        check_sparsemat(&g, mode, loop_modes[i], mat, &weights);
+        igraph_destroy(&g);
+    }
+    igraph_vector_destroy(&weights);
+}
+
+/* Checks the result of igraph_sparse_weighted_adjacency() on a 2x2 matrix
+ * built from explicitly stored entries, which may be zero. */
+void check_explicit_entries(igraph_real_t upper, igraph_real_t lower,
+                            igraph_adjacency_t mode, igraph_real_t expected) {
+    igraph_sparsemat_t triplet, cc;
+    igraph_t g;
+    igraph_vector_t weights;
+
+    igraph_sparsemat_init(&triplet, 2, 2, 2);
+    igraph_sparsemat_entry(&triplet, 0, 1, upper);
+    igraph_sparsemat_entry(&triplet, 1, 0, lower);
+    igraph_sparsemat_compress(&triplet, &cc);
+
+    igraph_vector_init(&weights, 0);
+    igraph_sparse_weighted_adjacency(&g, &cc, mode, &weights, IGRAPH_LOOPS_ONCE);
+    if (expected == 0) {
+        IGRAPH_ASSERT(igraph_ecount(&g) == 0);
+    } else {
+        IGRAPH_ASSERT(igraph_ecount(&g) == 1);
+        IGRAPH_ASSERT(VECTOR(weights)[0] == expected);
+    }
+
+    igraph_destroy(&g);
+    igraph_vector_destroy(&weights);
+    igraph_sparsemat_destroy(&cc);
+    igraph_sparsemat_destroy(&triplet);
+}
+
 void check_error(const igraph_matrix_t *adjmatrix, igraph_adjacency_t mode,
                  igraph_loops_t loops, igraph_error_t error) {
     igraph_t g;
@@ -302,6 +345,31 @@ int main(void) {
         igraph_vector_destroy(&weights);
 
         printf("\n");
+    }
+
+    VERIFY_FINALLY_STACK();
+
+    {
+        /* Pairs stored only in the lower triangle, including a negative entry,
+         * must not be ignored by the sparse function in MAX, MIN and PLUS modes. */
+        igraph_real_t e[] = { 1, 0, 2, 0,
+                              3, 0, 0, 0,
+                              0, -4, 0, 5,
+                              0, 0, 6, 2 };
+        igraph_matrix_t mat;
+        matrix_init_real_row_major(&mat, 4, 4, e);
+        compare_sparse_dense(&mat, IGRAPH_ADJ_MAX);
+        compare_sparse_dense(&mat, IGRAPH_ADJ_MIN);
+        compare_sparse_dense(&mat, IGRAPH_ADJ_PLUS);
+        igraph_matrix_destroy(&mat);
+
+        /* Explicitly stored zeros must not cause a pair to be skipped or
+         * counted twice. */
+        check_explicit_entries(0, 3, IGRAPH_ADJ_MAX, 3);
+        check_explicit_entries(0, 3, IGRAPH_ADJ_PLUS, 3);
+        check_explicit_entries(0, -3, IGRAPH_ADJ_MIN, -3);
+        check_explicit_entries(3, 0, IGRAPH_ADJ_PLUS, 3);
+        check_explicit_entries(0, 0, IGRAPH_ADJ_MAX, 0);
     }
 
     VERIFY_FINALLY_STACK();
