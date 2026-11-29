@@ -871,50 +871,6 @@ igraph_error_t igraph_average_local_efficiency(
 /***** Graph diameter ******/
 /***************************/
 
-/**
- * \ingroup structural
- * \function igraph_diameter
- * \brief Calculates the diameter of a graph (longest geodesic).
- *
- * The diameter of a graph is the length of the longest shortest path it has,
- * i.e. the maximum eccentricity of the graph's vertices.
- * This function computes both the diameter, as well as a corresponding path.
- * The diameter of the null graph is considered to be infinity by convention.
- *
- * If the graph has no vertices, \c IGRAPH_NAN is returned.
- *
- * \param graph The graph object.
- * \param res Pointer to a real number, if not \c NULL then it will contain
- *        the diameter (the actual distance).
- * \param from Pointer to an integer, if not \c NULL it will be set to the
- *        source vertex of the diameter path. If the graph has no diameter path,
- *        it will be set to -1.
- * \param to Pointer to an integer, if not \c NULL it will be set to the
- *        target vertex of the diameter path. If the graph has no diameter path,
- *        it will be set to -1.
- * \param vertex_path Pointer to an initialized vector. If not \c NULL the actual
- *        longest geodesic path in terms of vertices will be stored here. The vector will be
- *        resized as needed.
- * \param edge_path Pointer to an initialized vector. If not \c NULL the actual
- *        longest geodesic path in terms of edges will be stored here. The vector will be
- *        resized as needed.
- * \param directed Boolean, whether to consider directed
- *        paths. Ignored for undirected graphs.
- * \param unconn What to do if the graph is not connected. If
- *        \c true the longest geodesic within a component
- *        will be returned, otherwise \c IGRAPH_INFINITY is returned.
- * \return Error code:
- *         \c IGRAPH_ENOMEM, not enough memory for
- *         temporary data.
- *
- * Time complexity: O(|V||E|), the
- * number of vertices times the number of edges.
- *
- * \sa \ref igraph_radius() for the minimum eccentricity.
- *
- * \example examples/simple/igraph_diameter.c
- */
-
 static igraph_error_t igraph_i_diameter_unweighted(
     const igraph_t *graph, igraph_real_t *res, igraph_int_t *from,
     igraph_int_t *to, igraph_vector_int_t *vertex_path,
