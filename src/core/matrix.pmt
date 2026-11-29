@@ -567,8 +567,8 @@ igraph_real_t FUNCTION(igraph_matrix, max)(const TYPE(igraph_matrix) *m) {
 
 /**
  * \function igraph_matrix_scale
+ * \brief Multiplies each element of the matrix by a constant.
  *
- * Multiplies each element of the matrix by a constant.
  * \param m The matrix.
  * \param by The constant.
  *
@@ -897,7 +897,7 @@ igraph_error_t FUNCTION(igraph_matrix, transpose)(TYPE(igraph_matrix) *m) {
 
 /**
  * \function igraph_matrix_get
- * Extract an element from a matrix.
+ * \brief Extracts an element from a matrix.
  *
  * Use this if you need a function for some reason and cannot use the
  * \ref MATRIX macro. Note that no range checking is performed.
@@ -916,7 +916,7 @@ BASE FUNCTION(igraph_matrix, get)(const TYPE(igraph_matrix) *m,
 
 /**
  * \function igraph_matrix_get_ptr
- * Pointer to an element of a matrix.
+ * \brief Pointer to an element of a matrix.
  *
  * The function returns a pointer to an element. No range checking is
  * performed.
@@ -935,7 +935,7 @@ BASE* FUNCTION(igraph_matrix, get_ptr)(const TYPE(igraph_matrix) *m,
 
 /**
  * \function igraph_matrix_set
- * Set an element.
+ * \brief Sets an element.
  *
  * Set an element of a matrix. No range checking is performed.
  * \param m The input matrix.
@@ -954,7 +954,7 @@ void FUNCTION(igraph_matrix, set)(
 
 /**
  * \function igraph_matrix_fill
- * Fill with an element.
+ * \brief Fills the matrix with an element.
  *
  * Set the matrix to a constant matrix.
  * \param m The input matrix.
@@ -969,7 +969,7 @@ void FUNCTION(igraph_matrix, fill)(TYPE(igraph_matrix) *m, BASE e) {
 
 /**
  * \function igraph_matrix_update
- * Update from another matrix.
+ * \brief Updates a matrix from another one.
  *
  * This function replicates \p from in the matrix \p to.
  * Note that \p to must be already initialized.
@@ -990,7 +990,7 @@ igraph_error_t FUNCTION(igraph_matrix, update)(TYPE(igraph_matrix) *to,
 
 /**
  * \function igraph_matrix_rbind
- * Combine two matrices rowwise.
+ * \brief Combines two matrices rowwise.
  *
  * This function places the rows of \p from below the rows of \c to
  * and stores the result in \p to. The number of columns in the two
@@ -1039,7 +1039,7 @@ igraph_error_t FUNCTION(igraph_matrix, rbind)(TYPE(igraph_matrix) *to,
 
 /**
  * \function igraph_matrix_cbind
- * Combine matrices columnwise.
+ * \brief Combines two matrices columnwise.
  *
  * This function places the columns of \p from on the right of \p to,
  * and stores the result in \p to.
@@ -1095,7 +1095,7 @@ void FUNCTION(igraph_matrix, swap)(TYPE(igraph_matrix) *m1, TYPE(igraph_matrix) 
 
 /**
  * \function igraph_matrix_get_row
- * Extract a row.
+ * \brief Extracts a row.
  *
  * Extract a row from a matrix and return it as a vector.
  * \param m The input matrix.
@@ -1125,7 +1125,7 @@ igraph_error_t FUNCTION(igraph_matrix, get_row)(const TYPE(igraph_matrix) *m,
 
 /**
  * \function igraph_matrix_set_row
- * Set a row from a vector.
+ * \brief Sets a row from a vector.
  *
  * Sets the elements of a row with the given vector. This has the effect of
  * setting row \c index to have the elements in the vector \c v. The length of
@@ -1157,7 +1157,7 @@ igraph_error_t FUNCTION(igraph_matrix, set_row)(TYPE(igraph_matrix) *m,
 
 /**
  * \function igraph_matrix_set_col
- * Set a column from a vector.
+ * \brief Sets a column from a vector.
  *
  * Sets the elements of a column with the given vector. In effect, column
  * \c index will be set with elements from the vector \c v. The length of
@@ -1189,7 +1189,7 @@ igraph_error_t FUNCTION(igraph_matrix, set_col)(TYPE(igraph_matrix) *m,
 
 /**
  * \function igraph_matrix_swap_rows
- * Swap two rows.
+ * \brief Swaps two rows.
  *
  * Swap two rows in the matrix.
  * \param m The input matrix.
@@ -1222,7 +1222,7 @@ igraph_error_t FUNCTION(igraph_matrix, swap_rows)(TYPE(igraph_matrix) *m,
 
 /**
  * \function igraph_matrix_swap_cols
- * Swap two columns.
+ * \brief Swaps two columns.
  *
  * Swap two columns in the matrix.
  * \param m The input matrix.
@@ -1253,7 +1253,7 @@ igraph_error_t FUNCTION(igraph_matrix, swap_cols)(TYPE(igraph_matrix) *m,
 
 /**
  * \function igraph_matrix_add_constant
- * Add a constant to every element.
+ * \brief Adds a constant to every element.
  *
  * \param m The input matrix.
  * \param plus The constant to add.
@@ -1267,7 +1267,7 @@ void FUNCTION(igraph_matrix, add_constant)(TYPE(igraph_matrix) *m, BASE plus) {
 
 /**
  * \function igraph_matrix_add
- * Add two matrices.
+ * \brief Adds two matrices.
  *
  * Add \p m2 to \p m1, and store the result in \p m1. The dimensions of the
  * matrices must match.
@@ -1288,7 +1288,7 @@ igraph_error_t FUNCTION(igraph_matrix, add)(TYPE(igraph_matrix) *m1,
 
 /**
  * \function igraph_matrix_sub
- * Difference of two matrices.
+ * \brief Difference of two matrices.
  *
  * Subtract \p m2 from \p m1 and store the result in \p m1.
  * The dimensions of the two matrices must match.
@@ -1331,7 +1331,7 @@ igraph_error_t FUNCTION(igraph_matrix, mul_elements)(TYPE(igraph_matrix) *m1,
 
 /**
  * \function igraph_matrix_div_elements
- * Elementwise division.
+ * \brief Elementwise division.
  *
  * Divide \p m1 by \p m2 elementwise and store the result in \p m1.
  * The dimensions of the two matrices must match.
@@ -1629,7 +1629,7 @@ igraph_error_t FUNCTION(igraph_matrix, colsum)(const TYPE(igraph_matrix) *m,
 
 /**
  * \function igraph_matrix_contains
- * Search for an element.
+ * \brief Searches for an element.
  *
  * Search for the given element in the matrix.
  * \param m The input matrix.
@@ -1647,7 +1647,7 @@ igraph_bool_t FUNCTION(igraph_matrix, contains)(const TYPE(igraph_matrix) *m,
 
 /**
  * \function igraph_matrix_search
- * Search from a given position.
+ * \brief Searches from a given position.
  *
  * Search for an element in a matrix and start the search from the
  * given position. The search is performed columnwise.
@@ -1680,7 +1680,7 @@ igraph_bool_t FUNCTION(igraph_matrix, search)(const TYPE(igraph_matrix) *m,
 
 /**
  * \function igraph_matrix_remove_row
- * Remove a row.
+ * \brief Removes a row.
  *
  * A row is removed from the matrix.
  * \param m The input matrix.
