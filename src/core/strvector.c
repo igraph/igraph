@@ -65,7 +65,7 @@
  * \param size The (initial) length of the string vector.
  * \return Error code.
  *
- * Time complexity: O(\p len).
+ * Time complexity: O(\p size).
  */
 
 igraph_error_t igraph_strvector_init(igraph_strvector_t *sv, igraph_int_t size) {

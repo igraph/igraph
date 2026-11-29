@@ -234,7 +234,7 @@ static igraph_error_t igraph_i_trussness(const igraph_t *graph, igraph_vector_in
  * https://doi.org/10.14778/2311906.2311909
  *
  * \param graph The input graph. Loop edges are allowed; multigraphs are not.
- * \param truss Pointer to an initialized vector of truss values that will
+ * \param trussness Pointer to an initialized vector of truss values that will
  * indicate the highest k-truss each edge occurs in. It will be resized as
  * needed.
  * \return Error code.

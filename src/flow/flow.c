@@ -1911,7 +1911,7 @@ static igraph_error_t igraph_i_st_vertex_connectivity_undirected(
  *     \c IGRAPH_VCONN_NEI_IGNORE, ignore the fact that the two vertices
  *        are connected and calculate the number of vertices needed
  *        to eliminate all paths except for the trivial (direct) paths
- *        between \p source and \p vertex.
+ *        between \p source and \p target.
  * \return Error code.
  *
  * Time complexity: O(|V|^3), but see the discussion at \ref

@@ -38,7 +38,7 @@
  *        the number of time steps.
  * \param power The exponent, the probability that a node gains a
  *        new edge is proportional to the number of edges it has
- *        gained recently (in the last \p window time steps) to \p
+ *        gained recently (in the last \p time_window time steps) to \p
  *        power.
  * \param time_window Integer constant, the size of the time window to use
  *        to count the number of recent edges.

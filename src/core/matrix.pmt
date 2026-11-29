@@ -185,7 +185,7 @@ void FUNCTION(igraph_matrix, destroy)(TYPE(igraph_matrix) *m) {
  * Note that this might be different from the size of the matrix (as
  * queried by \ref igraph_matrix_size()), and specifies how many elements
  * the matrix can hold, without reallocation.
- * \param v Pointer to the (previously initialized) matrix object
+ * \param m Pointer to the (previously initialized) matrix object
  *          to query.
  * \return The allocated capacity.
  *
@@ -485,7 +485,7 @@ igraph_error_t FUNCTION(igraph_matrix, permdelete_rows)(
  * Constructing a matrix from column-major data is faster, as this is
  * igraph's native storage format.
  *
- * \param v Pointer to an uninitialized matrix object.
+ * \param m Pointer to an uninitialized matrix object.
  * \param data A regular C array, storing the elements of the matrix in
  *        column-major order, i.e. the elements of the first column are stored
  *        first, followed by the second column and so on.
@@ -1257,7 +1257,7 @@ igraph_error_t FUNCTION(igraph_matrix, swap_cols)(TYPE(igraph_matrix) *m,
  * Add a constant to every element.
  *
  * \param m The input matrix.
- * \param plud The constant to add.
+ * \param plus The constant to add.
  *
  * Time complexity: O(mn), the number of elements.
  */

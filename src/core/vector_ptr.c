@@ -796,8 +796,8 @@ igraph_error_t igraph_vector_ptr_sort_ind(igraph_vector_ptr_t *v,
  * than the vector being permuted, in which case the elements whose indices do
  * not occur in the index vector will be removed from the vector.
  *
- * \param v    the vector to permute
- * \param ind  the index vector
+ * \param v The vector to permute.
+ * \param index The index vector.
  *
  * \return Error code:
  *         \c IGRAPH_ENOMEM if there is not enough memory.

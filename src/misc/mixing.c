@@ -933,7 +933,7 @@ igraph_error_t igraph_joint_degree_distribution(
  *
  * Computes the mixing matrix M_ij, i.e. the joint distribution of vertex types
  * at the endpoints of directed edges. Categories are represented by non-negative integer
- * indices, passed in \p from_types and \p to_types. The row and column counts of \p m
+ * indices, passed in \p from_types and \p to_types. The row and column counts of \p p
  * will be one larger than the largest source and target type, respectively. Re-index type
  * vectors using \ref igraph_reindex_membership() if they are not contiguous integers,
  * to avoid producing a very large matrix.
