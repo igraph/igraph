@@ -28,6 +28,33 @@
 
 #define INT(a) (igraph_rng_get_integer(igraph_rng_default(), 0, (a)))
 
+/* Checks igraph_sparsemat_is_symmetric() on a 2x2 matrix, both in triplet and
+ * in column-compressed format. The off-diagonal entries are stored only if
+ * the corresponding 'store' flag is set. */
+void check_2x2(igraph_real_t a01, igraph_bool_t store01, igraph_real_t a10, igraph_bool_t store10,
+               igraph_bool_t expected) {
+    igraph_sparsemat_t A, cc;
+    igraph_bool_t result;
+
+    igraph_sparsemat_init(&A, 2, 2, 3);
+    igraph_sparsemat_entry(&A, 0, 0, 1);
+    if (store01) {
+        igraph_sparsemat_entry(&A, 0, 1, a01);
+    }
+    if (store10) {
+        igraph_sparsemat_entry(&A, 1, 0, a10);
+    }
+    igraph_sparsemat_compress(&A, &cc);
+
+    igraph_sparsemat_is_symmetric(&A, &result);
+    IGRAPH_ASSERT(result == expected);
+    igraph_sparsemat_is_symmetric(&cc, &result);
+    IGRAPH_ASSERT(result == expected);
+
+    igraph_sparsemat_destroy(&A);
+    igraph_sparsemat_destroy(&cc);
+}
+
 int main(void) {
     int runs = 100;
     const int noelements = 20;
@@ -63,6 +90,49 @@ int main(void) {
         }
         igraph_sparsemat_destroy(&A);
 
+    }
+
+    /* Values are compared, not their representation. */
+    check_2x2(2, true, 2, true, true);
+    check_2x2(2, true, 3, true, false);
+    check_2x2(0, true, 0, false, true);        /* explicit zero, transpose not stored */
+    check_2x2(0, true, 0, true, true);
+    check_2x2(0.0, true, -0.0, true, true);
+    check_2x2(2, true, 0, false, false);
+    check_2x2(IGRAPH_NAN, true, IGRAPH_NAN, true, true);
+    check_2x2(IGRAPH_NAN, true, -IGRAPH_NAN, true, true);
+    check_2x2(IGRAPH_NAN, true, 1, true, false);
+    check_2x2(IGRAPH_NAN, true, 0, false, false);
+
+    {
+        /* Duplicate entries are summed up, and the input is not modified. */
+        igraph_sparsemat_t B;
+        igraph_bool_t result;
+
+        igraph_sparsemat_init(&B, 2, 2, 3);
+        igraph_sparsemat_entry(&B, 0, 1, 1);
+        igraph_sparsemat_entry(&B, 0, 1, 1);
+        igraph_sparsemat_entry(&B, 1, 0, 2);
+        igraph_sparsemat_compress(&B, &A);
+        igraph_sparsemat_is_symmetric(&A, &result);
+        IGRAPH_ASSERT(result);
+        IGRAPH_ASSERT(igraph_sparsemat_nonzero_storage(&A) == 3);
+        igraph_sparsemat_destroy(&A);
+        igraph_sparsemat_destroy(&B);
+    }
+
+    {
+        /* A matrix of zeros only */
+        igraph_sparsemat_t B;
+        igraph_bool_t result;
+
+        igraph_sparsemat_init(&B, 3, 3, 1);
+        igraph_sparsemat_entry(&B, 0, 2, 0);
+        igraph_sparsemat_compress(&B, &A);
+        igraph_sparsemat_is_symmetric(&A, &result);
+        IGRAPH_ASSERT(result);
+        igraph_sparsemat_destroy(&A);
+        igraph_sparsemat_destroy(&B);
     }
 
     VERIFY_FINALLY_STACK();

@@ -513,6 +513,8 @@ int main(void) {
         };
         const matrix_piece_t sym_pieces[] = {
             {0, 1, 1}, {0, 1, 1}, {1, 0, 2},     /* symmetric after summing */
+            {1, 2, 0},                           /* explicit zero, transpose not stored */
+            {1, 3, 0.0}, {3, 1, -0.0},
             {2, 3, IGRAPH_NAN}, {3, 2, IGRAPH_NAN},
             {0, 3, -1.5}, {3, 0, -1.5},
             {2, 2, 3}, {2, 2, 1}, {3, 3, 0}

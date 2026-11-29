@@ -287,6 +287,7 @@ int main(void) {
         const matrix_piece_t sym_pieces[] = {
             {0, 1, 1}, {0, 1, 1}, {1, 0, 2},     /* symmetric after summing */
             {0, 2, 3}, {2, 0, 3},
+            {1, 2, 0},                           /* explicit zero, transpose not stored */
             {1, 1, 2}, {2, 2, 0}
         };
 
