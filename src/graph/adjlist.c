@@ -109,7 +109,7 @@ static igraph_error_t igraph_i_simplify_sorted_int_adjacency_vector_in_place(
  *
  * </para><para>
  * This function returns each neighbor list in sorted order, just
- * like \ref igraph_neighbors(). However, adjacency lists \em "in general"
+ * like \ref igraph_neighbors(). However, adjacency lists \emb "in general"\eme
  * are not guaranteed to be sorted, and we reserve the right to change the
  * ordering of vertices in the result in the future without considering this
  * a breaking change. If you need to ensure that the adjacency lists are
