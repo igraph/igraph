@@ -12,6 +12,7 @@
 ### Changed
 
 - `igraph_transitive_closure()` now copies graph and vertex attributes to the result. Edge attributes are not copied, as the edges of the closure do not correspond to edges of the original graph (#2932).
+- `igraph_sparse_adjacency()` and `igraph_sparse_weighted_adjacency()` now run in linear time in the `IGRAPH_ADJ_MAX`, `IGRAPH_ADJ_MIN`, `IGRAPH_ADJ_PLUS` and `IGRAPH_ADJ_UNDIRECTED` modes. Previously, they could take time quadratic in the number of vertices, e.g. for star graphs.
 
 ### Fixed
 
@@ -67,6 +68,9 @@
 - `igraph_static_fitness_game()` and `igraph_static_power_law_game()` returned an empty graph instead of an error when a positive number of edges was requested for zero vertices. `igraph_static_fitness_game()` also did not reject edge counts larger than `IGRAPH_ECOUNT_MAX`, leading to an integer overflow when multi-edges were allowed.
 - `igraph_vector_binsearch_slice()` and its variants for other vector types, `igraph_cattribute_has_attr()` and `igraph_attribute_record_size()` tried to report errors, but they cannot return an error code, so the error code was returned as their result. With a non-aborting error handler, an invalid slice made `igraph_vector_binsearch_slice()` return `true` without setting `pos`. Invalid slice bounds and invalid attribute types are now fatal errors. An empty slice (`start` equal to `end`) is now valid: the function returns `false` and sets `pos` to `start` (#3030).
 - `igraph_blas_dnrm2()` now supports vectors longer than the largest BLAS integer instead of trying to report an error, which it could not do because it does not return an error code (#3030).
+- `igraph_sparse_adjacency()` and `igraph_sparse_weighted_adjacency()` ignored matrix entries in the lower triangle whose transposed entry was not stored, i.e. they silently left out edges, in the `IGRAPH_ADJ_MAX` mode, and in the `IGRAPH_ADJ_PLUS` and `IGRAPH_ADJ_MIN` modes of the weighted version (the latter only for negative entries). This bug was present since these functions were added in 0.10.0. In addition, the `IGRAPH_ADJ_MAX` and `IGRAPH_ADJ_MIN` modes of `igraph_sparse_weighted_adjacency()` now treat NaN entries the same way as `igraph_weighted_adjacency()`: they are passed through to the weights instead of being dropped or ignored. The results now agree with `igraph_adjacency()` and `igraph_weighted_adjacency()`.
+- `igraph_sparsemat_dropzeros()` reported a failure when no nonzero entries remained, and did not report an error for matrices in triplet format.
+- `igraph_sparsemat_is_symmetric()` compared the stored representation of the matrix instead of its values. It reported matrices as non-symmetric when they had an explicitly stored zero whose transposed entry was not stored, when `0.0` was paired with `-0.0`, or when NaN values with different bit patterns were paired. As a consequence, `igraph_sparse_adjacency()` and `igraph_sparse_weighted_adjacency()` incorrectly rejected such matrices in `IGRAPH_ADJ_UNDIRECTED` mode. NaN values are now considered equal to each other, as in `igraph_weighted_adjacency()`.
 
 ### Other
 

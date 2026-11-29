@@ -688,9 +688,13 @@ static igraph_error_t igraph_i_sparsemat_is_symmetric_cc(const igraph_sparsemat_
     igraph_bool_t res;
     igraph_int_t nz;
 
+    /* Bring a copy of A to a canonical form: duplicates summed up, zeros
+     * dropped, row indices sorted within each column (transposition sorts
+     * them). Then compare it to its transpose. A itself is not modified. */
     IGRAPH_CHECK(igraph_sparsemat_transpose(A, &t));
     IGRAPH_FINALLY(igraph_sparsemat_destroy, &t);
     IGRAPH_CHECK(igraph_sparsemat_dupl(&t));
+    IGRAPH_CHECK(igraph_sparsemat_dropzeros(&t));
     IGRAPH_CHECK(igraph_sparsemat_transpose(&t, &tt));
     igraph_sparsemat_destroy(&t);
     IGRAPH_FINALLY_CLEAN(1);
@@ -699,10 +703,15 @@ static igraph_error_t igraph_i_sparsemat_is_symmetric_cc(const igraph_sparsemat_
     IGRAPH_FINALLY(igraph_sparsemat_destroy, &t);
 
     nz = t.cs->p[t.cs->n];
-    res = memcmp(t.cs->i, tt.cs->i, sizeof(CS_INT) * (size_t) nz) == 0;
-    res = res && memcmp(t.cs->p, tt.cs->p, sizeof(CS_INT) *
-                        (size_t)(t.cs->n + 1)) == 0;
-    res = res && memcmp(t.cs->x, tt.cs->x, sizeof(CS_ENTRY) * (size_t)nz) == 0;
+    res = memcmp(t.cs->p, tt.cs->p, sizeof(CS_INT) * (size_t)(t.cs->n + 1)) == 0;
+    res = res && memcmp(t.cs->i, tt.cs->i, sizeof(CS_INT) * (size_t) nz) == 0;
+    /* Compare values numerically, not bitwise, so that e.g. 0.0 and -0.0
+     * are equal. NaN values are considered equal to each other, as in
+     * igraph_weighted_adjacency(). */
+    for (igraph_int_t k = 0; res && k < nz; k++) {
+        const igraph_real_t x1 = t.cs->x[k], x2 = tt.cs->x[k];
+        res = x1 == x2 || (isnan(x1) && isnan(x2));
+    }
 
     igraph_sparsemat_destroy(&t);
     igraph_sparsemat_destroy(&tt);
@@ -728,6 +737,11 @@ static igraph_error_t igraph_i_sparsemat_is_symmetric_triplet(const igraph_spars
 /**
  * \function igraph_sparsemat_is_symmetric
  * \brief Returns whether a sparse matrix is symmetric.
+ *
+ * The values of the matrix entries are compared, not their representation:
+ * duplicate entries in the same position are summed up, explicitly stored
+ * zeros are treated the same as entries that are not stored, and NaN values
+ * are considered equal to each other.
  *
  * \param A The input matrix
  * \param result Pointer to an \c igraph_bool_t; the result is provided here.
@@ -845,8 +859,12 @@ igraph_error_t igraph_sparsemat_fkeep(
 
 igraph_error_t igraph_sparsemat_dropzeros(igraph_sparsemat_t *A) {
 
-    if (!cs_dropzeros(A->cs)) {
-        IGRAPH_ERROR("Cannot drop zeros from sparse matrix", IGRAPH_FAILURE);
+    if (!igraph_sparsemat_is_cc(A)) {
+        IGRAPH_ERROR("The sparse matrix is not in compressed format.", IGRAPH_EINVAL);
+    }
+    /* cs_dropzeros() returns the number of remaining entries, or -1 on error. */
+    if (cs_dropzeros(A->cs) < 0) {
+        IGRAPH_ERROR("Cannot drop zeros from sparse matrix.", IGRAPH_FAILURE);
     }
 
     return IGRAPH_SUCCESS;
