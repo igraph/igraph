@@ -314,7 +314,7 @@ igraph_error_t igraph_diversity(const igraph_t *graph, const igraph_vector_t *we
  *    \c IGRAPH_RECIPROCITY_DEFAULT and \c IGRAPH_RECIPROCITY_RATIO,
  *    please see their description above.
  * \return Error code:
- *         \c IGRAPH_EINVAL: graph has no edges
+ *         \c IGRAPH_EINVAL: invalid \p mode,
  *         \c IGRAPH_ENOMEM: not enough memory for
  *         temporary data.
  *
