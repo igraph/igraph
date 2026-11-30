@@ -162,12 +162,14 @@ IGRAPH_BEGIN_C_DECLS
  * </para>
  *
  * <para>
- * As of \a igraph 0.10, temporary memory is deallocated in stages, through
- * multiple calls to the error handler (and indirectly to \ref IGRAPH_FINALLY_FREE()).
- * Therefore, error handlers that do not abort the program
- * immediately are expected to return. The error handler should not perform
- * a <code>longjmp</code>, as this may lead to some of the memory not
- * getting freed.
+ * As of \a igraph 1.1, temporary memory is deallocated in stages, through
+ * multiple calls to the error handler (and indirectly to \ref IGRAPH_FINALLY_FREE()),
+ * and some functions restore their data structures to a consistent state
+ * after the error handler returns. Therefore, error handlers that do not
+ * abort the program immediately must return. The error handler must not
+ * perform a <code>longjmp()</code> or otherwise leave the igraph function
+ * without returning. Doing so may leak memory or leave igraph in an
+ * inconsistent state.
  * </para>
  */
 
