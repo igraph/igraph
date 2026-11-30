@@ -20,6 +20,7 @@
 
 */
 
+#include "igraph_error.h"
 #include "igraph_interrupt.h"
 
 #include "config.h" /* IGRAPH_THREAD_LOCAL */
@@ -28,7 +29,14 @@ IGRAPH_THREAD_LOCAL igraph_interruption_handler_t *igraph_i_interruption_handler
 
 igraph_bool_t igraph_allow_interruption(void) {
     if (igraph_i_interruption_handler) {
-        return igraph_i_interruption_handler();
+        /* Run the handler on a new level of the finally stack, so that an
+         * IGRAPH_FINALLY_FREE() call in the handler does not destroy objects
+         * that the interrupted calculation is still using. Cleanup happens
+         * when the interruption is reported through the error handler. */
+        IGRAPH_FINALLY_ENTER();
+        const igraph_bool_t interrupt = igraph_i_interruption_handler();
+        IGRAPH_FINALLY_EXIT();
+        return interrupt;
     }
     return false;
 }

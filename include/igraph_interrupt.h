@@ -83,8 +83,10 @@ IGRAPH_BEGIN_C_DECLS
  * where igraph checked for interruption, while all temporary memory of the
  * calculation is still on the finally stack. Thus your error handler can
  * clean up by calling \ref IGRAPH_FINALLY_FREE(), as for any other error.
- * Your interruption handler should not call \ref IGRAPH_FINALLY_FREE()
- * itself.
+ * Your interruption handler does not need to call \ref IGRAPH_FINALLY_FREE()
+ * itself. Doing so is harmless: igraph runs the interruption handler on a
+ * separate level of the finally stack, so the call does not destroy objects
+ * that the interrupted calculation is still using.
  * </para>
  * <para>
  * Note that with the default error handler,
