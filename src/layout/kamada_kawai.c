@@ -572,6 +572,7 @@ igraph_error_t igraph_layout_kamada_kawai_3d(const igraph_t *graph, igraph_matri
 
         igraph_real_t Ax = 0.0, Ay = 0.0, Az = 0.0;
         igraph_real_t Axx = 0.0, Axy = 0.0, Axz = 0.0, Ayy = 0.0, Ayz = 0.0, Azz = 0.0;
+        igraph_real_t k_sum = 0.0;
         igraph_real_t max_delta, delta_x, delta_y, delta_z;
         igraph_real_t old_x, old_y, old_z, new_x, new_y, new_z;
 
@@ -615,6 +616,7 @@ igraph_error_t igraph_layout_kamada_kawai_3d(const igraph_t *graph, igraph_matri
             Axy += k_mi * l_mi * dx * dy / den;
             Axz += k_mi * l_mi * dx * dz / den;
             Ayz += k_mi * l_mi * dy * dz / den;
+            k_sum += k_mi;
         }
         Ax = -VECTOR(D1)[m];
         Ay = -VECTOR(D2)[m];
@@ -629,11 +631,20 @@ igraph_error_t igraph_layout_kamada_kawai_3d(const igraph_t *graph, igraph_matri
         if (Ax*Ax + Ay*Ay + Az*Az < KK3D_EPS*KK3D_EPS) {
             delta_x = delta_y = delta_z = 0;
         } else {
-            igraph_real_t detnum;
-            detnum  = DET(Axx, Axy, Axz, Axy, Ayy, Ayz, Axz, Ayz, Azz);
-            delta_x = DET(Ax, Ay, Az, Axy, Ayy, Ayz, Axz, Ayz, Azz) / detnum;
-            delta_y = DET(Axx, Axy, Axz, Ax, Ay, Az, Axz, Ayz, Azz) / detnum;
-            delta_z = DET(Axx, Axy, Axz, Axy, Ayy, Ayz, Ax, Ay, Az ) / detnum;
+            const igraph_real_t detnum = DET(Axx, Axy, Axz, Axy, Ayy, Ayz, Axz, Ayz, Azz);
+            /* As in the 2D version, take the Newton-Raphson step only when
+             * the Hessian is positive definite, which we check with Sylvester's
+             * criterion. Otherwise use the step of localized stress
+             * majorization. Note that Ax, Ay and Az are the negated gradient. */
+            if (Axx > 0 && Axx * Ayy - Axy * Axy > 0 && detnum > 0) {
+                delta_x = DET(Ax, Ay, Az, Axy, Ayy, Ayz, Axz, Ayz, Azz) / detnum;
+                delta_y = DET(Axx, Axy, Axz, Ax, Ay, Az, Axz, Ayz, Azz) / detnum;
+                delta_z = DET(Axx, Axy, Axz, Axy, Ayy, Ayz, Ax, Ay, Az ) / detnum;
+            } else {
+                delta_x = Ax / k_sum;
+                delta_y = Ay / k_sum;
+                delta_z = Az / k_sum;
+            }
         }
 
         new_x = old_x + delta_x;
