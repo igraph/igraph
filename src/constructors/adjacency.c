@@ -147,7 +147,33 @@ static igraph_error_t igraph_i_adjacency_undirected(
             IGRAPH_EINVAL
         );
     }
-    return igraph_i_adjacency_max(adjmatrix, edges, loops);
+
+    /* Same output as igraph_i_adjacency_max(), but since the matrix is
+     * symmetric, only the lower triangle is read: for row i of the upper
+     * triangle, we read column i, which is contiguous in memory. */
+    const igraph_int_t vcount = igraph_matrix_nrow(adjmatrix);
+    for (igraph_int_t i = 0; i < vcount; i++) {
+        /* do the loops first */
+        igraph_int_t M = MATRIX(*adjmatrix, i, i);
+        if (M) {
+            IGRAPH_CHECK(igraph_i_adjust_loop_edge_count(&M, loops));
+            for (igraph_int_t k = 0; k < M; k++) {
+                IGRAPH_CHECK(igraph_vector_int_push_back(edges, i));
+                IGRAPH_CHECK(igraph_vector_int_push_back(edges, i));
+            }
+        }
+
+        /* then the rest */
+        for (igraph_int_t j = i + 1; j < vcount; j++) {
+            M = MATRIX(*adjmatrix, j, i);
+            for (igraph_int_t k = 0; k < M; k++) {
+                IGRAPH_CHECK(igraph_vector_int_push_back(edges, i));
+                IGRAPH_CHECK(igraph_vector_int_push_back(edges, j));
+            }
+        }
+    }
+
+    return IGRAPH_SUCCESS;
 }
 
 static igraph_error_t igraph_i_adjacency_upper(
