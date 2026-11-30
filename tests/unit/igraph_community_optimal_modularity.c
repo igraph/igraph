@@ -160,6 +160,15 @@ int main(void) {
 
     igraph_destroy(&graph);
 
+    /* Directed graph with a self-loop on each vertex. Each self-loop
+     * contributes 1, not 2, to the diagonal of the adjacency matrix. */
+    igraph_small(&graph, 2, IGRAPH_DIRECTED, 0, 0, 1, 1, -1);
+    igraph_community_optimal_modularity(&graph, NULL, 1, &modularity, &membership);
+    verify_with_leiden(&graph, NULL, 1, modularity);
+    IGRAPH_ASSERT(igraph_almost_equals(modularity, 0.5, 1e-15));
+
+    igraph_destroy(&graph);
+
     igraph_vector_int_destroy(&membership);
     igraph_vector_destroy(&weights);
 
