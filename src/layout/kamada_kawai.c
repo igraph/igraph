@@ -251,13 +251,13 @@ igraph_error_t igraph_layout_kamada_kawai(const igraph_t *graph, igraph_matrix_t
     }
 
     for (igraph_int_t j = 0; j < maxiter; j++) {
-        igraph_real_t myD1, myD2, A, B, C;
+        igraph_real_t myD1, myD2, A, B, C, k_sum;
         igraph_real_t max_delta, delta_x, delta_y;
         igraph_real_t old_x, old_y, new_x, new_y;
 
         IGRAPH_ALLOW_INTERRUPTION();
 
-        myD1 = 0.0, myD2 = 0.0, A = 0.0, B = 0.0, C = 0.0;
+        myD1 = 0.0, myD2 = 0.0, A = 0.0, B = 0.0, C = 0.0, k_sum = 0.0;
 
         /* Select maximal delta */
         m = 0; max_delta = -1;
@@ -290,6 +290,7 @@ igraph_error_t igraph_layout_kamada_kawai(const igraph_t *graph, igraph_matrix_t
             A += k_mi * (1 - l_mi * dy * dy / den);
             B += k_mi * l_mi * dx * dy / den;
             C += k_mi * (1 - l_mi * dx * dx / den);
+            k_sum += k_mi;
         }
         myD1 = VECTOR(D1)[m];
         myD2 = VECTOR(D2)[m];
@@ -297,21 +298,41 @@ igraph_error_t igraph_layout_kamada_kawai(const igraph_t *graph, igraph_matrix_t
         /* We need to solve the following linear equations, corresponding to
          * eqs. (11) and (12) in the paper.
          *
-         * A * delta_x + B * delta_y == myD1
-         * B * delta_x + C * delta_y == myD2
+         * A * delta_x + B * delta_y == -myD1
+         * B * delta_x + C * delta_y == -myD2
          *
          * We special-case the equilibrium case, i.e. when the energy gradient
          * is zero and no displacement is necessary. This is important for the
          * case of path graphs, where the determinant of the LHS will be
          * zero in equilibrium, causing numerical problems.
+         *
+         * This Newton-Raphson step moves towards a minimum of the energy
+         * only when the LHS matrix (the Hessian of the energy with respect to
+         * the position of vertex m) is positive definite. Otherwise it moves
+         * towards a saddle point or a maximum, possibly very far away. Such
+         * steps can make the iteration cycle forever with the same vertex,
+         * leaving the rest of the layout unconverged. In this case we use the
+         * step of localized stress majorization instead, which never
+         * increases the energy:
+         *
+         * delta == -gradient / sum_i k_mi
+         *
+         * See Gansner, Koren and North: Graph Drawing by Stress Majorization,
+         * Graph Drawing 2004, LNCS 3383, 239--250,
+         * https://doi.org/10.1007/978-3-540-31843-9_25
          */
         if (myD1*myD1 + myD2*myD2 < KK_EPS*KK_EPS) {
             delta_x = 0;
             delta_y = 0;
         } else {
-            igraph_real_t det = C * A - B * B;
-            delta_y = (B * myD1 - A * myD2) / det;
-            delta_x = (B * myD2 - C * myD1) / det;
+            const igraph_real_t det = C * A - B * B;
+            if (A > 0 && det > 0) {
+                delta_y = (B * myD1 - A * myD2) / det;
+                delta_x = (B * myD2 - C * myD1) / det;
+            } else {
+                delta_x = -myD1 / k_sum;
+                delta_y = -myD2 / k_sum;
+            }
         }
 
         new_x = old_x + delta_x;

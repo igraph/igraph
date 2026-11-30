@@ -62,6 +62,28 @@ void check_and_destroy(igraph_matrix_t *result, igraph_real_t half_size) {
     igraph_matrix_destroy(result);
 }
 
+/* Kamada-Kawai energy of a 2D layout of a connected graph, with unit weights,
+ * using the same spring constants and lengths as igraph_layout_kamada_kawai(). */
+igraph_real_t kk_energy(const igraph_t *graph, const igraph_matrix_t *layout, igraph_real_t kkconst) {
+    const igraph_int_t vcount = igraph_vcount(graph);
+    igraph_matrix_t dist;
+    igraph_real_t energy = 0;
+
+    igraph_matrix_init(&dist, 0, 0);
+    igraph_distances(graph, NULL, &dist, igraph_vss_all(), igraph_vss_all(), IGRAPH_ALL);
+    const igraph_real_t L = sqrt(vcount) / igraph_matrix_max(&dist);
+    for (igraph_int_t i = 0; i < vcount; i++) {
+        for (igraph_int_t j = i + 1; j < vcount; j++) {
+            const igraph_real_t d = MATRIX(dist, i, j);
+            const igraph_real_t r = hypot(MATRIX(*layout, i, 0) - MATRIX(*layout, j, 0),
+                                          MATRIX(*layout, i, 1) - MATRIX(*layout, j, 1));
+            energy += 0.5 * kkconst / (d * d) * (r - L * d) * (r - L * d);
+        }
+    }
+    igraph_matrix_destroy(&dist);
+    return energy;
+}
+
 int main(void) {
     igraph_t g;
     igraph_matrix_t result;
@@ -241,6 +263,28 @@ int main(void) {
     print_matrix(&result);
     igraph_matrix_destroy(&result);
     igraph_destroy(&g);
+
+    /* In this configuration, the Hessian of the energy with respect to the
+     * position of vertex 1, which is moved first, is not positive definite.
+     * A Newton-Raphson step would increase the energy here. */
+    printf("Path of 3 vertices, a single step from a seed with a non-positive definite Hessian.\n");
+    {
+        igraph_real_t path_seed[6] = { 0, 0, 0.25, 0.25, 3, 0 };
+        igraph_real_t energy_before, energy_after;
+
+        igraph_ring(&g, 3, IGRAPH_UNDIRECTED, /* mutual= */ false, /* circular= */ false);
+        matrix_init_real_row_major(&result, 3, 2, path_seed);
+        energy_before = kk_energy(&g, &result, 3);
+        igraph_layout_kamada_kawai(&g, &result, /*use_seed*/ true, /*maxiter*/ 1,
+                /*epsilon*/ 0, /*kkconst */ 3,
+                /*weight*/ NULL, /*minx*/ NULL, /*maxx*/ NULL, /*miny*/ NULL,
+                /*maxy*/ NULL);
+        energy_after = kk_energy(&g, &result, 3);
+        IGRAPH_ASSERT(energy_after < energy_before);
+        igraph_matrix_destroy(&result);
+        igraph_destroy(&g);
+    }
+
     destroy_bounds(bounds);
     igraph_vector_destroy(&weights);
 
