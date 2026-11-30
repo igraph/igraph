@@ -219,7 +219,7 @@ int graph::read_real(const igraph_matrix_t *real_mat) {
  * Modified from original code by B. Wylie   *
  ********************************************/
 
-int graph::ReCompute( ) {
+igraph_error_t graph::ReCompute(igraph_bool_t *done) {
 
     // carryover from original VxOrd
     int MIN = 1;
@@ -448,7 +448,8 @@ int graph::ReCompute( ) {
              << ", fineDensity = " << fineDensity << endl;
         */
 
-        return 0;
+        *done = true;
+        return IGRAPH_SUCCESS;
     }
 
     // ****************************************
@@ -456,7 +457,8 @@ int graph::ReCompute( ) {
     // ****************************************
 
     // Still need more recomputation
-    return 1;
+    *done = false;
+    return IGRAPH_SUCCESS;
 
 }
 
@@ -825,7 +827,12 @@ float graph::get_tot_energy ( ) {
 
 
 igraph_error_t graph::draw_graph(igraph_matrix_t *res) {
-    while (ReCompute()) {
+    igraph_bool_t done;
+    while (true) {
+        IGRAPH_CHECK(ReCompute(&done));
+        if (done) {
+            break;
+        }
         IGRAPH_ALLOW_INTERRUPTION();
     }
     size_t n = positions.size();

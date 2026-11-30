@@ -80,7 +80,7 @@ public:
 private:
 
     // Methods
-    int ReCompute ( );
+    igraph_error_t ReCompute(igraph_bool_t *done);
     void update_nodes ( );
     float Compute_Node_Energy ( igraph_int_t node_ind );
     void Solve_Analytic ( igraph_int_t node_ind, float &pos_x, float &pos_y );
