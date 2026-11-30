@@ -805,6 +805,47 @@ static igraph_error_t igraph_i_graphml_append_to_data_char(
     return IGRAPH_SUCCESS;
 }
 
+/* Geometric capacity growth. Needed because igraph_attribute_record_resize()
+ * reserves the exact size. */
+static igraph_int_t igraph_i_graphml_next_capacity(igraph_int_t capacity, igraph_int_t size) {
+    const igraph_int_t doubled = capacity < IGRAPH_INTEGER_MAX / 2 ? 2 * capacity : IGRAPH_INTEGER_MAX;
+    return size < doubled ? doubled : size;
+}
+
+/* Like expand_if_full() for vectors, but ensures capacity for at least 'size'
+ * elements, as records may be extended by more than one element at a time. */
+static igraph_error_t igraph_i_graphml_attribute_record_expand_if_full(
+        igraph_attribute_record_t *rec, igraph_int_t size) {
+
+    switch (rec->type) {
+    case IGRAPH_ATTRIBUTE_NUMERIC: {
+        const igraph_int_t capacity = igraph_vector_capacity(rec->value.as_vector);
+        if (size > capacity) {
+            IGRAPH_CHECK(igraph_vector_reserve(rec->value.as_vector, igraph_i_graphml_next_capacity(capacity, size)));
+        }
+        break;
+    }
+    case IGRAPH_ATTRIBUTE_BOOLEAN: {
+        const igraph_int_t capacity = igraph_vector_bool_capacity(rec->value.as_vector_bool);
+        if (size > capacity) {
+            IGRAPH_CHECK(igraph_vector_bool_reserve(rec->value.as_vector_bool, igraph_i_graphml_next_capacity(capacity, size)));
+        }
+        break;
+    }
+    case IGRAPH_ATTRIBUTE_STRING: {
+        const igraph_int_t capacity = igraph_strvector_capacity(rec->value.as_strvector);
+        if (size > capacity) {
+            IGRAPH_CHECK(igraph_strvector_reserve(rec->value.as_strvector, igraph_i_graphml_next_capacity(capacity, size)));
+        }
+        break;
+    }
+    default:
+        break;
+    }
+
+    return IGRAPH_SUCCESS;
+}
+
 static igraph_error_t igraph_i_graphml_attribute_data_finish(struct igraph_i_graphml_parser_state *state) {
     const char *key = fromXmlChar(state->data_key);
     igraph_attribute_elemtype_t type = state->data_type;
@@ -855,6 +896,7 @@ static igraph_error_t igraph_i_graphml_attribute_data_finish(struct igraph_i_gra
     rec = &graphmlrec->record;
 
     if (id >= igraph_attribute_record_size(rec) && rec->type != IGRAPH_ATTRIBUTE_UNSPECIFIED) {
+        IGRAPH_CHECK(igraph_i_graphml_attribute_record_expand_if_full(rec, id + 1));
         IGRAPH_CHECK(igraph_attribute_record_resize(rec, id + 1));
     }
 
@@ -1100,13 +1142,17 @@ static igraph_error_t igraph_i_graphml_sax_handler_start_element_ns_inner(
                     }
                     IGRAPH_FINALLY(xmlFree, attr_value);
 
-                    IGRAPH_CHECK(igraph_strvector_resize(&state->edgeids, edges));
-
-                    for (; origsize < edges - 1; origsize++) {
-                        IGRAPH_CHECK(igraph_strvector_set(&state->edgeids, origsize, ""));
+                    if (origsize >= edges) {
+                        /* This edge already has an ID, e.g. both 'id' and a
+                         * namespaced 'id' were given. The last one wins. */
+                        IGRAPH_CHECK(igraph_strvector_set(&state->edgeids, edges - 1, fromXmlChar(attr_value)));
+                    } else {
+                        /* Push back to grow geometrically. */
+                        for (; origsize < edges - 1; origsize++) {
+                            IGRAPH_CHECK(igraph_strvector_push_back(&state->edgeids, ""));
+                        }
+                        IGRAPH_CHECK(igraph_strvector_push_back(&state->edgeids, fromXmlChar(attr_value)));
                     }
-
-                    IGRAPH_CHECK(igraph_strvector_set(&state->edgeids, edges - 1, fromXmlChar(attr_value)));
 
                     xmlFree(attr_value); attr_value = NULL;
                     IGRAPH_FINALLY_CLEAN(1);
