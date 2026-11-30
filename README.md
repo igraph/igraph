@@ -5,6 +5,8 @@
 
 > [!WARNING]
 > **Accepting AI-assisted contributions is temporarily on hold until the igraph team finalizes an AI policy.**
+>
+> If you are planning to contribute, open an issue and clear your plan with a maintainer first.
 
 The igraph library
 ------------------
