@@ -447,14 +447,14 @@ static igraph_error_t igraph_i_lad_matchVertices(igraph_int_t nb, igraph_vector_
 }
 
 
-static bool igraph_i_lad_matchVertex(igraph_int_t u, bool induced, Tdomain* D, Tgraph* Gp,
-                              Tgraph *Gt) {
+static igraph_error_t igraph_i_lad_matchVertex(igraph_int_t u, bool induced, Tdomain* D, Tgraph* Gp,
+                              Tgraph *Gt, bool *result) {
     igraph_bool_t invalid;
     /* match u to D->val[D->firstVal[u]] and filter domains of other non
        matched vertices wrt FC(Edges) and FC(diff) (this is not
        mandatory, as LAD is stronger than FC(Edges) and GAC(allDiff)
        is stronger than FC(diff), but this speeds up the solution process).
-       return false if an inconsistency is detected by FC(Edges) or
+       set *result to false if an inconsistency is detected by FC(Edges) or
        FC(diff); true otherwise; */
     igraph_vector_int_t toBeMatched;
     IGRAPH_VECTOR_INT_INIT_FINALLY(&toBeMatched, Gp->nbVertices);
@@ -464,7 +464,8 @@ static bool igraph_i_lad_matchVertex(igraph_int_t u, bool induced, Tdomain* D, T
     igraph_vector_int_destroy(&toBeMatched);
     IGRAPH_FINALLY_CLEAN(1);
 
-    return ! invalid;
+    *result = ! invalid;
+    return IGRAPH_SUCCESS;
 }
 
 
@@ -1309,17 +1310,19 @@ static igraph_error_t igraph_i_lad_filter(bool induced, Tdomain* D, Tgraph* Gp, 
                     }
                 }
             }
-            if ((VECTOR(D->nbVal)[u] == 1) && (oldNbVal > 1) &&
-                (!igraph_i_lad_matchVertex(u, induced, D, Gp, Gt))) {
-                *result = false;
-                return IGRAPH_SUCCESS;
+            if ((VECTOR(D->nbVal)[u] == 1) && (oldNbVal > 1)) {
+                IGRAPH_CHECK(igraph_i_lad_matchVertex(u, induced, D, Gp, Gt, &result2));
+                if (!result2) {
+                    *result = false;
+                    return IGRAPH_SUCCESS;
+                }
             }
             if (VECTOR(D->nbVal)[u] == 0) {
                 *result = false;
                 return IGRAPH_SUCCESS;
             }
         }
-        igraph_i_lad_ensureGACallDiff(induced, Gp, Gt, D, &invalid);
+        IGRAPH_CHECK(igraph_i_lad_ensureGACallDiff(induced, Gp, Gt, D, &invalid));
         if (invalid) {
             *result = false;
             return IGRAPH_SUCCESS;
@@ -1411,7 +1414,10 @@ static igraph_error_t igraph_i_lad_solve(bool firstSol, bool induced,
         IGRAPH_ALLOW_INTERRUPTION();
         v = val[i];
         IGRAPH_CHECK(igraph_i_lad_removeAllValuesButOne(minDom, v, D, Gp, Gt, &result));
-        if (!result || (!igraph_i_lad_matchVertex(minDom, induced, D, Gp, Gt))) {
+        if (result) {
+            IGRAPH_CHECK(igraph_i_lad_matchVertex(minDom, induced, D, Gp, Gt, &result));
+        }
+        if (!result) {
             (*nbFail)++;
             (*nbNodes)++;
             igraph_i_lad_resetToFilter(D);
