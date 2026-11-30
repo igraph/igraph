@@ -74,6 +74,7 @@
 - `igraph_correlated_pair_game()` leaked the first graph when generating the second one failed, e.g. for an invalid `corr`.
 - `igraph_community_optimal_modularity()` returned too large a modularity value for directed graphs with self-loops. The returned membership was correct.
 - `igraph_subisomorphic_lad()`, `igraph_community_spinglass()` and `igraph_community_spinglass_single()` ignored some out-of-memory errors in internal functions, and continued with incomplete or already freed data, which could crash.
+- `igraph_site_percolation()` counted each self-loop twice in `edge_count`.
 
 ### Other
 
