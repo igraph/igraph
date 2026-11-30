@@ -22,8 +22,8 @@
 
 #include "igraph_blas.h"
 #include "linalg/blas_internal.h"
+#include "linalg/linalg_common.h"
 
-#include <limits.h> /* INT_MAX */
 #include <math.h> /* hypot */
 
 /**
@@ -60,9 +60,10 @@ igraph_error_t igraph_blas_dgemv(igraph_bool_t transpose, igraph_real_t alpha,
     int m, n;
     int inc = 1;
 
-    if (igraph_matrix_nrow(a) > INT_MAX || igraph_matrix_ncol(a) > INT_MAX) {
-        IGRAPH_ERROR("Matrix too large for BLAS.", IGRAPH_EOVERFLOW);
-    }
+    IGRAPH_I_LINALG_CHECK_MATRIX(igraph_matrix_nrow(a), igraph_matrix_ncol(a), "BLAS");
+#ifdef INTERNAL_BLAS
+    IGRAPH_I_LINALG_CHECK_MATRIX_SIZE(igraph_matrix_nrow(a), igraph_matrix_ncol(a), "BLAS");
+#endif
 
     m = (int) igraph_matrix_nrow(a);
     n = (int) igraph_matrix_ncol(a);
@@ -129,12 +130,14 @@ igraph_error_t igraph_blas_dgemm(igraph_bool_t transpose_a, igraph_bool_t transp
                " matrices cannot be added, incompatible dimensions.", IGRAPH_EINVAL,
                nrow_oa, ncol_ob, igraph_matrix_nrow(c), igraph_matrix_ncol(c));
     }
-    if (nrow_oa > INT_MAX || ncol_oa > INT_MAX) {
-        IGRAPH_ERROR("Matrix A too large for BLAS.", IGRAPH_EOVERFLOW);
-    }
-    if (ncol_ob > INT_MAX) {
-        IGRAPH_ERROR("Matrix B too large for BLAS.", IGRAPH_EOVERFLOW);
-    }
+    IGRAPH_I_LINALG_CHECK_MATRIX(igraph_matrix_nrow(a), igraph_matrix_ncol(a), "BLAS");
+    IGRAPH_I_LINALG_CHECK_MATRIX(igraph_matrix_nrow(b), igraph_matrix_ncol(b), "BLAS");
+    IGRAPH_I_LINALG_CHECK_MATRIX(nrow_oa, ncol_ob, "BLAS");
+#ifdef INTERNAL_BLAS
+    IGRAPH_I_LINALG_CHECK_MATRIX_SIZE(igraph_matrix_nrow(a), igraph_matrix_ncol(a), "BLAS");
+    IGRAPH_I_LINALG_CHECK_MATRIX_SIZE(igraph_matrix_nrow(b), igraph_matrix_ncol(b), "BLAS");
+    IGRAPH_I_LINALG_CHECK_MATRIX_SIZE(nrow_oa, ncol_ob, "BLAS");
+#endif
     if (beta == 0) {
         IGRAPH_CHECK(igraph_matrix_resize(c, nrow_oa, ncol_ob));
     }
@@ -191,9 +194,10 @@ igraph_error_t igraph_blas_dgemv_array(igraph_bool_t transpose, igraph_real_t al
     int m, n;
     int inc = 1;
 
-    if (igraph_matrix_nrow(a) > INT_MAX || igraph_matrix_ncol(a) > INT_MAX) {
-        IGRAPH_ERROR("Matrix too large for BLAS.", IGRAPH_EOVERFLOW);
-    }
+    IGRAPH_I_LINALG_CHECK_MATRIX(igraph_matrix_nrow(a), igraph_matrix_ncol(a), "BLAS");
+#ifdef INTERNAL_BLAS
+    IGRAPH_I_LINALG_CHECK_MATRIX_SIZE(igraph_matrix_nrow(a), igraph_matrix_ncol(a), "BLAS");
+#endif
 
     m = (int) igraph_matrix_nrow(a);
     n = (int) igraph_matrix_ncol(a);
@@ -219,11 +223,10 @@ igraph_error_t igraph_blas_dgemv_array(igraph_bool_t transpose, igraph_real_t al
  * Time complexity: O(n) where n is the length of the vector.
  */
 igraph_real_t igraph_blas_dnrm2(const igraph_vector_t *v) {
-    /* BLAS takes the length as an int. The reference implementation's loop
-     * counter overflows for a length of INT_MAX, so stay below that. Longer
+    /* BLAS takes the length as an int, see IGRAPH_I_LINALG_MAX_DIM. Longer
      * vectors are processed in chunks, combining the partial norms with
      * hypot() to avoid overflow. */
-    const igraph_int_t max_chunk = INT_MAX - 1;
+    const igraph_int_t max_chunk = IGRAPH_I_LINALG_MAX_DIM;
     const igraph_int_t size = igraph_vector_size(v);
     int one = 1;
 
@@ -257,9 +260,7 @@ igraph_real_t igraph_blas_dnrm2(const igraph_vector_t *v) {
 igraph_error_t igraph_blas_ddot(const igraph_vector_t *v1, const igraph_vector_t *v2,
                        igraph_real_t *res) {
 
-    if (igraph_vector_size(v1) > INT_MAX) {
-        IGRAPH_ERROR("Vector too large for BLAS.", IGRAPH_EOVERFLOW);
-    }
+    IGRAPH_I_LINALG_CHECK_LENGTH(igraph_vector_size(v1), "BLAS");
 
     int n = (int) igraph_vector_size(v1);
     int one = 1;
