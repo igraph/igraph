@@ -1151,14 +1151,20 @@ igraph_bool_t igraph_is_directed(const igraph_t *graph) {
  *        \c IGRAPH_IN, in-degree;
  *        \c IGRAPH_ALL, total degree (sum of the in- and out-degree).
  *        This parameter is ignored for undirected graphs.
- * \param loops Boolean, gives whether the self-loops should be
- *        counted.
- * \return Error code.
+ * \param loops Constant of type \ref igraph_loops_t, specifies how to treat
+ *        self-loops when calculating the degree. \c IGRAPH_NO_LOOPS ignores
+ *        self-loops; \c IGRAPH_LOOPS_ONCE counts each self-loop only once;
+ *        \c IGRAPH_LOOPS_TWICE counts each self-loop twice in undirected
+ *        graphs and when \p mode is \c IGRAPH_ALL, and once otherwise.
+ * \return Error code:
+ *         \c IGRAPH_EINVVID: invalid vertex ID.
+ *         \c IGRAPH_EINVAL: invalid \p loops argument.
  *
  * \sa \ref igraph_degree() to compute the degree of several vertices at once.
  *
- * Time complexity: O(1) if \p loops is \c true, and
- * O(d) otherwise, where d is the degree.
+ * Time complexity: O(1) if \p loops is \c IGRAPH_LOOPS_TWICE, or if it is
+ * \c IGRAPH_LOOPS_ONCE and \p mode is \c IGRAPH_OUT or \c IGRAPH_IN in a
+ * directed graph. O(d) otherwise, where d is the degree.
  */
 igraph_error_t igraph_degree_1(
     const igraph_t *graph, igraph_int_t *deg, igraph_int_t vid,
