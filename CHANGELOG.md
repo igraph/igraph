@@ -73,6 +73,7 @@
 - A NaN `cutoff` was interpreted inconsistently: as no cutoff by `igraph_closeness_cutoff()`, `igraph_harmonic_centrality_cutoff()`, `igraph_distances_cutoff()`, `igraph_distances_dijkstra_cutoff()` and `igraph_nearest_neighbor_graph()`, but as an empty search by the unweighted variants of `igraph_betweenness_cutoff()` and `igraph_edge_betweenness_cutoff()`, which then returned all zeros. These functions now reject a NaN `cutoff` with an error.
 - `igraph_correlated_pair_game()` leaked the first graph when generating the second one failed, e.g. for an invalid `corr`.
 - `igraph_community_optimal_modularity()` returned too large a modularity value for directed graphs with self-loops. The returned membership was correct.
+- `igraph_subisomorphic_lad()`, `igraph_community_spinglass()` and `igraph_community_spinglass_single()` ignored some out-of-memory errors in internal functions, and continued with incomplete or already freed data, which could crash.
 
 ### Other
 
