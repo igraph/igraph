@@ -1540,25 +1540,66 @@ igraph_bool_t FUNCTION(igraph_matrix, empty)(const TYPE(igraph_matrix) *m) {
 
 igraph_bool_t FUNCTION(igraph_matrix, is_symmetric)(const TYPE(igraph_matrix) *m) {
 
+#ifdef EQ
+#define IS_ASYM(a, b) (!EQ((a), (b)))
+#else
+#define IS_ASYM(a, b) ((a) != (b))
+#endif
+
+    /* The matrix is processed in blocks of size blocksize x blocksize. Block (I,J)
+     * of the lower triangle is compared to block (J,I) of the upper triangle.
+     * With column-major storage, one of the two is read with a stride of n,
+     * which causes a cache miss on almost every access in large matrices when
+     * not using blocks. Within a block, the strided cache lines are reused.
+     *
+     * Mismatches are recorded without branching and checked once per block.
+     * This allows for better optimization by some compilers. The flag 'asym' is
+     * an integer rather than a bool because GCC generates faster code for it.
+     *
+     * The block size was chosen by benchmarking on an Intel Xeon (Sapphire Rapids)
+     * and an Apple M2 Pro, and by cache simulation of small CPUs. Larger blocks are
+     * not faster on these and are prone to cache thrashing when n is a large power
+     * of two: the 'blocksize' strided cache lines of a block then fall into the
+     * same cache set, and must fit within the cache's associativity, which is
+     * commonly 12 to 16 for the last-level cache. */
+    const igraph_int_t blocksize = 16;
+
     const igraph_int_t n = m->nrow;
     if (m->ncol != n) {
         return false;
     }
-    for (igraph_int_t r = 1; r < n; r++) {
-        for (igraph_int_t c = 0; c < r; c++) {
-            BASE a1 = MATRIX(*m, r, c);
-            BASE a2 = MATRIX(*m, c, r);
-#ifdef EQ
-            if (!EQ(a1, a2)) {
+
+    const BASE *data = VECTOR(m->data);
+    for (igraph_int_t jb = 0; jb < n; jb += blocksize) {
+        const igraph_int_t je = jb + blocksize < n ? jb + blocksize : n;
+        igraph_int_t asym = 0;
+
+        /* Diagonal block. */
+        for (igraph_int_t c = jb; c < je; c++) {
+            for (igraph_int_t r = c + 1; r < je; r++) {
+                asym |= IS_ASYM(data[r + c*n], data[c + r*n]);
+            }
+        }
+        if (asym) {
+            return false;
+        }
+
+        /* Off-diagonal blocks below the diagonal block. */
+        for (igraph_int_t ib = je; ib < n; ib += blocksize) {
+            const igraph_int_t ie = ib + blocksize < n ? ib + blocksize : n;
+            for (igraph_int_t c = jb; c < je; c++) {
+                for (igraph_int_t r = ib; r < ie; r++) {
+                    asym |= IS_ASYM(data[r + c*n], data[c + r*n]);
+                }
+            }
+            if (asym) {
                 return false;
             }
-#else
-            if (a1 != a2) {
-                return false;
-            }
-#endif
         }
     }
+
+#undef IS_ASYM
+
     return true;
 }
 
