@@ -25,12 +25,21 @@
  * finally stack, so that the error handler can free them. */
 
 static igraph_int_t check_count, interrupt_at;
+static igraph_bool_t free_in_handler;
 static igraph_int_t error_count;
 static igraph_error_t last_errno;
 
 /* Requests interruption at the interrupt_at-th check. */
 static igraph_bool_t interruption_handler(void) {
-    return ++check_count == interrupt_at;
+    if (++check_count == interrupt_at) {
+        /* Older interfaces free the finally stack in the interruption
+         * handler. This must not destroy objects that are still in use. */
+        if (free_in_handler) {
+            IGRAPH_FINALLY_FREE();
+        }
+        return true;
+    }
+    return false;
 }
 
 static void error_handler(const char *reason, const char *file, int line,
@@ -43,8 +52,9 @@ static void error_handler(const char *reason, const char *file, int line,
     IGRAPH_FINALLY_FREE();
 }
 
-static void start(igraph_int_t k) {
+static void start(igraph_int_t k, igraph_bool_t free) {
     check_count = 0;
+    free_in_handler = free;
     interrupt_at = k;
     error_count = 0;
     last_errno = IGRAPH_SUCCESS;
@@ -71,15 +81,42 @@ int main(void) {
 
     /* The interruption check is in a function whose return value is passed
      * directly to the caller, without IGRAPH_CHECK(). */
-    start(2);
+    start(2, false);
     ret = igraph_transitivity_local_undirected(&graph, &res, igraph_vss_range(0, 10),
                                                IGRAPH_TRANSITIVITY_NAN);
     check_interrupted(ret);
 
     /* The interruption check is in a helper called through IGRAPH_CHECK(). */
-    start(2);
+    start(2, false);
     ret = igraph_betweenness(&graph, NULL, &res, igraph_vss_all(), IGRAPH_UNDIRECTED, false);
     check_interrupted(ret);
+
+    /* Same, with a handler that frees the finally stack itself. */
+    start(2, true);
+    ret = igraph_betweenness(&graph, NULL, &res, igraph_vss_all(), IGRAPH_UNDIRECTED, false);
+    check_interrupted(ret);
+
+    /* The interruption check is inside bliss, which keeps using its graph
+     * after the handler returns. With a handler that freed the finally stack,
+     * this was a use-after-free (detected by AddressSanitizer). */
+    {
+        igraph_t lattice;
+        igraph_vector_int_t dims;
+        igraph_real_t count;
+
+        igraph_vector_int_init_int(&dims, 2, 6, 6);
+        igraph_square_lattice(&lattice, &dims, 1, IGRAPH_UNDIRECTED, false, NULL);
+        igraph_vector_int_destroy(&dims);
+
+        /* bliss currently ignores the interruption request, so the return
+         * value is not checked. */
+        start(1, true);
+        igraph_count_automorphisms(&lattice, NULL, &count);
+        IGRAPH_ASSERT(check_count >= 1);
+        IGRAPH_ASSERT(IGRAPH_FINALLY_STACK_SIZE() == 0);
+
+        igraph_destroy(&lattice);
+    }
 
     igraph_set_interruption_handler(NULL);
     igraph_set_error_handler(old_error_handler);
