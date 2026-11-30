@@ -769,7 +769,9 @@ static igraph_error_t igraph_i_weighted_adjacency_min(
  *          The graph will be directed and an element specifies the weight of the
  *           edge between two vertices.
  *        \cli IGRAPH_ADJ_UNDIRECTED
- *          This is the same as \c IGRAPH_ADJ_MAX, for convenience.
+ *          The graph will be undirected and an element specifies the weight of
+ *          the edge between two vertices. If the input matrix is not symmetric,
+ *          an error is thrown.
  *        \cli IGRAPH_ADJ_MAX
  *          An undirected graph will be created and the weight of the edge between
  *          vertices i and j is max(A(i,j), A(j,i)).

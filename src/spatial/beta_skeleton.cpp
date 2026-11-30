@@ -418,8 +418,11 @@ static igraph_error_t filter_edges(igraph_vector_int_t *edges, const igraph_matr
  * The Gabriel graph is a special case of beta skeleton where <code>β = 1</code>.
  *
  * </para><para>
- * The Relative Neighborhood graph is a special case of beta skeleton where
- * β approaches
+ * The relative neighborhood graph is the limit of the beta skeleton as β
+ * approaches 2 from below. It differs from the <code>β = 2</code> skeleton
+ * only when a third point lies exactly on the boundary of the lune, as with
+ * three points forming an equilateral triangle. See
+ * \ref igraph_relative_neighborhood_graph() for details.
  *
  * \param graph A pointer to the graph that will be created.
  * \param points A matrix containing the points that will be used to create the
