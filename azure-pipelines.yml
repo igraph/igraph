@@ -88,10 +88,12 @@ jobs:
           sudo ./llvm.sh 24
         displayName: Install dependencies
 
+      # -fuse-ld=lld links with lld-24 (installed by llvm.sh) instead of GNU ld. Linking the
+      # sanitizer-instrumented test executables dominates this job, and lld is several times faster.
       - template: .azure/build.yml
         parameters:
           build_type: Debug
-          extra_cmake_args: '-DUSE_SANITIZER=Address\;Undefined -DCMAKE_C_FLAGS="-Og -fno-sanitize-recover=undefined -fno-sanitize=float-divide-by-zero" -DCMAKE_CXX_FLAGS="-Og -fno-sanitize-recover=undefined -fno-sanitize=float-divide-by-zero" -DCMAKE_C_COMPILER=clang-24 -DCMAKE_CXX_COMPILER=clang++-24'
+          extra_cmake_args: '-DUSE_SANITIZER=Address\;Undefined -DCMAKE_C_FLAGS="-Og -fno-sanitize-recover=undefined -fno-sanitize=float-divide-by-zero" -DCMAKE_CXX_FLAGS="-Og -fno-sanitize-recover=undefined -fno-sanitize=float-divide-by-zero" -DCMAKE_C_COMPILER=clang-24 -DCMAKE_CXX_COMPILER=clang++-24 -DCMAKE_EXE_LINKER_FLAGS=-fuse-ld=lld'
 
   - job: linux_x87
     steps:
