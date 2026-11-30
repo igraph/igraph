@@ -16,7 +16,7 @@ env:
   CCACHE_DIR: ${{ github.workspace }}/ccache
   CCACHE_MAXSIZE: 256M
   CTEST_PARALLEL_LEVEL: 4
-  CCACHE_VERSION: 4.14.3
+  CCACHE_VERSION: 4.14.4
   WINFLEXBISON_VERSION: 2.5.26
 
 jobs:
@@ -69,10 +69,13 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $ccache = "ccache-$env:CCACHE_VERSION-windows-${{ runner.arch == 'ARM64' && 'aarch64' || 'x86_64' }}"
           $winflexbison = "win_flex_bison-$env:WINFLEXBISON_VERSION"
-          Invoke-WebRequest -MaximumRetryCount 3 -RetryIntervalSec 10 -OutFile "$env:RUNNER_TEMP\ccache.zip" `
+          # Invoke-WebRequest's retry is broken; ErrorActionPreference doesn't cover native commands, so check exit codes.
+          curl.exe -fsSL --retry 5 --retry-delay 10 --retry-all-errors -o "$env:RUNNER_TEMP\ccache.zip" `
             "https://github.com/ccache/ccache/releases/download/v$env:CCACHE_VERSION/$ccache.zip"
-          Invoke-WebRequest -MaximumRetryCount 3 -RetryIntervalSec 10 -OutFile "$env:RUNNER_TEMP\winflexbison.zip" `
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          curl.exe -fsSL --retry 5 --retry-delay 10 --retry-all-errors -o "$env:RUNNER_TEMP\winflexbison.zip" `
             "https://github.com/lexxmark/winflexbison/releases/download/v$env:WINFLEXBISON_VERSION/$winflexbison.zip"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
           Expand-Archive "$env:RUNNER_TEMP\ccache.zip" "$env:RUNNER_TEMP\tools"
           Expand-Archive "$env:RUNNER_TEMP\winflexbison.zip" "$env:RUNNER_TEMP\tools\$winflexbison"
           "$env:RUNNER_TEMP\tools\$ccache" >> $env:GITHUB_PATH
