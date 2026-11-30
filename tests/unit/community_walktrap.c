@@ -180,6 +180,56 @@ int main(void) {
 
   igraph_destroy(&graph);
 
+  /* Self-loops must be counted in the modularity the same way as in
+   * igraph_modularity(). Previously, they were included in the total weight,
+   * but not in the community weights, which led to the wrong membership.
+   * The weight of the 0-1 edge breaks the symmetry, so that the merge order
+   * does not depend on floating-point rounding. */
+
+  printf("\nSelf-loops\n\n");
+
+  igraph_small(&graph, 4, IGRAPH_UNDIRECTED,
+               0,1, 1,2, 2,3, 0,0, 1,1, 2,2, 3,3, -1);
+  igraph_vector_init_real(&weights, 7, 1.5, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0);
+
+  igraph_matrix_int_init(&merges, 0, 0);
+  igraph_vector_init(&modularity, 0);
+  igraph_vector_int_init(&membership, 0);
+
+  igraph_community_walktrap(&graph, &weights, 4, &merges, &modularity, &membership);
+  printf("Merges:\n");
+  print_matrix_int(&merges);
+
+  printf("Modularity: ");
+  igraph_vector_zapsmall(&modularity, 1e-15);
+  print_vector(&modularity);
+
+  printf("Membership: ");
+  print_vector_int(&membership);
+
+  igraph_vector_destroy(&weights);
+  igraph_destroy(&graph);
+
+  printf("\nSelf-loops only\n\n");
+
+  igraph_small(&graph, 2, IGRAPH_UNDIRECTED,
+               0,0, 1,1, -1);
+
+  igraph_community_walktrap(&graph, NULL, 4, &merges, &modularity, &membership);
+  printf("Merges:\n");
+  print_matrix_int(&merges);
+
+  printf("Modularity: ");
+  print_vector(&modularity);
+
+  printf("Membership: ");
+  print_vector_int(&membership);
+
+  igraph_vector_int_destroy(&membership);
+  igraph_vector_destroy(&modularity);
+  igraph_matrix_int_destroy(&merges);
+
+  igraph_destroy(&graph);
 
   VERIFY_FINALLY_STACK();
 

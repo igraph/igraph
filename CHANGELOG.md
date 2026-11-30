@@ -75,6 +75,7 @@
 - `igraph_community_optimal_modularity()` returned too large a modularity value for directed graphs with self-loops. The returned membership was correct.
 - `igraph_subisomorphic_lad()`, `igraph_community_spinglass()` and `igraph_community_spinglass_single()` ignored some out-of-memory errors in internal functions, and continued with incomplete or already freed data, which could crash.
 - `igraph_site_percolation()` counted each self-loop twice in `edge_count`.
+- `igraph_community_walktrap()` returned incorrect `modularity` scores and could return a suboptimal `membership` for graphs with self-loops. The `merges` output was correct. The returned modularity scores now agree with `igraph_modularity()`, and `membership` is the level of the dendrogram with the highest modularity.
 
 ### Other
 

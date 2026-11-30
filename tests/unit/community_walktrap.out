@@ -41,3 +41,19 @@ Merges:
 [ 0-by-2 ]
 Modularity: ( NaN )
 Membership: ( 0 1 2 3 4 )
+
+Self-loops
+
+Merges:
+[        0        1
+         2        3
+         4        5 ]
+Modularity: ( 0.277778 0.337778 0.364444 0 )
+Membership: ( 1 1 0 0 )
+
+Self-loops only
+
+Merges:
+[ 0-by-2 ]
+Modularity: ( 0.5 )
+Membership: ( 0 1 )

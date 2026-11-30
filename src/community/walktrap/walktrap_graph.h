@@ -76,6 +76,7 @@ public:
     Edge* edges;          // the edges of the vertex
     int degree;           // number of neighbors
     double total_weight;       // the total weight of the vertex
+    double loop_weight;        // the total weight of the input self-loops on the vertex
 
     Vertex();         // creates empty vertex
     ~Vertex();            // destructor
