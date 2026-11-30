@@ -352,7 +352,7 @@ static igraph_error_t igraph_i_community_spinglass_orig(
         }
     } /* while loop */
 
-    pm.WriteClusters(modularity, temperature, csize, membership, kT, gamma);
+    IGRAPH_CHECK(pm.WriteClusters(modularity, temperature, csize, membership, kT, gamma));
 
     return IGRAPH_SUCCESS;
 }
@@ -478,8 +478,8 @@ igraph_error_t igraph_community_spinglass_single(const igraph_t *graph,
            the degree of the nodes is not in the weight property, stupid!!! */
         pm.assign_initial_conf(-1);
         snprintf(startnode, sizeof(startnode) / sizeof(startnode[0]), "%" IGRAPH_PRId "", vertex + 1);
-        pm.FindCommunityFromStart(gamma, startnode, community,
-                                   cohesion, adhesion, inner_links, outer_links);
+        IGRAPH_CHECK(pm.FindCommunityFromStart(gamma, startnode, community,
+                                   cohesion, adhesion, inner_links, outer_links));
     );
 
     return IGRAPH_SUCCESS;
@@ -627,9 +627,9 @@ static igraph_error_t igraph_i_community_spinglass_negative(
     igraph_real_t polarization;
     IGRAPH_MATRIX_INIT_FINALLY(&adhesion, 0, 0);
     IGRAPH_MATRIX_INIT_FINALLY(&normalized_adhesion, 0, 0);
-    pm.WriteClusters(modularity, temperature, csize, membership,
+    IGRAPH_CHECK(pm.WriteClusters(modularity, temperature, csize, membership,
                       &adhesion, &normalized_adhesion, &polarization,
-                      kT, d_p, d_n);
+                      kT, d_p, d_n));
     igraph_matrix_destroy(&normalized_adhesion);
     igraph_matrix_destroy(&adhesion);
     IGRAPH_FINALLY_CLEAN(2);
