@@ -125,7 +125,7 @@ igraph_error_t igraph_blas_dgemm(igraph_bool_t transpose_a, igraph_bool_t transp
                " matrices cannot be multiplied, incompatible dimensions.", IGRAPH_EINVAL,
                nrow_oa, ncol_oa, nrow_ob, ncol_ob);
     }
-    if (beta != 0 && (ncol_oa != igraph_matrix_ncol(c) || nrow_oa != igraph_matrix_nrow(c))) {
+    if (beta != 0 && (ncol_ob != igraph_matrix_ncol(c) || nrow_oa != igraph_matrix_nrow(c))) {
         IGRAPH_ERRORF("%" IGRAPH_PRId "-by-%" IGRAPH_PRId " and %" IGRAPH_PRId "-by-%" IGRAPH_PRId
                " matrices cannot be added, incompatible dimensions.", IGRAPH_EINVAL,
                nrow_oa, ncol_ob, igraph_matrix_nrow(c), igraph_matrix_ncol(c));
@@ -145,9 +145,11 @@ igraph_error_t igraph_blas_dgemm(igraph_bool_t transpose_a, igraph_bool_t transp
     m = (int) nrow_oa;
     k = (int) ncol_oa;
     n = (int) ncol_ob;
-    lda = (int) igraph_matrix_nrow(a);
-    ldb = (int) igraph_matrix_nrow(b);
-    ldc = (int) igraph_matrix_nrow(c);
+    /* BLAS requires leading dimensions of at least 1, even for matrices
+     * with no rows. */
+    lda = igraph_matrix_nrow(a) > 0 ? (int) igraph_matrix_nrow(a) : 1;
+    ldb = igraph_matrix_nrow(b) > 0 ? (int) igraph_matrix_nrow(b) : 1;
+    ldc = igraph_matrix_nrow(c) > 0 ? (int) igraph_matrix_nrow(c) : 1;
 
 
 #ifdef HAVE_GFORTRAN
