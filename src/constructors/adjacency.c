@@ -1162,7 +1162,18 @@ static igraph_error_t igraph_i_sparse_adjacency_undirected(
  * This has the same functionality as \ref igraph_adjacency(), but uses
  * a column-compressed adjacency matrix.
  *
- * </para><para>
+ * \param graph Pointer to an uninitialized graph object.
+ * \param adjmatrix The adjacency matrix, in column-compressed format.
+ *        Its elements give the number of edges between two vertices
+ *        and must be non-negative.
+ * \param mode Constant to specify how the given matrix is interpreted
+ *        as an adjacency matrix. See \ref igraph_adjacency() for the
+ *        possible values.
+ * \param loops Constant of type \ref igraph_loops_t to specify how the
+ *        diagonal of the matrix should be treated when creating loop edges.
+ *        See \ref igraph_adjacency() for details.
+ * \return Error code.
+ *
  * Time complexity: O(|E|),
  * where |E| is the number of edges in the graph.
  */
@@ -1485,7 +1496,20 @@ static igraph_error_t igraph_i_sparse_weighted_adjacency_directed(
  * This has the same functionality as \ref igraph_weighted_adjacency(), but uses
  * a column-compressed adjacency matrix.
  *
- * </para><para>
+ * \param graph Pointer to an uninitialized graph object.
+ * \param adjmatrix The weighted adjacency matrix, in column-compressed
+ *        format. Elements with zero weight are considered nonexistent
+ *        edges.
+ * \param mode Constant to specify how the given matrix is interpreted
+ *        as an adjacency matrix. See \ref igraph_weighted_adjacency() for
+ *        the possible values.
+ * \param weights Pointer to an initialized vector, the weights will be
+ *        stored here.
+ * \param loops Constant of type \ref igraph_loops_t to specify how the
+ *        diagonal of the matrix should be treated when creating loop edges.
+ *        See \ref igraph_weighted_adjacency() for details.
+ * \return Error code.
+ *
  * Time complexity: O(|E|),
  * where |E| is the number of edges in the graph.
  */

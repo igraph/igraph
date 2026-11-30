@@ -209,6 +209,9 @@ void igraph_vector_ptr_destroy_all(igraph_vector_ptr_t* v) {
  * \function igraph_vector_ptr_reserve
  * \brief Reserves memory for a pointer vector for later use.
  *
+ * \param v The pointer vector.
+ * \param capacity The number of elements to reserve memory for. If it is
+ *     not bigger than the current size then nothing happens.
  * \return Error code.
  */
 
@@ -661,6 +664,8 @@ igraph_error_t igraph_vector_ptr_append(igraph_vector_ptr_t *to, const igraph_ve
  * igraph_vector_ptr_destroy_all() or \ref igraph_vector_ptr_free_all()
  * is called.
  *
+ * \param v The pointer vector.
+ * \param func The new item destructor, or \c NULL to remove the current one.
  * \return The old item destructor.
  *
  * Time complexity: O(1).
@@ -684,6 +689,7 @@ igraph_finally_func_t* igraph_vector_ptr_set_item_destructor(
  * igraph_vector_ptr_destroy_all() or \ref igraph_vector_ptr_free_all()
  * is called.
  *
+ * \param v The pointer vector.
  * \return The current item destructor.
  *
  * Time complexity: O(1).

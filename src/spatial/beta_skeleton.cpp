@@ -424,6 +424,7 @@ static igraph_error_t filter_edges(igraph_vector_int_t *edges, const igraph_matr
  * \param graph A pointer to the graph that will be created.
  * \param points A matrix containing the points that will be used to create the
  *     graph. Each row is a point; dimensionality is inferred from the column count.
+ * \param beta A positive real value used to parameterize the graph.
  *
  * \return Error code.
  *
