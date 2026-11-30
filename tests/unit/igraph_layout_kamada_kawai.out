@@ -18,3 +18,4 @@ Full graph of 5 vertices, seed and no iterations:
        0.5      0.6
        0.7      0.8
        0.9        1 ]
+Path of 3 vertices, a single step from a seed with a non-positive definite Hessian.
