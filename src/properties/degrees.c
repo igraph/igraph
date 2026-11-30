@@ -536,7 +536,7 @@ igraph_error_t igraph_degree_correlation_vector(
 
 static igraph_error_t strength_all(
         const igraph_t *graph, igraph_vector_t *res,
-        igraph_neimode_t mode, igraph_bool_t loops,
+        igraph_neimode_t mode, igraph_loops_t loops,
         const igraph_vector_t *weights) {
 
     // When calculating strength for all vertices, iterating over edges is faster
@@ -550,7 +550,12 @@ static igraph_error_t strength_all(
         mode = IGRAPH_ALL;
     }
 
-    if (loops) {
+    /* With only out- or in-edges, each self-loop is seen once anyway. */
+    if (loops == IGRAPH_LOOPS_ONCE && mode != IGRAPH_ALL) {
+        loops = IGRAPH_LOOPS_TWICE;
+    }
+
+    if (loops == IGRAPH_LOOPS_TWICE) {
         if (mode & IGRAPH_OUT) {
             for (igraph_int_t edge = 0; edge < no_of_edges; ++edge) {
                 VECTOR(*res)[IGRAPH_FROM(graph, edge)] += VECTOR(*weights)[edge];
@@ -559,6 +564,19 @@ static igraph_error_t strength_all(
         if (mode & IGRAPH_IN) {
             for (igraph_int_t edge = 0; edge < no_of_edges; ++edge) {
                 VECTOR(*res)[IGRAPH_TO(graph, edge)] += VECTOR(*weights)[edge];
+            }
+        }
+    } else if (loops == IGRAPH_LOOPS_ONCE) {
+        /* mode == IGRAPH_ALL: count self-loops in the out-pass only. Two separate
+         * passes keep the summation order, thus the result for graphs without
+         * self-loops, identical to IGRAPH_LOOPS_TWICE. */
+        for (igraph_int_t edge = 0; edge < no_of_edges; ++edge) {
+            VECTOR(*res)[IGRAPH_FROM(graph, edge)] += VECTOR(*weights)[edge];
+        }
+        for (igraph_int_t edge = 0; edge < no_of_edges; ++edge) {
+            const igraph_int_t to = IGRAPH_TO(graph, edge);
+            if (IGRAPH_FROM(graph, edge) != to) {
+                VECTOR(*res)[to] += VECTOR(*weights)[edge];
             }
         }
     } else {
