@@ -766,7 +766,7 @@ double PottsModel::HeatBathLookup(double gamma, double prob, double kT, unsigned
 //###############################################################################################
 //# Here we try to minimize the affinity to the rest of the network
 //###############################################################################################
-double PottsModel::FindCommunityFromStart(
+igraph_error_t PottsModel::FindCommunityFromStart(
         double gamma,
         const char *nodename,
         igraph_vector_int_t *result,
@@ -799,9 +799,10 @@ double PottsModel::FindCommunityFromStart(
         }
         n_cur = iter.Next();
     }
-    if (!found) {
-        return -1;
-    }
+    /* The caller validates the vertex ID and derives nodename from it the
+     * same way igraph_i_read_network_spinglass() names the vertices, so the
+     * start vertex is always found. */
+    IGRAPH_ASSERT(found);
     //#############################
     // initialize the to_do list and community with the neighbours of start node
     //#############################
@@ -982,14 +983,13 @@ double PottsModel::FindCommunityFromStart(
             node = iter.Next();
         }
     }
-    igraph_int_t size = community.Size();
-    return size;
+    return IGRAPH_SUCCESS;
 }
 
 //################################################################################################
 // this Function writes the clusters to disk
 //################################################################################################
-igraph_int_t PottsModel::WriteClusters(igraph_real_t *modularity,
+igraph_error_t PottsModel::WriteClusters(igraph_real_t *modularity,
                                igraph_real_t *temperature,
                                igraph_vector_int_t *csize,
                                igraph_vector_int_t *membership,
@@ -1068,7 +1068,7 @@ igraph_int_t PottsModel::WriteClusters(igraph_real_t *modularity,
         }
     }
 
-    return num_of_nodes;
+    return IGRAPH_SUCCESS;
 }
 
 //#################################################################################################
@@ -1470,7 +1470,7 @@ double PottsModelN::FindStartTemp(double gamma, double lambda, double ts) {
     return kT;
 }
 
-igraph_int_t PottsModelN::WriteClusters(igraph_real_t *modularity,
+igraph_error_t PottsModelN::WriteClusters(igraph_real_t *modularity,
                                 igraph_real_t *temperature,
                                 igraph_vector_int_t *community_size,
                                 igraph_vector_int_t *membership,
@@ -1704,5 +1704,5 @@ igraph_int_t PottsModelN::WriteClusters(igraph_real_t *modularity,
 #ifdef SPINGLASS_DEBUG
     printf("Finished writing cluster.\n");
 #endif
-    return num_nodes;
+    return IGRAPH_SUCCESS;
 }
