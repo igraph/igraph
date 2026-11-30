@@ -475,7 +475,7 @@ static igraph_error_t betweenness_check_weights(
  *        Supply a null pointer here for unweighted betweenness.
  * \param res The result of the computation, a vector containing the
  *        betweenness scores for the specified vertices.
- * \param vids The vertices for which the range-limited betweenness centrality
+ * \param vids The vertices for which the betweenness centrality
  *        scores will be returned. This parameter is for convenience only and
  *        does not affect performance. Internally, the betweenness of all
  *        vertices is calculated.
@@ -587,6 +587,10 @@ igraph_error_t igraph_betweenness_cutoff(
     mode = directed ? IGRAPH_OUT : IGRAPH_ALL;
 
     IGRAPH_CHECK(betweenness_check_weights(weights, no_of_edges));
+
+    if (isnan(cutoff)) {
+        IGRAPH_ERROR("The cutoff must not be NaN.", IGRAPH_EINVAL);
+    }
 
     if (weights) {
         IGRAPH_CHECK(igraph_inclist_init(graph, &inclist, mode, IGRAPH_NO_LOOPS));
@@ -842,6 +846,10 @@ igraph_error_t igraph_edge_betweenness_cutoff(
     mode = directed ? IGRAPH_OUT : IGRAPH_ALL;
 
     IGRAPH_CHECK(betweenness_check_weights(weights, no_of_edges));
+
+    if (isnan(cutoff)) {
+        IGRAPH_ERROR("The cutoff must not be NaN.", IGRAPH_EINVAL);
+    }
 
     IGRAPH_CHECK(igraph_inclist_init(graph, &inclist, mode, IGRAPH_NO_LOOPS));
     IGRAPH_FINALLY(igraph_inclist_destroy, &inclist);

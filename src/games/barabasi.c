@@ -504,7 +504,7 @@ static igraph_error_t igraph_i_barabasi_game_psumtree(igraph_t *graph,
  *          name \c igraph_nonlinear_barabasi_game before version 0.6.
  *        \endclist
  * \param start_from Either a \c NULL pointer, or a graph. In the former
- *        case, the starting configuration is a clique of size \p m.
+ *        case, the starting configuration is a single vertex.
  *        In the latter case, the graph is a starting configuration.
  *        The graph must be non-empty, i.e. it must have at least one
  *        vertex. If a graph is supplied here and the \p outseq

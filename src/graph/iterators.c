@@ -448,7 +448,7 @@ igraph_error_t igraph_vs_vector_copy(igraph_vs_t *vs, const igraph_vector_int_t 
  * \brief Vertex set, an interval of vertices.
  *
  * Creates a vertex selector containing all vertices with vertex ID
- * equal to or bigger than \p from and smaller than \p to. Note that the
+ * equal to or bigger than \p start and smaller than \p end. Note that the
  * interval is closed from the left and open from the right, following C
  * conventions.
  *
@@ -1148,7 +1148,7 @@ igraph_es_t igraph_ess_vector(const igraph_vector_int_t *v) {
  * \brief Edge selector, a sequence of edge IDs.
  *
  * Creates an edge selector containing all edges with edge ID
- * equal to or bigger than \p from and smaller than \p to. Note that the
+ * equal to or bigger than \p start and smaller than \p end. Note that the
  * interval is closed from the left and open from the right, following C
  * conventions.
  *

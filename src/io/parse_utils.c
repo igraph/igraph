@@ -371,7 +371,7 @@ igraph_error_t igraph_enter_safelocale(igraph_safelocale_t *loc) {
 
 /**
  * \function igraph_exit_safelocale
- * \brief Temporarily set the C locale.
+ * \brief Restore the original locale.
  *
  * Restores a locale saved by \ref igraph_enter_safelocale() and deallocates
  * all associated data. This function \em must be paired with a call to

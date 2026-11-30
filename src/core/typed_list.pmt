@@ -436,7 +436,6 @@ void FUNCTION(replace)(TYPE *v, igraph_int_t pos, ITEM_TYPE *e) {
  *
  * \param v1 The first list.
  * \param v2 The second list.
- * \return Error code.
  *
  * Time complexity: O(1).
  */
@@ -455,11 +454,10 @@ void FUNCTION(swap)(TYPE *v1, TYPE *v2) {
  *
  * Note that currently no range checking is performed.
  *
- * \param v The input list.
+ * \param v1 The input list.
  * \param i Index of the first element.
  * \param j Index of the second element (may be the same as the
  * first one).
- * \return Error code, currently always \c IGRAPH_SUCCESS.
  *
  * Time complexity: O(1).
  */
@@ -629,7 +627,7 @@ igraph_error_t FUNCTION(push_back_copy)(TYPE *v, const ITEM_TYPE *e) {
  * \c NULL .
  *
  * \param v The list object.
- * \param result Pointer to a vector pointer; this will be updated to point to
+ * \param e Pointer to a vector pointer; this will be updated to point to
  *        the newly added vector. May be \c NULL if you do not need a pointer
  *        to the newly added vector.
  * \return Error code:
@@ -718,7 +716,7 @@ igraph_error_t FUNCTION(insert_copy)(TYPE *v, igraph_int_t pos, const ITEM_TYPE 
  *
  * \param v The list object.
  * \param pos The position where the new element is to be inserted.
- * \param result Pointer to a vector pointer; this will be updated to point to
+ * \param e Pointer to a vector pointer; this will be updated to point to
  *        the newly added vector. May be \c NULL if you do not need a pointer
  *        to the newly added vector.
  * \return Error code:
@@ -745,9 +743,10 @@ igraph_error_t FUNCTION(insert_new)(TYPE *v, igraph_int_t pos, ITEM_TYPE** e) {
  *
  * This function removes the vector at the given index from the list, and
  * moves all subsequent items in the list by one slot to the left to fill
- * the gap. The vector that was removed from the list is returned in \p e
- * and its ownership is passed back to the caller; in other words, the caller
- * becomes responsible for destroying the vector when it is not needed any more.
+ * the gap. The vector that was removed from the list is returned in
+ * \p result and its ownership is passed back to the caller; in other
+ * words, the caller becomes responsible for destroying the vector when it
+ * is not needed any more.
  *
  * \param v The list object.
  * \param index Index of the item to be removed.
@@ -788,11 +787,10 @@ igraph_error_t FUNCTION(remove)(TYPE *v, igraph_int_t index, ITEM_TYPE *result) 
  * the vector when it is not needed any more.
  *
  * </para><para>
- * It is an error to call this function with an empty vector.
+ * It is an error to call this function with an empty list.
  *
  * \param v The list object.
- * \param result Pointer to an \ref igraph_vector_t object; it will be updated to the
- *        item that was removed from the list. Ownership of this vector is
+ * \return The item that was removed from the list. Ownership of this vector is
  *        passed on to the caller.
  *
  * Time complexity: O(1).
@@ -908,7 +906,6 @@ igraph_error_t FUNCTION(permute)(TYPE *v, const igraph_vector_int_t* index) {
  *        returns zero if the two vectors are considered equal, any negative
  *        number if the first vector is smaller and any positive number if the
  *        second vector is smaller.
- * \return Error code.
  *
  * Time complexity: O(n log n) for n elements.
  */

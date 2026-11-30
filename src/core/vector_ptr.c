@@ -714,17 +714,16 @@ static int igraph_vector_ptr_i_sort_ind_cmp(void *thunk, const void *p1, const v
  *
  * Takes an unsorted array \c v as input and computes an array of
  * indices inds such that v[ inds[i] ], with i increasing from 0, is
- * an ordered array (either ascending or descending, depending on
- * \v order). The order of indices for identical elements is not
- * defined.
+ * an ordered array (in the order defined by \p cmp). The order of
+ * indices for identical elements is not defined.
  *
  * \param v the array to be sorted
  * \param inds the output array of indices. This must be initialized,
  *         but will be resized
  * \param cmp a comparator function that takes two elements of the pointer
  *        vector being sorted (these are constant pointers on their own)
- *        and returns a negative value if the item \em "pointed to" by the
- *        first pointer is smaller than the item \em "pointed to" by the
+ *        and returns a negative value if the item \emb "pointed to"\eme by the
+ *        first pointer is smaller than the item \emb "pointed to"\eme by the
  *        second pointer, a positive value if it is larger, or zero if the
  *        two items are equal
  * \return Error code.
@@ -796,8 +795,8 @@ igraph_error_t igraph_vector_ptr_sort_ind(igraph_vector_ptr_t *v,
  * than the vector being permuted, in which case the elements whose indices do
  * not occur in the index vector will be removed from the vector.
  *
- * \param v    the vector to permute
- * \param ind  the index vector
+ * \param v The vector to permute.
+ * \param index The index vector.
  *
  * \return Error code:
  *         \c IGRAPH_ENOMEM if there is not enough memory.

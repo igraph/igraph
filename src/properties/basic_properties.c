@@ -54,9 +54,9 @@
  * \ref igraph_simplify().
  *
  * \param graph The input graph object. It must not have parallel edges.
- * \param res Pointer to a real number, the result will be stored here.
  * \param weights Vector of edge weights. Pass \c NULL to perform
  *   an unweighted density calculation.
+ * \param res Pointer to a real number, the result will be stored here.
  * \param loops Boolean constant, whether to include self-loops in the
  *   calculation. If this constant is \c true then
  *   loop edges are thought to be possible in the graph (this does not
@@ -314,7 +314,7 @@ igraph_error_t igraph_diversity(const igraph_t *graph, const igraph_vector_t *we
  *    \c IGRAPH_RECIPROCITY_DEFAULT and \c IGRAPH_RECIPROCITY_RATIO,
  *    please see their description above.
  * \return Error code:
- *         \c IGRAPH_EINVAL: graph has no edges
+ *         \c IGRAPH_EINVAL: invalid \p mode,
  *         \c IGRAPH_ENOMEM: not enough memory for
  *         temporary data.
  *

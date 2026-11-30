@@ -235,6 +235,10 @@ igraph_error_t igraph_copy(igraph_t *to, const igraph_t *from) {
  * should contain an even number of integers between zero and the
  * number of vertices in the graph minus one (inclusive). If you also
  * want to add new vertices, call \ref igraph_add_vertices() first.
+ *
+ * </para><para>
+ * This function invalidates all iterators.
+ *
  * \param graph The graph to which the edges will be added.
  * \param edges The edges themselves.
  * \param attr The attributes of the new edges. You can supply a null pointer
@@ -243,9 +247,6 @@ igraph_error_t igraph_copy(igraph_t *to, const igraph_t *from) {
  *    \c IGRAPH_EINVAL: invalid (odd) edges vector length,
  *    \c IGRAPH_EINVVID: invalid vertex ID in edges vector.
  *
- * This function invalidates all iterators.
- *
- * </para><para>
  * Time complexity: O(|V|+|E|) where |V| is the number of vertices and
  * |E| is the number of edges in the \em new, extended graph.
  *
@@ -622,7 +623,7 @@ igraph_error_t igraph_delete_edges(igraph_t *graph, igraph_es_t edges) {
  * This function changes the IDs of the vertices (except in some very
  * special cases, but these should not be relied on anyway). You can use the
  * \p map argument to obtain the mapping from old vertex IDs to the new ones,
- * and the \p newmap argument to obtain the reverse mapping.
+ * and the \p invmap argument to obtain the reverse mapping.
  *
  * </para><para>
  * This function invalidates all iterators.
@@ -1254,7 +1255,7 @@ igraph_error_t igraph_degree_1(
  *         \c IGRAPH_EINVVID: invalid vertex ID.
  *         \c IGRAPH_EINVMODE: invalid mode argument.
  *
- * Time complexity: O(v) if \p loops is \c true, and
+ * Time complexity: O(v) if \p loops is \c IGRAPH_LOOPS_TWICE, and
  * O(v*d) otherwise. v is the number of
  * vertices for which the degree will be calculated, and
  * d is their (average) degree.
@@ -1292,15 +1293,17 @@ igraph_error_t igraph_degree(
         }
     }
 
+    /* Must come before the mode != IGRAPH_ALL check below. */
+    if (!igraph_is_directed(graph)) {
+        mode = IGRAPH_ALL;
+    }
+
     if (loops == IGRAPH_LOOPS_ONCE && mode != IGRAPH_ALL) {
         /* We can use the faster loops == IGRAPH_LOOPS_TWICE path again */
         loops = IGRAPH_LOOPS_TWICE;
     }
 
     nodes_to_calc = IGRAPH_VIT_SIZE(vit);
-    if (!igraph_is_directed(graph)) {
-        mode = IGRAPH_ALL;
-    }
 
     IGRAPH_CHECK(igraph_vector_int_resize(res, nodes_to_calc));
     igraph_vector_int_null(res);

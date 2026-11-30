@@ -1543,11 +1543,8 @@ static igraph_bool_t igraph_i_cattribute_has_attr(const igraph_t *graph,
     case IGRAPH_ATTRIBUTE_EDGE:
         return igraph_i_cattribute_find_index(&at->eal, name) >= 0;
     default:
-        IGRAPH_ERROR("Unknown attribute element type.", IGRAPH_EINVAL);
-        break;
+        IGRAPH_FATAL("Unknown attribute element type.");
     }
-
-    return false;
 }
 
 static igraph_error_t igraph_i_cattribute_get_type(const igraph_t *graph,
@@ -2528,7 +2525,7 @@ igraph_error_t igraph_cattribute_VAS_set(igraph_t *graph, const char *name,
  *
  * The attribute will be added if not present already. If present it
  * will be overwritten. The same \p value is set for all edges
- * included in \p vid.
+ * included in \p eid.
  * \param graph The graph.
  * \param name Name of the attribute.
  * \param eid Edges for which to set the attribute.
@@ -2559,7 +2556,7 @@ igraph_error_t igraph_cattribute_EAN_set(igraph_t *graph, const char *name,
  *
  * The attribute will be added if not present already. If present it
  * will be overwritten. The same \p value is set for all edges
- * included in \p vid.
+ * included in \p eid.
  * \param graph The graph.
  * \param name Name of the attribute.
  * \param eid Edges for which to set the attribute.
@@ -2590,7 +2587,7 @@ igraph_error_t igraph_cattribute_EAB_set(igraph_t *graph, const char *name,
  *
  * The attribute will be added if not present already. If present it
  * will be overwritten. The same \p value is set for all edges
- * included in \p vid.
+ * included in \p eid.
  * \param graph The graph.
  * \param name Name of the attribute.
  * \param eid Edges for which to set the attribute.

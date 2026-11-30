@@ -256,7 +256,7 @@ igraph_sparsemat_type_t igraph_sparsemat_type(const igraph_sparsemat_t *A) {
  *
  * Decides whether a sparse matrix is in triplet format.
  * \param A The input matrix.
- * \return One if the input matrix is in triplet format, zero
+ * \return \c true if the input matrix is in triplet format, \c false
  * otherwise.
  *
  * Time complexity: O(1).
@@ -272,8 +272,8 @@ igraph_bool_t igraph_sparsemat_is_triplet(const igraph_sparsemat_t *A) {
  *
  * Decides whether a sparse matrix is in column-compressed format.
  * \param A The input matrix.
- * \return One if the input matrix is in column-compressed format, zero
- * otherwise.
+ * \return \c true if the input matrix is in column-compressed format,
+ * \c false otherwise.
  *
  * Time complexity: O(1).
  */

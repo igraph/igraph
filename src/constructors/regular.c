@@ -711,7 +711,7 @@ igraph_error_t igraph_kary_tree(igraph_t *graph, igraph_int_t n, igraph_int_t ch
  * \brief Creates a symmetric tree with the specified number of branches at each level.
  *
  * This function creates a tree in which all vertices at distance \c d from the
- * root have \p branching_counts[d] children.
+ * root have <code>branches[d]</code> children.
  *
  * \param graph Pointer to an uninitialized graph object.
  * \param branches Vector detailing the number of branches at each level.

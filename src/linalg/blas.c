@@ -23,7 +23,8 @@
 #include "igraph_blas.h"
 #include "linalg/blas_internal.h"
 
-#include <limits.h>
+#include <limits.h> /* INT_MAX */
+#include <math.h> /* hypot */
 
 /**
  * \function igraph_blas_dgemv
@@ -218,13 +219,26 @@ igraph_error_t igraph_blas_dgemv_array(igraph_bool_t transpose, igraph_real_t al
  * Time complexity: O(n) where n is the length of the vector.
  */
 igraph_real_t igraph_blas_dnrm2(const igraph_vector_t *v) {
-    if (igraph_vector_size(v) > INT_MAX) {
-        IGRAPH_ERROR("Vector too large for BLAS.", IGRAPH_EOVERFLOW);
+    /* BLAS takes the length as an int. The reference implementation's loop
+     * counter overflows for a length of INT_MAX, so stay below that. Longer
+     * vectors are processed in chunks, combining the partial norms with
+     * hypot() to avoid overflow. */
+    const igraph_int_t max_chunk = INT_MAX - 1;
+    const igraph_int_t size = igraph_vector_size(v);
+    int one = 1;
+
+    if (size <= max_chunk) {
+        int n = (int) size;
+        return igraphdnrm2_(&n, VECTOR(*v), &one);
     }
 
-    int n = (int) igraph_vector_size(v);
-    int one = 1;
-    return igraphdnrm2_(&n, VECTOR(*v), &one);
+    igraph_real_t norm = 0.0;
+    for (igraph_int_t offset = 0; offset < size; ) {
+        int n = (int) (size - offset < max_chunk ? size - offset : max_chunk);
+        norm = hypot(norm, igraphdnrm2_(&n, VECTOR(*v) + offset, &one));
+        offset += n;
+    }
+    return norm;
 }
 
 /**

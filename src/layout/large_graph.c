@@ -121,23 +121,23 @@ igraph_error_t igraph_layout_lgl(const igraph_t *graph, igraph_matrix_t *res,
         IGRAPH_ERRORF("Maximum number of iterations must not be negative, got %" IGRAPH_PRId ".", IGRAPH_EINVAL, maxit);
     }
 
-    if (maxdelta <= 0) {
+    if (!(maxdelta > 0)) {
         IGRAPH_ERRORF("Maximum delta must be positive, got %g.", IGRAPH_EINVAL, maxdelta);
     }
 
-    if (area <= 0) {
+    if (!(area > 0)) {
         IGRAPH_ERRORF("Placement area size must be positive, got %g.", IGRAPH_EINVAL, area);
     }
 
-    if (coolexp <= 0) {
+    if (!(coolexp > 0)) {
         IGRAPH_ERRORF("Cooling exponent must be positive, got %g.", IGRAPH_EINVAL, coolexp);
     }
 
-    if (repulserad <= 0) {
+    if (!(repulserad > 0)) {
         IGRAPH_ERRORF("Repulsion cutoff radius must be positive, got %g.", IGRAPH_EINVAL, repulserad);
     }
 
-    if (cellsize <= 0) {
+    if (!(cellsize > 0)) {
         IGRAPH_ERRORF("Cell size must be positive, got %g.", IGRAPH_EINVAL, cellsize);
     }
 

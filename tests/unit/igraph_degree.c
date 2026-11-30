@@ -123,6 +123,28 @@ int main(void) {
     CHECK_ERROR(igraph_degree_1(&g, &deg, 4, IGRAPH_ALL, IGRAPH_LOOPS), IGRAPH_EINVVID);
 
     igraph_destroy(&g);
+
+    /* Undirected graph with self-loops: 'mode' must be ignored. With
+     * IGRAPH_OUT or IGRAPH_IN, IGRAPH_LOOPS_ONCE used to count self-loops twice. */
+    igraph_small(&g, 4, IGRAPH_UNDIRECTED, 0,1, 1,2, 2,3, 2,2, 3,2, 2,3, 3,3, 3,3, -1);
+    {
+        const igraph_neimode_t modes[] = { IGRAPH_OUT, IGRAPH_IN, IGRAPH_ALL };
+        const igraph_loops_t loops[] = { IGRAPH_NO_LOOPS, IGRAPH_LOOPS_ONCE, IGRAPH_LOOPS_TWICE };
+        for (igraph_int_t i = 0; i < 3; i++) {
+            for (igraph_int_t j = 0; j < 3; j++) {
+                igraph_degree(&g, &v, igraph_vss_all(), modes[i], loops[j]);
+                all_degs(&g, &v2, IGRAPH_ALL, loops[j]);
+                IGRAPH_ASSERT(igraph_vector_int_all_e(&v, &v2));
+                igraph_degree(&g, &v, igraph_vss_range(0, 4), modes[i], loops[j]);
+                IGRAPH_ASSERT(igraph_vector_int_all_e(&v, &v2));
+            }
+        }
+    }
+    printf("undirected, out, loops once: ");
+    igraph_degree(&g, &v, igraph_vss_all(), IGRAPH_OUT, IGRAPH_LOOPS_ONCE);
+    print_vector_int(&v);
+    igraph_destroy(&g);
+
     igraph_vector_int_destroy(&v2);
     igraph_vector_int_destroy(&v);
     igraph_vector_int_destroy(&seq);

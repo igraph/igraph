@@ -90,6 +90,10 @@ igraph_error_t igraph_distances_cutoff(
         igraph_neimode_t mode,
         igraph_real_t cutoff) {
 
+    if (isnan(cutoff)) {
+        IGRAPH_ERROR("The cutoff must not be NaN.", IGRAPH_EINVAL);
+    }
+
     if (weights == NULL) {
         /* Unweighted distances */
         return igraph_i_distances_unweighted_cutoff(graph, res, from, to, mode, cutoff);
