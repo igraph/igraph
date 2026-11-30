@@ -75,6 +75,7 @@ Vertex::Vertex() {
     degree = 0;
     edges = nullptr;
     total_weight = 0.;
+    loop_weight = 0.;
 }
 
 Vertex::~Vertex() {
@@ -177,6 +178,9 @@ igraph_error_t Graph::convert_from_igraph(const igraph_t *graph,
         G.vertices[EL.V2[i]].total_weight += EL.W[i];
         G.nb_edges++;
         G.total_weight += EL.W[i];
+        if (EL.V1[i] == EL.V2[i]) {
+            G.vertices[EL.V1[i]].loop_weight += EL.W[i];
+        }
     }
 
     for (int i = 0; i < G.nb_vertices; i++) {
