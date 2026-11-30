@@ -333,6 +333,7 @@ igraph_error_t igraph_local_scan_0_them(const igraph_t *us, const igraph_t *them
  *
  * \param us The input graph to extract the neighborhoods.
  * \param them The input graph to perform the counting.
+ * \param res An initialized vector, the results are stored here.
  * \param weights_them Weight vector for weighted graphs, null pointer for
  *        unweighted graphs.
  * \param mode Type of the neighborhood, \c IGRAPH_OUT means outgoing,
