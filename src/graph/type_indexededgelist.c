@@ -1255,7 +1255,7 @@ igraph_error_t igraph_degree_1(
  *         \c IGRAPH_EINVVID: invalid vertex ID.
  *         \c IGRAPH_EINVMODE: invalid mode argument.
  *
- * Time complexity: O(v) if \p loops is \c true, and
+ * Time complexity: O(v) if \p loops is \c IGRAPH_LOOPS_TWICE, and
  * O(v*d) otherwise. v is the number of
  * vertices for which the degree will be calculated, and
  * d is their (average) degree.
@@ -1293,15 +1293,17 @@ igraph_error_t igraph_degree(
         }
     }
 
+    /* Must come before the mode != IGRAPH_ALL check below. */
+    if (!igraph_is_directed(graph)) {
+        mode = IGRAPH_ALL;
+    }
+
     if (loops == IGRAPH_LOOPS_ONCE && mode != IGRAPH_ALL) {
         /* We can use the faster loops == IGRAPH_LOOPS_TWICE path again */
         loops = IGRAPH_LOOPS_TWICE;
     }
 
     nodes_to_calc = IGRAPH_VIT_SIZE(vit);
-    if (!igraph_is_directed(graph)) {
-        mode = IGRAPH_ALL;
-    }
 
     IGRAPH_CHECK(igraph_vector_int_resize(res, nodes_to_calc));
     igraph_vector_int_null(res);
