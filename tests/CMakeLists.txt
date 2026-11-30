@@ -87,6 +87,7 @@ add_legacy_tests(
   matrix2
   matrix3
   matrix_complex
+  igraph_matrix_is_symmetric
   stack
   strvector_set_len_remove_print
   vector
