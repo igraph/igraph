@@ -62,7 +62,7 @@ void check_and_destroy(igraph_matrix_t *result, igraph_real_t half_size) {
     igraph_matrix_destroy(result);
 }
 
-/* Kamada-Kawai energy of a 2D layout of a connected graph, with unit weights,
+/* Kamada-Kawai energy of a 2D or 3D layout of a connected graph, with unit weights,
  * using the same spring constants and lengths as igraph_layout_kamada_kawai(). */
 igraph_real_t kk_energy(const igraph_t *graph, const igraph_matrix_t *layout, igraph_real_t kkconst) {
     const igraph_int_t vcount = igraph_vcount(graph);
@@ -75,8 +75,12 @@ igraph_real_t kk_energy(const igraph_t *graph, const igraph_matrix_t *layout, ig
     for (igraph_int_t i = 0; i < vcount; i++) {
         for (igraph_int_t j = i + 1; j < vcount; j++) {
             const igraph_real_t d = MATRIX(dist, i, j);
-            const igraph_real_t r = hypot(MATRIX(*layout, i, 0) - MATRIX(*layout, j, 0),
-                                          MATRIX(*layout, i, 1) - MATRIX(*layout, j, 1));
+            igraph_real_t r = 0;
+            for (igraph_int_t k = 0; k < igraph_matrix_ncol(layout); k++) {
+                const igraph_real_t t = MATRIX(*layout, i, k) - MATRIX(*layout, j, k);
+                r += t * t;
+            }
+            r = sqrt(r);
             energy += 0.5 * kkconst / (d * d) * (r - L * d) * (r - L * d);
         }
     }
@@ -279,6 +283,24 @@ int main(void) {
                 /*epsilon*/ 0, /*kkconst */ 3,
                 /*weight*/ NULL, /*minx*/ NULL, /*maxx*/ NULL, /*miny*/ NULL,
                 /*maxy*/ NULL);
+        energy_after = kk_energy(&g, &result, 3);
+        IGRAPH_ASSERT(energy_after < energy_before);
+        igraph_matrix_destroy(&result);
+        igraph_destroy(&g);
+    }
+
+    printf("Path of 3 vertices, a single 3D step from a seed with a non-positive definite Hessian.\n");
+    {
+        igraph_real_t path_seed[9] = { 0, 0, 0, 0.25, 0.25, 0, 3, 0, 0 };
+        igraph_real_t energy_before, energy_after;
+
+        igraph_ring(&g, 3, IGRAPH_UNDIRECTED, /* mutual= */ false, /* circular= */ false);
+        matrix_init_real_row_major(&result, 3, 3, path_seed);
+        energy_before = kk_energy(&g, &result, 3);
+        igraph_layout_kamada_kawai_3d(&g, &result, /*use_seed*/ true, /*maxiter*/ 1,
+                /*epsilon*/ 0, /*kkconst */ 3,
+                /*weight*/ NULL, /*minx*/ NULL, /*maxx*/ NULL, /*miny*/ NULL,
+                /*maxy*/ NULL, /*minz*/ NULL, /*maxz*/ NULL);
         energy_after = kk_energy(&g, &result, 3);
         IGRAPH_ASSERT(energy_after < energy_before);
         igraph_matrix_destroy(&result);
