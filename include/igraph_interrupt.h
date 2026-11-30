@@ -71,10 +71,26 @@ IGRAPH_BEGIN_C_DECLS
  * Your interruption handler will be called regularly during long operations
  * (so it is not guaranteed to be called during operations which tend to be
  * short, like adding single edges). An interruption handler accepts no
- * parameters and must return \c IGRAPH_SUCCESS if the calculation should go on. All
- * other return values are considered to be a request for interruption,
- * and the caller function would return a special error code, \c IGRAPH_INTERRUPTED.
- * It is up to your error handler function to handle this error properly.
+ * parameters and must return \c false if the calculation should go on, and
+ * \c true if it should be interrupted.
+ * </para>
+ * <para>
+ * When the interruption handler returns \c true, igraph reports an error
+ * with the special error code \c IGRAPH_INTERRUPTED and an empty error
+ * message, through the error handler (see \ref igraph_set_error_handler()),
+ * then returns this error code to the caller. It is up to your error handler
+ * function to handle this error properly. The error is reported at the point
+ * where igraph checked for interruption, while all temporary memory of the
+ * calculation is still on the finally stack. Thus your error handler can
+ * clean up by calling \ref IGRAPH_FINALLY_FREE(), as for any other error.
+ * Your interruption handler should not call \ref IGRAPH_FINALLY_FREE()
+ * itself.
+ * </para>
+ * <para>
+ * Note that with the default error handler,
+ * \ref igraph_error_handler_abort(), an interruption aborts the program.
+ * Thus an interruption handler is only useful together with an error handler
+ * that returns.
  * </para>
  */
 
