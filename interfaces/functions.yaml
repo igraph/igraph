@@ -2415,11 +2415,11 @@ igraph_get_isomorphisms_vf2:
         edge_color1 ON graph1, edge_color2 ON graph2
 
 igraph_subisomorphic:
-    PARAMS: GRAPH graph1, GRAPH graph2, OUT BOOLEAN iso
+    PARAMS: GRAPH haystack, GRAPH needle, OUT BOOLEAN iso
 
 igraph_subisomorphic_vf2:
     PARAMS: |-
-        GRAPH graph1, GRAPH graph2,
+        GRAPH haystack, GRAPH needle,
         OPTIONAL VERTEX_COLORS vertex_color1, OPTIONAL VERTEX_COLORS vertex_color2,
         OPTIONAL EDGE_COLORS edge_color1, OPTIONAL EDGE_COLORS edge_color2,
         OUT BOOLEAN iso,
@@ -2428,12 +2428,12 @@ igraph_subisomorphic_vf2:
         OPTIONAL ISOCOMPAT_FUNC edge_compat_fn,
         OPTIONAL EXTRA extra
     DEPS: |-
-        vertex_color1 ON graph1, vertex_color2 ON graph2,
-        edge_color1 ON graph1, edge_color2 ON graph2
+        vertex_color1 ON haystack, vertex_color2 ON needle,
+        edge_color1 ON haystack, edge_color2 ON needle
 
 igraph_get_subisomorphisms_vf2_callback:
     PARAMS: |-
-        GRAPH graph1, GRAPH graph2,
+        GRAPH haystack, GRAPH needle,
         OPTIONAL VERTEX_COLORS vertex_color1, OPTIONAL VERTEX_COLORS vertex_color2,
         OPTIONAL EDGE_COLORS edge_color1, OPTIONAL EDGE_COLORS edge_color2,
         OPTIONAL OUT INDEX_VECTOR map12, OPTIONAL OUT INDEX_VECTOR map21,
@@ -2442,12 +2442,12 @@ igraph_get_subisomorphisms_vf2_callback:
         OPTIONAL ISOCOMPAT_FUNC edge_compat_fn,
         OPTIONAL EXTRA arg
     DEPS: |-
-        vertex_color1 ON graph1, vertex_color2 ON graph2,
-        edge_color1 ON graph1, edge_color2 ON graph2
+        vertex_color1 ON haystack, vertex_color2 ON needle,
+        edge_color1 ON haystack, edge_color2 ON needle
 
 igraph_count_subisomorphisms_vf2:
     PARAMS: |-
-        GRAPH graph1, GRAPH graph2,
+        GRAPH haystack, GRAPH needle,
         OPTIONAL VERTEX_COLORS vertex_color1, OPTIONAL VERTEX_COLORS vertex_color2,
         OPTIONAL EDGE_COLORS edge_color1, OPTIONAL EDGE_COLORS edge_color2,
         OUT INTEGER count,
@@ -2455,12 +2455,12 @@ igraph_count_subisomorphisms_vf2:
         OPTIONAL ISOCOMPAT_FUNC edge_compat_fn,
         OPTIONAL EXTRA extra
     DEPS: |-
-        vertex_color1 ON graph1, vertex_color2 ON graph2,
-        edge_color1 ON graph1, edge_color2 ON graph2
+        vertex_color1 ON haystack, vertex_color2 ON needle,
+        edge_color1 ON haystack, edge_color2 ON needle
 
 igraph_get_subisomorphisms_vf2:
     PARAMS: |-
-        GRAPH graph1, GRAPH graph2,
+        GRAPH haystack, GRAPH needle,
         OPTIONAL VERTEX_COLORS vertex_color1, OPTIONAL VERTEX_COLORS vertex_color2,
         OPTIONAL EDGE_COLORS edge_color1, OPTIONAL EDGE_COLORS edge_color2,
         OUT VECTOR_INT_LIST maps,
@@ -2468,8 +2468,8 @@ igraph_get_subisomorphisms_vf2:
         OPTIONAL ISOCOMPAT_FUNC edge_compat_fn,
         OPTIONAL EXTRA extra
     DEPS: |-
-        vertex_color1 ON graph1, vertex_color2 ON graph2,
-        edge_color1 ON graph1, edge_color2 ON graph2
+        vertex_color1 ON haystack, vertex_color2 ON needle,
+        edge_color1 ON haystack, edge_color2 ON needle
 
 igraph_canonical_permutation:
     PARAMS: |-

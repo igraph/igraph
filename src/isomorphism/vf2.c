@@ -981,14 +981,14 @@ igraph_error_t igraph_get_isomorphisms_vf2(const igraph_t *graph1,
  *
  * This function is the pair of \ref igraph_get_isomorphisms_vf2_callback(),
  * for subgraph isomorphism problems. It searches for subgraphs of \p
- * graph1 which are isomorphic to \p graph2. When it finds an
+ * haystack which are isomorphic to \p needle. When it finds an
  * isomorphic mapping it calls the supplied callback \p isohandler_fn.
  * The mapping (and its inverse) and the additional \p arg argument
  * are supplied to the callback.
- * \param graph1 The first input graph, may be directed or
+ * \param haystack The first input graph, may be directed or
  *    undirected. This is supposed to be the larger graph.
- * \param graph2 The second input graph, it must have the same
- *    directedness as \p graph1. This is supposed to be the smaller
+ * \param needle The second input graph, it must have the same
+ *    directedness as \p haystack. This is supposed to be the smaller
  *    graph.
  * \param vertex_color1 An optional color vector for the first graph. If
  *   color vectors are given for both graphs, then the subgraph isomorphism is
@@ -1004,19 +1004,19 @@ igraph_error_t igraph_get_isomorphisms_vf2(const igraph_t *graph1,
  * \param edge_color2 The edge color vector for the second graph.
  * \param map12 Pointer to an initialized vector or \c NULL. If not \c NULL,
  *   it is used as workspace during the search, and the mapping from
- *   \p graph1 to \p graph2 is passed to \p isohandler_fn in this vector
- *   whenever a subgraph isomorphism is found. Vertices of \p graph1 that
+ *   \p haystack to \p needle is passed to \p isohandler_fn in this vector
+ *   whenever a subgraph isomorphism is found. Vertices of \p haystack that
  *   are not part of the match are mapped to -1. The search may later
  *   overwrite it, so copy the mapping within the callback if you need it,
  *   or return \c IGRAPH_STOP from the callback to stop the search and keep
  *   the current mapping in this vector. Its contents after the function
  *   returns are not meaningful otherwise. In particular, it is left
  *   unchanged when no subgraph isomorphism can exist and the search does
- *   not start, e.g. because \p graph2 has more vertices or edges than
- *   \p graph1.
+ *   not start, e.g. because \p needle has more vertices or edges than
+ *   \p haystack.
  * \param map21 This is the same as \p map12, but for the mapping from
- *   \p graph2 to \p graph1. Every vertex of \p graph2 is mapped to a
- *   vertex of \p graph1.
+ *   \p needle to \p haystack. Every vertex of \p needle is mapped to a
+ *   vertex of \p haystack.
  * \param isohandler_fn A pointer to a function of type \ref
  *   igraph_isohandler_t. This will be called whenever a subgraph
  *   isomorphism is found. If the function returns \c IGRAPH_SUCCESS,
@@ -1037,7 +1037,7 @@ igraph_error_t igraph_get_isomorphisms_vf2(const igraph_t *graph1,
  */
 
 igraph_error_t igraph_get_subisomorphisms_vf2_callback(
-    const igraph_t *graph1, const igraph_t *graph2,
+    const igraph_t *haystack, const igraph_t *needle,
     const igraph_vector_int_t *vertex_color1, const igraph_vector_int_t *vertex_color2,
     const igraph_vector_int_t *edge_color1, const igraph_vector_int_t *edge_color2,
     igraph_vector_int_t *map12, igraph_vector_int_t *map21,
@@ -1045,10 +1045,10 @@ igraph_error_t igraph_get_subisomorphisms_vf2_callback(
     igraph_isocompat_t *edge_compat_fn, void *arg
 ) {
 
-    igraph_int_t no_of_nodes1 = igraph_vcount(graph1),
-             no_of_nodes2 = igraph_vcount(graph2);
-    igraph_int_t no_of_edges1 = igraph_ecount(graph1),
-             no_of_edges2 = igraph_ecount(graph2);
+    igraph_int_t no_of_nodes1 = igraph_vcount(haystack),
+             no_of_nodes2 = igraph_vcount(needle);
+    igraph_int_t no_of_edges1 = igraph_ecount(haystack),
+             no_of_edges2 = igraph_ecount(needle);
     igraph_vector_int_t mycore_1, mycore_2, *core_1 = &mycore_1, *core_2 = &mycore_2;
     igraph_vector_int_t in_1, in_2, out_1, out_2;
     igraph_int_t in_1_size = 0, in_2_size = 0, out_1_size = 0, out_2_size = 0;
@@ -1062,7 +1062,7 @@ igraph_error_t igraph_get_subisomorphisms_vf2_callback(
     igraph_vector_int_t indeg1, indeg2, outdeg1, outdeg2;
     igraph_int_t vsize;
 
-    IGRAPH_CHECK(igraph_i_perform_vf2_pre_checks(graph1, graph2));
+    IGRAPH_CHECK(igraph_i_perform_vf2_pre_checks(haystack, needle));
 
     if (no_of_nodes1 < no_of_nodes2 || no_of_edges1 < no_of_edges2) {
         return IGRAPH_SUCCESS;
@@ -1122,13 +1122,13 @@ igraph_error_t igraph_get_subisomorphisms_vf2_callback(
     IGRAPH_VECTOR_INT_INIT_FINALLY(&out_2, no_of_nodes2);
     IGRAPH_CHECK(igraph_stack_int_init(&path, 0));
     IGRAPH_FINALLY(igraph_stack_int_destroy, &path);
-    IGRAPH_CHECK(igraph_lazy_adjlist_init(graph1, &inadj1, IGRAPH_IN, IGRAPH_NO_LOOPS, IGRAPH_NO_MULTIPLE));
+    IGRAPH_CHECK(igraph_lazy_adjlist_init(haystack, &inadj1, IGRAPH_IN, IGRAPH_NO_LOOPS, IGRAPH_NO_MULTIPLE));
     IGRAPH_FINALLY(igraph_lazy_adjlist_destroy, &inadj1);
-    IGRAPH_CHECK(igraph_lazy_adjlist_init(graph1, &outadj1, IGRAPH_OUT, IGRAPH_NO_LOOPS, IGRAPH_NO_MULTIPLE));
+    IGRAPH_CHECK(igraph_lazy_adjlist_init(haystack, &outadj1, IGRAPH_OUT, IGRAPH_NO_LOOPS, IGRAPH_NO_MULTIPLE));
     IGRAPH_FINALLY(igraph_lazy_adjlist_destroy, &outadj1);
-    IGRAPH_CHECK(igraph_lazy_adjlist_init(graph2, &inadj2, IGRAPH_IN, IGRAPH_NO_LOOPS, IGRAPH_NO_MULTIPLE));
+    IGRAPH_CHECK(igraph_lazy_adjlist_init(needle, &inadj2, IGRAPH_IN, IGRAPH_NO_LOOPS, IGRAPH_NO_MULTIPLE));
     IGRAPH_FINALLY(igraph_lazy_adjlist_destroy, &inadj2);
-    IGRAPH_CHECK(igraph_lazy_adjlist_init(graph2, &outadj2, IGRAPH_OUT, IGRAPH_NO_LOOPS, IGRAPH_NO_MULTIPLE));
+    IGRAPH_CHECK(igraph_lazy_adjlist_init(needle, &outadj2, IGRAPH_OUT, IGRAPH_NO_LOOPS, IGRAPH_NO_MULTIPLE));
     IGRAPH_FINALLY(igraph_lazy_adjlist_destroy, &outadj2);
     IGRAPH_VECTOR_INT_INIT_FINALLY(&indeg1, 0);
     IGRAPH_VECTOR_INT_INIT_FINALLY(&indeg2, 0);
@@ -1136,13 +1136,13 @@ igraph_error_t igraph_get_subisomorphisms_vf2_callback(
     IGRAPH_VECTOR_INT_INIT_FINALLY(&outdeg2, 0);
 
     IGRAPH_CHECK(igraph_stack_int_reserve(&path, no_of_nodes2 * 2));
-    IGRAPH_CHECK(igraph_degree(graph1, &indeg1, igraph_vss_all(),
+    IGRAPH_CHECK(igraph_degree(haystack, &indeg1, igraph_vss_all(),
                                IGRAPH_IN, IGRAPH_LOOPS));
-    IGRAPH_CHECK(igraph_degree(graph2, &indeg2, igraph_vss_all(),
+    IGRAPH_CHECK(igraph_degree(needle, &indeg2, igraph_vss_all(),
                                IGRAPH_IN, IGRAPH_LOOPS));
-    IGRAPH_CHECK(igraph_degree(graph1, &outdeg1, igraph_vss_all(),
+    IGRAPH_CHECK(igraph_degree(haystack, &outdeg1, igraph_vss_all(),
                                IGRAPH_OUT, IGRAPH_LOOPS));
-    IGRAPH_CHECK(igraph_degree(graph2, &outdeg2, igraph_vss_all(),
+    IGRAPH_CHECK(igraph_degree(needle, &outdeg2, igraph_vss_all(),
                                IGRAPH_OUT, IGRAPH_LOOPS));
 
     depth = 0; last1 = -1; last2 = -1;
@@ -1322,7 +1322,7 @@ igraph_error_t igraph_get_subisomorphisms_vf2_callback(
             if (vertex_color1 && VECTOR(*vertex_color1)[cand1] != VECTOR(*vertex_color2)[cand2]) {
                 end = true;
             }
-            if (node_compat_fn && !node_compat_fn(graph1, graph2, cand1, cand2, arg)) {
+            if (node_compat_fn && !node_compat_fn(haystack, needle, cand1, cand2, arg)) {
                 end = true;
             }
 
@@ -1360,15 +1360,15 @@ igraph_error_t igraph_get_subisomorphisms_vf2_callback(
                         end = true;
                     } else if (edge_color1 || edge_compat_fn) {
                         igraph_int_t eid1, eid2;
-                        IGRAPH_CHECK(igraph_get_eid(graph1, &eid1, node2, cand1, IGRAPH_DIRECTED,
+                        IGRAPH_CHECK(igraph_get_eid(haystack, &eid1, node2, cand1, IGRAPH_DIRECTED,
                                                     /*error=*/ true));
-                        IGRAPH_CHECK(igraph_get_eid(graph2, &eid2, node, cand2, IGRAPH_DIRECTED,
+                        IGRAPH_CHECK(igraph_get_eid(needle, &eid2, node, cand2, IGRAPH_DIRECTED,
                                                     /*error=*/ true));
                         if (edge_color1 && VECTOR(*edge_color1)[eid1] !=
                             VECTOR(*edge_color2)[eid2]) {
                             end = true;
                         }
-                        if (edge_compat_fn && !edge_compat_fn(graph1, graph2,
+                        if (edge_compat_fn && !edge_compat_fn(haystack, needle,
                                                               eid1, eid2, arg)) {
                             end = true;
                         }
@@ -1392,15 +1392,15 @@ igraph_error_t igraph_get_subisomorphisms_vf2_callback(
                         end = true;
                     } else if (edge_color1 || edge_compat_fn) {
                         igraph_int_t eid1, eid2;
-                        IGRAPH_CHECK(igraph_get_eid(graph1, &eid1, cand1, node2, IGRAPH_DIRECTED,
+                        IGRAPH_CHECK(igraph_get_eid(haystack, &eid1, cand1, node2, IGRAPH_DIRECTED,
                                                     /*error=*/ true));
-                        IGRAPH_CHECK(igraph_get_eid(graph2, &eid2, cand2, node, IGRAPH_DIRECTED,
+                        IGRAPH_CHECK(igraph_get_eid(needle, &eid2, cand2, node, IGRAPH_DIRECTED,
                                                     /*error=*/ true));
                         if (edge_color1 && VECTOR(*edge_color1)[eid1] !=
                             VECTOR(*edge_color2)[eid2]) {
                             end = true;
                         }
-                        if (edge_compat_fn && !edge_compat_fn(graph1, graph2,
+                        if (edge_compat_fn && !edge_compat_fn(haystack, needle,
                                                               eid1, eid2, arg)) {
                             end = true;
                         }
@@ -1544,12 +1544,12 @@ static igraph_error_t igraph_i_subisomorphic_vf2_cb(
  * \function igraph_subisomorphic_vf2
  * Decide subgraph isomorphism using VF2
  *
- * Decides whether a subgraph of \p graph1 is isomorphic to \p
- * graph2. It uses \ref igraph_get_subisomorphisms_vf2_callback().
- * \param graph1 The first input graph, may be directed or
+ * Decides whether a subgraph of \p haystack is isomorphic to \p
+ * needle. It uses \ref igraph_get_subisomorphisms_vf2_callback().
+ * \param haystack The first input graph, may be directed or
  *    undirected. This is supposed to be the larger graph.
- * \param graph2 The second input graph, it must have the same
- *    directedness as \p graph1. This is supposed to be the smaller
+ * \param needle The second input graph, it must have the same
+ *    directedness as \p haystack. This is supposed to be the smaller
  *    graph.
  * \param vertex_color1 An optional color vector for the first graph. If
  *   color vectors are given for both graphs, then the subgraph isomorphism is
@@ -1566,13 +1566,13 @@ static igraph_error_t igraph_i_subisomorphic_vf2_cb(
  * \param iso Pointer to a boolean. The result of the decision problem
  *    is stored here.
  * \param map12 Pointer to an initialized vector or \c NULL. If not \c NULL
- *    and a subgraph isomorphism is found, the mapping from \p graph1 to
- *    \p graph2 is stored here. Vertices of \p graph1 that are not part of
+ *    and a subgraph isomorphism is found, the mapping from \p haystack to
+ *    \p needle is stored here. Vertices of \p haystack that are not part of
  *    the match are mapped to -1. If there is no subgraph isomorphism, the
  *    vector is cleared (i.e. has zero elements).
  * \param map21 Pointer to an initialized vector or \c NULL. If not \c NULL
- *    and a subgraph isomorphism is found, the mapping from \p graph2 to
- *    \p graph1 is stored here. If there is no subgraph isomorphism, the
+ *    and a subgraph isomorphism is found, the mapping from \p needle to
+ *    \p haystack is stored here. If there is no subgraph isomorphism, the
  *    vector is cleared.
  * \param node_compat_fn A pointer to a function of type \ref
  *   igraph_isocompat_t. This function will be called by the algorithm to
@@ -1587,7 +1587,7 @@ static igraph_error_t igraph_i_subisomorphic_vf2_cb(
  * Time complexity: exponential.
  */
 
-igraph_error_t igraph_subisomorphic_vf2(const igraph_t *graph1, const igraph_t *graph2,
+igraph_error_t igraph_subisomorphic_vf2(const igraph_t *haystack, const igraph_t *needle,
                              const igraph_vector_int_t *vertex_color1,
                              const igraph_vector_int_t *vertex_color2,
                              const igraph_vector_int_t *edge_color1,
@@ -1603,7 +1603,7 @@ igraph_error_t igraph_subisomorphic_vf2(const igraph_t *graph1, const igraph_t *
     igraph_isocompat_t *ecb = edge_compat_fn ? igraph_i_isocompat_edge_cb : 0;
 
     *iso = false;
-    IGRAPH_CHECK(igraph_get_subisomorphisms_vf2_callback(graph1, graph2,
+    IGRAPH_CHECK(igraph_get_subisomorphisms_vf2_callback(haystack, needle,
                  vertex_color1, vertex_color2,
                  edge_color1, edge_color2,
                  map12, map21,
@@ -1635,12 +1635,12 @@ static igraph_error_t igraph_i_count_subisomorphisms_vf2_cb(
  * \function igraph_count_subisomorphisms_vf2
  * Number of subgraph isomorphisms using VF2
  *
- * Count the number of isomorphisms between subgraphs of \p graph1 and
- * \p graph2. This function uses \ref igraph_get_subisomorphisms_vf2_callback().
- * \param graph1 The first input graph, may be directed or
+ * Count the number of isomorphisms between subgraphs of \p haystack and
+ * \p needle. This function uses \ref igraph_get_subisomorphisms_vf2_callback().
+ * \param haystack The first input graph, may be directed or
  *    undirected. This is supposed to be the larger graph.
- * \param graph2 The second input graph, it must have the same
- *    directedness as \p graph1. This is supposed to be the smaller
+ * \param needle The second input graph, it must have the same
+ *    directedness as \p haystack. This is supposed to be the smaller
  *    graph.
  * \param vertex_color1 An optional color vector for the first graph. If
  *   color vectors are given for both graphs, then the subgraph isomorphism is
@@ -1669,7 +1669,7 @@ static igraph_error_t igraph_i_count_subisomorphisms_vf2_cb(
  * Time complexity: exponential.
  */
 
-igraph_error_t igraph_count_subisomorphisms_vf2(const igraph_t *graph1, const igraph_t *graph2,
+igraph_error_t igraph_count_subisomorphisms_vf2(const igraph_t *haystack, const igraph_t *needle,
                                      const igraph_vector_int_t *vertex_color1,
                                      const igraph_vector_int_t *vertex_color2,
                                      const igraph_vector_int_t *edge_color1,
@@ -1685,7 +1685,7 @@ igraph_error_t igraph_count_subisomorphisms_vf2(const igraph_t *graph1, const ig
     igraph_isocompat_t *ncb = node_compat_fn ? igraph_i_isocompat_node_cb : 0;
     igraph_isocompat_t *ecb = edge_compat_fn ? igraph_i_isocompat_edge_cb : 0;
     *count = 0;
-    IGRAPH_CHECK(igraph_get_subisomorphisms_vf2_callback(graph1, graph2,
+    IGRAPH_CHECK(igraph_get_subisomorphisms_vf2_callback(haystack, needle,
                  vertex_color1, vertex_color2,
                  edge_color1, edge_color2,
                  0, 0,
@@ -1698,13 +1698,13 @@ igraph_error_t igraph_count_subisomorphisms_vf2(const igraph_t *graph1, const ig
  * \function igraph_get_subisomorphisms_vf2
  * \brief Returns all subgraph isomorphic mappings.
  *
- * This function collects all isomorphic mappings of \p graph2 to a
- * subgraph of \p graph1. It uses the \ref
+ * This function collects all isomorphic mappings of \p needle to a
+ * subgraph of \p haystack. It uses the \ref
  * igraph_get_subisomorphisms_vf2_callback() function. The graphs should be simple.
- * \param graph1 The first input graph, may be directed or
+ * \param haystack The first input graph, may be directed or
  *    undirected. This is supposed to be the larger graph.
- * \param graph2 The second input graph, it must have the same
- *    directedness as \p graph1. This is supposed to be the smaller
+ * \param needle The second input graph, it must have the same
+ *    directedness as \p haystack. This is supposed to be the smaller
  *    graph.
  * \param vertex_color1 An optional color vector for the first graph. If
  *   color vectors are given for both graphs, then the subgraph isomorphism is
@@ -1720,7 +1720,7 @@ igraph_error_t igraph_count_subisomorphisms_vf2(const igraph_t *graph1, const ig
  * \param edge_color2 The edge color vector for the second graph.
  * \param maps Pointer to a list of integer vectors. On return it contains
  *   pointers to \ref igraph_vector_int_t objects, each vector is an isomorphic
- *   mapping of \p graph2 to a subgraph of \p graph1.
+ *   mapping of \p needle to a subgraph of \p haystack.
  * \param node_compat_fn A pointer to a function of type \ref
  *   igraph_isocompat_t. This function will be called by the algorithm to
  *   determine whether two nodes are compatible.
@@ -1734,8 +1734,8 @@ igraph_error_t igraph_count_subisomorphisms_vf2(const igraph_t *graph1, const ig
  * Time complexity: exponential.
  */
 
-igraph_error_t igraph_get_subisomorphisms_vf2(const igraph_t *graph1,
-                                   const igraph_t *graph2,
+igraph_error_t igraph_get_subisomorphisms_vf2(const igraph_t *haystack,
+                                   const igraph_t *needle,
                                    const igraph_vector_int_t *vertex_color1,
                                    const igraph_vector_int_t *vertex_color2,
                                    const igraph_vector_int_t *edge_color1,
@@ -1750,7 +1750,7 @@ igraph_error_t igraph_get_subisomorphisms_vf2(const igraph_t *graph1,
     igraph_isocompat_t *ecb = edge_compat_fn ? igraph_i_isocompat_edge_cb : NULL;
 
     igraph_vector_int_list_clear(maps);
-    IGRAPH_CHECK(igraph_get_subisomorphisms_vf2_callback(graph1, graph2,
+    IGRAPH_CHECK(igraph_get_subisomorphisms_vf2_callback(haystack, needle,
                  vertex_color1, vertex_color2,
                  edge_color1, edge_color2,
                  NULL, NULL,

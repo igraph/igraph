@@ -43,7 +43,7 @@ IGRAPH_EXPORT igraph_error_t igraph_invert_permutation(
 /* Generic interface */
 IGRAPH_EXPORT igraph_error_t igraph_isomorphic(const igraph_t *graph1, const igraph_t *graph2,
                                     igraph_bool_t *iso);
-IGRAPH_EXPORT igraph_error_t igraph_subisomorphic(const igraph_t *graph1, const igraph_t *graph2,
+IGRAPH_EXPORT igraph_error_t igraph_subisomorphic(const igraph_t *haystack, const igraph_t *needle,
                                        igraph_bool_t *iso);
 IGRAPH_EXPORT igraph_error_t igraph_count_automorphisms(
         const igraph_t *graph, const igraph_vector_int_t *colors,
@@ -154,7 +154,7 @@ IGRAPH_EXPORT igraph_error_t igraph_get_isomorphisms_vf2_callback(
     igraph_isohandler_t *isohandler_fn, igraph_isocompat_t *node_compat_fn,
     igraph_isocompat_t *edge_compat_fn, void *arg
 );
-IGRAPH_EXPORT igraph_error_t igraph_subisomorphic_vf2(const igraph_t *graph1, const igraph_t *graph2,
+IGRAPH_EXPORT igraph_error_t igraph_subisomorphic_vf2(const igraph_t *haystack, const igraph_t *needle,
                                            const igraph_vector_int_t *vertex_color1,
                                            const igraph_vector_int_t *vertex_color2,
                                            const igraph_vector_int_t *edge_color1,
@@ -165,7 +165,7 @@ IGRAPH_EXPORT igraph_error_t igraph_subisomorphic_vf2(const igraph_t *graph1, co
                                            igraph_isocompat_t *node_compat_fn,
                                            igraph_isocompat_t *edge_compat_fn,
                                            void *arg);
-IGRAPH_EXPORT igraph_error_t igraph_count_subisomorphisms_vf2(const igraph_t *graph1, const igraph_t *graph2,
+IGRAPH_EXPORT igraph_error_t igraph_count_subisomorphisms_vf2(const igraph_t *haystack, const igraph_t *needle,
                                                    const igraph_vector_int_t *vertex_color1,
                                                    const igraph_vector_int_t *vertex_color2,
                                                    const igraph_vector_int_t *edge_color1,
@@ -174,8 +174,8 @@ IGRAPH_EXPORT igraph_error_t igraph_count_subisomorphisms_vf2(const igraph_t *gr
                                                    igraph_isocompat_t *node_compat_fn,
                                                    igraph_isocompat_t *edge_compat_fn,
                                                    void *arg);
-IGRAPH_EXPORT igraph_error_t igraph_get_subisomorphisms_vf2(const igraph_t *graph1,
-                                                 const igraph_t *graph2,
+IGRAPH_EXPORT igraph_error_t igraph_get_subisomorphisms_vf2(const igraph_t *haystack,
+                                                 const igraph_t *needle,
                                                  const igraph_vector_int_t *vertex_color1,
                                                  const igraph_vector_int_t *vertex_color2,
                                                  const igraph_vector_int_t *edge_color1,
@@ -185,7 +185,7 @@ IGRAPH_EXPORT igraph_error_t igraph_get_subisomorphisms_vf2(const igraph_t *grap
                                                  igraph_isocompat_t *edge_compat_fn,
                                                  void *arg);
 IGRAPH_EXPORT igraph_error_t igraph_get_subisomorphisms_vf2_callback(
-    const igraph_t *graph1, const igraph_t *graph2,
+    const igraph_t *haystack, const igraph_t *needle,
     const igraph_vector_int_t *vertex_color1, const igraph_vector_int_t *vertex_color2,
     const igraph_vector_int_t *edge_color1, const igraph_vector_int_t *edge_color2,
     igraph_vector_int_t *map12, igraph_vector_int_t *map21,
