@@ -1026,6 +1026,7 @@ add_benchmarks(
   igraph_betweenness
   igraph_betweenness_weighted
   igraph_cliques
+  igraph_cliques_extended
   igraph_closeness_weighted
   coloring
   igraph_decompose
