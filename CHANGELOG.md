@@ -12,9 +12,11 @@
 ### Changed
 
 - `igraph_transitive_closure()` now copies graph and vertex attributes to the result. Edge attributes are not copied, as the edges of the closure do not correspond to edges of the original graph (#2932).
+- When the interruption handler requests interruption, igraph now always reports an `IGRAPH_INTERRUPTED` error, with an empty message, through the error handler. Previously, this happened only when the interruption check was in a helper function. Interruption handlers should not call `IGRAPH_FINALLY_FREE()`; the error handler takes care of this, as for any other error. With the default error handler, `igraph_error_handler_abort()`, an interruption now always aborts the program. This is relevant to maintainers of higher-level interfaces only.
 
 ### Fixed
 
+- Interrupting a calculation through the interruption handler, e.g. pressing Ctrl-C in python-igraph 1.0, could crash the host program or corrupt its memory, sometimes only at a later, unrelated error. igraph returned `IGRAPH_INTERRUPTED` without reporting it through the error handler, so the temporary objects of the interrupted function were left on the finally stack after the function returned. This bug was present since interruption support was added.
 - igraph's build system no longer selects BLAS and LAPACK libraries that use 64-bit integers (ILP64), such as `openblas64`, `flexiblas64` or the ILP64 interface of Intel MKL, when `BLA_VENDOR` is used with CMake 3.22 or later. igraph does not support these libraries, and linking to them caused crashes or incorrect results. Setting `BLA_SIZEOF_INTEGER` to a value other than 4 is now an error. The documentation now states that BLAS, LAPACK and ARPACK must use 32-bit integers.
 - Turn off CMake test preparation targets, introduced with CMake 4.4 and enabled by default with CMake 4.5. This eliminates warnings that CMake would otherwise produce for each test when using the Makefiles generator, due to igraph using `:` in test names.
 - `igraph_adjlist_init()` would incorrectly set the `IGRAPH_PROP_HAS_MULTI` cache entry to `true` under the following conditions: the input was directed with some mutual edges, but no multi-edges; the `mode=IGRAPH_ALL` and `multiple=IGRAPH_NO_MULTIPLE` parameters were set. An incorrect cache entry may cause various igraph functions to return invalid results.

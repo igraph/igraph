@@ -121,7 +121,7 @@ void igraph_i_glp_delete_prob(glp_prob *p);
         igraph_i_glpk_error_info.msg_ptr = igraph_i_glpk_error_info.msg; \
         if (setjmp(igraph_i_glpk_error_info.jmp)) { \
             if (igraph_i_glpk_error_info.is_interrupted) { \
-                return IGRAPH_INTERRUPTED; \
+                IGRAPH_ERROR("", IGRAPH_INTERRUPTED); \
             } else { \
                 if (igraph_i_glpk_error_info.msg_ptr != igraph_i_glpk_error_info.msg) { \
                     while ( *(igraph_i_glpk_error_info.msg_ptr - 1) == '\n' && \

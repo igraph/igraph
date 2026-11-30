@@ -335,7 +335,7 @@ static igraph_error_t igraph_i_canonical_permutation_bliss(
         AbortChecker checker;
         const unsigned int *cl = g->canonical_form(stats, /* report */ nullptr, /* terminate */ checker);
         if (checker.aborted) {
-            return IGRAPH_INTERRUPTED;
+            IGRAPH_ERROR("", IGRAPH_INTERRUPTED);
         }
 
         IGRAPH_CHECK(igraph_vector_int_resize(labeling, N));
@@ -435,7 +435,7 @@ igraph_error_t igraph_count_automorphisms_bliss(
         AbortChecker checker;
         g->find_automorphisms(stats, /* report */ nullptr, /* terminate */ checker);
         if (checker.aborted) {
-            return IGRAPH_INTERRUPTED;
+            IGRAPH_ERROR("", IGRAPH_INTERRUPTED);
         }
 
         IGRAPH_CHECK(bliss_info_to_igraph(info, stats));
@@ -522,7 +522,7 @@ igraph_error_t igraph_automorphism_group_bliss(
         AbortChecker checker;
         g->find_automorphisms(stats, collector, checker);
         if (checker.aborted) {
-            return IGRAPH_INTERRUPTED;
+            IGRAPH_ERROR("", IGRAPH_INTERRUPTED);
         }
         IGRAPH_CHECK(bliss_info_to_igraph(info, stats));
 
