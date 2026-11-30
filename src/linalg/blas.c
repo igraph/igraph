@@ -68,8 +68,22 @@ igraph_error_t igraph_blas_dgemv(igraph_bool_t transpose, igraph_real_t alpha,
     m = (int) igraph_matrix_nrow(a);
     n = (int) igraph_matrix_ncol(a);
 
-    IGRAPH_ASSERT(igraph_vector_size(x) == transpose ? m : n);
-    IGRAPH_ASSERT(igraph_vector_size(y) == transpose ? n : m);
+    IGRAPH_ASSERT(igraph_vector_size(x) == (transpose ? m : n));
+    IGRAPH_ASSERT(igraph_vector_size(y) == (transpose ? n : m));
+
+    /* The only argument dgemv can reject here is lda = m when m == 0, since
+     * it requires lda >= 1. This is reported through xerbla, which aborts
+     * with the vendored BLAS. Moreover, when m == 0 or n == 0, dgemv returns
+     * early without scaling y. Handle both cases by computing y = beta*y
+     * without calling BLAS. */
+    if (m == 0 || n == 0) {
+        if (beta == 0) {
+            igraph_vector_null(y);
+        } else {
+            igraph_vector_scale(y, beta);
+        }
+        return IGRAPH_SUCCESS;
+    }
 
 #ifdef HAVE_GFORTRAN
     igraphdgemv_(&trans, &m, &n, &alpha, VECTOR(a->data), &m,
@@ -192,27 +206,12 @@ igraph_error_t igraph_blas_dgemm(igraph_bool_t transpose_a, igraph_bool_t transp
 igraph_error_t igraph_blas_dgemv_array(igraph_bool_t transpose, igraph_real_t alpha,
                              const igraph_matrix_t* a, const igraph_real_t* x,
                              igraph_real_t beta, igraph_real_t* y) {
-    char trans = transpose ? 'T' : 'N';
-    int m, n;
-    int inc = 1;
+    const igraph_int_t nrow = igraph_matrix_nrow(a);
+    const igraph_int_t ncol = igraph_matrix_ncol(a);
+    const igraph_vector_t xv = igraph_vector_view(x, transpose ? nrow : ncol);
+    igraph_vector_t yv = igraph_vector_view(y, transpose ? ncol : nrow);
 
-    IGRAPH_I_LINALG_CHECK_MATRIX(igraph_matrix_nrow(a), igraph_matrix_ncol(a), "BLAS");
-#ifdef INTERNAL_BLAS
-    IGRAPH_I_LINALG_CHECK_MATRIX_SIZE(igraph_matrix_nrow(a), igraph_matrix_ncol(a), "BLAS");
-#endif
-
-    m = (int) igraph_matrix_nrow(a);
-    n = (int) igraph_matrix_ncol(a);
-
-#ifdef HAVE_GFORTRAN
-    igraphdgemv_(&trans, &m, &n, &alpha, VECTOR(a->data), &m,
-                 (igraph_real_t*)x, &inc, &beta, y, &inc, /* trans_len = */ 1);
-#else
-    igraphdgemv_(&trans, &m, &n, &alpha, VECTOR(a->data), &m,
-                 (igraph_real_t*)x, &inc, &beta, y, &inc);
-#endif
-
-    return IGRAPH_SUCCESS;
+    return igraph_blas_dgemv(transpose, alpha, a, &xv, beta, &yv);
 }
 
 /**
