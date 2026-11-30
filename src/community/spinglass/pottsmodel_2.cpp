@@ -1105,12 +1105,12 @@ void PottsModelN::assign_initial_conf(bool init_spins) {
     if (init_spins) {
         // Free the arrays before (re-)allocating them
         // These arrays are initialized to NULL, so it is safe to delete even before allocation
-        delete [] degree_pos_in;
-        delete [] degree_neg_in;
-        delete [] degree_pos_out;
-        delete [] degree_neg_out;
+        delete [] degree_pos_in; degree_pos_in = nullptr;
+        delete [] degree_neg_in; degree_neg_in = nullptr;
+        delete [] degree_pos_out; degree_pos_out = nullptr;
+        delete [] degree_neg_out; degree_neg_out = nullptr;
 
-        delete [] spin;
+        delete [] spin; spin = nullptr;
 
         //Bookkeeping of the various degrees (positive/negative) and (in/out)
         degree_pos_in   = new double[num_nodes]; //Postive indegree of the nodes (or sum of weights)
@@ -1122,14 +1122,14 @@ void PottsModelN::assign_initial_conf(bool init_spins) {
     }
 
     if (is_init) {
-        delete [] degree_community_pos_in;
-        delete [] degree_community_neg_in;
-        delete [] degree_community_pos_out;
-        delete [] degree_community_neg_out;
+        delete [] degree_community_pos_in; degree_community_pos_in = nullptr;
+        delete [] degree_community_neg_in; degree_community_neg_in = nullptr;
+        delete [] degree_community_pos_out; degree_community_pos_out = nullptr;
+        delete [] degree_community_neg_out; degree_community_neg_out = nullptr;
 
-        delete [] weights;
-        delete [] neighbours;
-        delete [] csize;
+        delete [] weights; weights = nullptr;
+        delete [] neighbours; neighbours = nullptr;
+        delete [] csize; csize = nullptr;
     }
 
     is_init = true;
