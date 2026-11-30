@@ -76,6 +76,7 @@
 - `igraph_subisomorphic_lad()`, `igraph_community_spinglass()` and `igraph_community_spinglass_single()` ignored some out-of-memory errors in internal functions, and continued with incomplete or already freed data, which could crash.
 - `igraph_site_percolation()` counted each self-loop twice in `edge_count`.
 - `igraph_community_walktrap()` returned incorrect `modularity` scores and could return a suboptimal `membership` for graphs with self-loops. The `merges` output was correct. The returned modularity scores now agree with `igraph_modularity()`, and `membership` is the level of the dendrogram with the highest modularity.
+- With igraph's internal (vendored) BLAS or LAPACK, the BLAS and LAPACK wrappers crashed for matrices with more than about 2^31 elements, such as 46341 x 46341, even though each dimension fits into an `int`. With the internal BLAS, `igraph_blas_ddot()`, `igraph_blas_dgemv()`, `igraph_blas_dgemv_array()` and `igraph_blas_dgemm()` also crashed for a length or dimension of exactly `INT_MAX`. Such input is now rejected with an `IGRAPH_EOVERFLOW` error. This also affects functions that use these wrappers, such as `igraph_layout_mds()` on graphs with 46341 or more vertices. External BLAS and LAPACK libraries are not affected, and matrices of this size remain allowed with them. Independently of the BLAS and LAPACK used, `igraph_lapack_dgeevx()` overflowed the workspace size computation when `rcondv` was requested for matrices of size 46338 x 46338 or larger, and now returns an `IGRAPH_EOVERFLOW` error for these.
 
 ### Other
 

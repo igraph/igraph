@@ -25,6 +25,7 @@
 
 #include "core/interruption.h"
 #include "linalg/arpack_internal.h"
+#include "linalg/linalg_common.h"
 #include "math/safe_intop.h"
 
 #include "igraph_memory.h"
@@ -158,15 +159,17 @@ igraph_arpack_options_t* igraph_arpack_options_get_default(void) {
 }
 
 /*
- * ARPACK, like BLAS and LAPACK, uses int for array sizes and for indexing.
- * Checks that the arrays needed for the given n, ldv and ncv have sizes that
- * fit into an int. On success, the minimum size of the workl array is stored
- * in 'lworkl', which may be NULL.
+ * ARPACK, like BLAS and LAPACK, uses int for array sizes and for indexing,
+ * see IGRAPH_I_LINALG_MAX_DIM. Checks that n, ldv and ncv, and the arrays
+ * needed for them, fit. On success, the minimum size of the workl array is
+ * stored in 'lworkl', which may be NULL.
  *
  * Code translated from Fortran with f2c, such as the vendored ARPACK and
  * BLAS, indexes a matrix with leading dimension ld as a[i + j * ld] with
  * 1-based i and j, so the index can exceed the size of the array by up to
  * ld. Therefore each size plus the largest leading dimension must fit.
+ * This is applied with external ARPACK too, because igraph itself computes
+ * some offsets into these arrays in int.
  */
 static igraph_error_t igraph_i_arpack_check_sizes(igraph_int_t n, igraph_int_t ldv,
                                                   igraph_int_t ncv, igraph_bool_t symmetric,
@@ -176,6 +179,13 @@ static igraph_error_t igraph_i_arpack_check_sizes(igraph_int_t n, igraph_int_t l
 
     if (ncv > maxdim) {
         maxdim = ncv;
+    }
+
+    if (maxdim > IGRAPH_I_LINALG_MAX_DIM) {
+        IGRAPH_ERRORF("Problem too large for ARPACK: n = %" IGRAPH_PRId
+                      ", ldv = %" IGRAPH_PRId " and ncv = %" IGRAPH_PRId
+                      " must not exceed %d.", IGRAPH_EOVERFLOW,
+                      n, ldv, ncv, IGRAPH_I_LINALG_MAX_DIM);
     }
 
     IGRAPH_SAFE_MULT(maxdim, ncv, &v_size);
@@ -237,13 +247,13 @@ igraph_error_t igraph_arpack_storage_init(igraph_arpack_storage_t *s, igraph_int
                                igraph_bool_t symm) {
 
     /* TODO: check arguments */
-    if (maxn > INT_MAX) {
+    if (maxn > IGRAPH_I_LINALG_MAX_DIM) {
         IGRAPH_ERROR("Maximum order of matrices too large for ARPACK.", IGRAPH_EOVERFLOW);
     }
-    if (maxncv > INT_MAX) {
+    if (maxncv > IGRAPH_I_LINALG_MAX_DIM) {
         IGRAPH_ERROR("Maximum NCV parameter too large for ARPACK.", IGRAPH_EOVERFLOW);
     }
-    if (maxldv > INT_MAX) {
+    if (maxldv > IGRAPH_I_LINALG_MAX_DIM) {
         IGRAPH_ERROR("Maximum LDV parameter too large for ARPACK.", IGRAPH_EOVERFLOW);
     }
     IGRAPH_CHECK(igraph_i_arpack_check_sizes(maxn, maxldv, maxncv, symm, NULL));
