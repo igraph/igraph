@@ -1986,7 +1986,9 @@ igraph_real_t igraph_sparsemat_max(igraph_sparsemat_t *A) {
     CS_ENTRY *ptr;
     igraph_real_t res;
 
-    IGRAPH_CHECK(igraph_sparsemat_dupl(A));
+    /* Workaround: this function cannot return an error code. TODO: proper fix
+     * in the sparse matrix rewrite for 2.0. See #3030. */
+    IGRAPH_ASSERT(igraph_sparsemat_dupl(A) == IGRAPH_SUCCESS);
 
     ptr = A->cs->x;
     n = igraph_i_sparsemat_count_elements(A);
@@ -2022,7 +2024,9 @@ igraph_real_t igraph_sparsemat_min(igraph_sparsemat_t *A) {
     CS_ENTRY *ptr;
     igraph_real_t res;
 
-    IGRAPH_CHECK(igraph_sparsemat_dupl(A));
+    /* Workaround: this function cannot return an error code. TODO: proper fix
+     * in the sparse matrix rewrite for 2.0. See #3030. */
+    IGRAPH_ASSERT(igraph_sparsemat_dupl(A) == IGRAPH_SUCCESS);
 
     ptr = A->cs->x;
     n = igraph_i_sparsemat_count_elements(A);
@@ -2083,7 +2087,7 @@ igraph_error_t igraph_sparsemat_minmax(igraph_sparsemat_t *A,
  * \brief Counts nonzero elements of a sparse matrix.
  *
  * \param A The input matrix, column-compressed.
- * \return Error code.
+ * \return The number of nonzero elements.
  *
  * Time complexity: TODO.
  */
@@ -2093,7 +2097,9 @@ igraph_int_t igraph_sparsemat_count_nonzero(igraph_sparsemat_t *A) {
     CS_ENTRY *ptr;
     igraph_int_t res = 0;
 
-    IGRAPH_CHECK(igraph_sparsemat_dupl(A));
+    /* Workaround: this function cannot return an error code. TODO: proper fix
+     * in the sparse matrix rewrite for 2.0. See #3030. */
+    IGRAPH_ASSERT(igraph_sparsemat_dupl(A) == IGRAPH_SUCCESS);
 
     ptr = A->cs->x;
     n = igraph_i_sparsemat_count_elements(A);
@@ -2112,11 +2118,11 @@ igraph_int_t igraph_sparsemat_count_nonzero(igraph_sparsemat_t *A) {
  * \function igraph_sparsemat_count_nonzerotol
  * \brief Counts nonzero elements of a sparse matrix, ignoring elements close to zero.
  *
- * Count the number of matrix entries that are closer to zero than \p tol.
+ * Count the number of matrix entries that are farther from zero than \p tol.
  *
  * \param A The input matrix, column-compressed.
  * \param tol The tolerance for zero comparisons.
- * \return Error code.
+ * \return The number of elements whose absolute value is larger than \p tol.
  *
  * Time complexity: TODO.
  */
@@ -2127,7 +2133,9 @@ igraph_int_t igraph_sparsemat_count_nonzerotol(igraph_sparsemat_t *A,
     CS_ENTRY *ptr;
     igraph_int_t res = 0;
 
-    IGRAPH_CHECK(igraph_sparsemat_dupl(A));
+    /* Workaround: this function cannot return an error code. TODO: proper fix
+     * in the sparse matrix rewrite for 2.0. See #3030. */
+    IGRAPH_ASSERT(igraph_sparsemat_dupl(A) == IGRAPH_SUCCESS);
 
     ptr = A->cs->x;
     n = igraph_i_sparsemat_count_elements(A);
