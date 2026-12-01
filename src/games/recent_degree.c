@@ -363,7 +363,7 @@ igraph_error_t igraph_recent_degree_aging_game(igraph_t *graph,
             igraph_int_t age = (i - shnode) / binwidth;
             IGRAPH_CHECK(igraph_psumtree_update(
                 &sumtree, shnode,
-                (pow(deg, pa_exp) + zero_appeal) * pow(age + 2, aging_exp)
+                (pow(deg, pa_exp) + zero_appeal) * pow(age + 1, aging_exp)
             ));
         }
     }
