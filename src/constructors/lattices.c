@@ -208,10 +208,12 @@ static igraph_error_t triangular_lattice_rectangle_shape(
 static igraph_error_t triangular_lattice_hex_shape(
     igraph_t *graph, igraph_int_t size_x, igraph_int_t size_y,
     igraph_int_t size_z, igraph_bool_t directed, igraph_bool_t mutual) {
-    igraph_int_t row_count = size_y + size_z - 1;
+    igraph_int_t row_count;
     igraph_vector_int_t row_lengths_vector;
     igraph_vector_int_t row_start_vector;
     igraph_int_t i;
+
+    IGRAPH_SAFE_ADD(size_y, size_z - 1, &row_count);
 
     IGRAPH_VECTOR_INT_INIT_FINALLY(&row_lengths_vector, row_count);
     IGRAPH_VECTOR_INT_INIT_FINALLY(&row_start_vector, row_count);
@@ -227,7 +229,7 @@ static igraph_error_t triangular_lattice_hex_shape(
         VECTOR(row_start_vector)[i] = row_start;
 
         if (i < first_threshold) {
-            row_length++;
+            IGRAPH_SAFE_ADD(row_length, 1, &row_length);
             row_start--;
         } else if (i < second_threshold) {
             row_start += sgn_flag;
@@ -483,10 +485,12 @@ static igraph_error_t hexagonal_lattice_hex_shape(
     igraph_t *graph, igraph_int_t size_x, igraph_int_t size_y,
     igraph_int_t size_z, igraph_bool_t directed, igraph_bool_t mutual
 ) {
-    igraph_int_t row_count = size_y + size_z;
+    igraph_int_t row_count;
     igraph_vector_int_t row_lengths_vector;
     igraph_vector_int_t row_start_vector;
     igraph_int_t i;
+
+    IGRAPH_SAFE_ADD(size_y, size_z, &row_count);
 
     IGRAPH_VECTOR_INT_INIT_FINALLY(&row_lengths_vector, row_count);
     IGRAPH_VECTOR_INT_INIT_FINALLY(&row_start_vector, row_count);
@@ -506,7 +510,7 @@ static igraph_error_t hexagonal_lattice_hex_shape(
         VECTOR(row_start_vector)[i] = row_start;
 
         if (i < first_threshold) {
-            row_length += 2;
+            IGRAPH_SAFE_ADD(row_length, 2, &row_length);
             row_start -= 2;
         } else if (i < second_threshold) {
             row_start += sgn_flag;
@@ -515,10 +519,10 @@ static igraph_error_t hexagonal_lattice_hex_shape(
         }
         if (i == size_y - 1) {
             row_start--;
-            row_length++;
+            IGRAPH_SAFE_ADD(row_length, 1, &row_length);
         }
         if (i == size_z - 1) {
-            row_length++;
+            IGRAPH_SAFE_ADD(row_length, 1, &row_length);
         }
     }
 
