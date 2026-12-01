@@ -13,6 +13,7 @@
 
 - `igraph_transitive_closure()` now copies graph and vertex attributes to the result. Edge attributes are not copied, as the edges of the closure do not correspond to edges of the original graph (#2932).
 - `igraph_get_all_shortest_paths_dijkstra()`, and `igraph_get_all_shortest_paths()` with weights, now reject zero weights with an error, as the currently used algorithm does not find all shortest paths that contain zero-weight edges.
+- `igraph_get_all_shortest_paths_dijkstra()`, and `igraph_get_all_shortest_paths()` with weights, now issue a warning when some edge weights are too small to be distinguished from zero relative to the path lengths, as some shortest paths may then be missing from the result.
 
 ### Fixed
 
@@ -47,6 +48,7 @@
 - `igraph_vs_copy()` and `igraph_es_copy()` could crash when they ran out of memory while copying a selector that holds its own vector. This bug was introduced in 0.10.1.
 - `igraph_distances_floyd_warshall()` ignored source and target vertex selectors on singleton graphs, returning incorrect result matrix dimensions for empty selections or repeated source vertices. This bug was introduced in 0.10.4.
 - `igraph_get_all_shortest_paths_dijkstra()`, and `igraph_get_all_shortest_paths()` with weights, did not find all shortest paths that contain zero-weight edges, so they returned incomplete results and too low `nrgeo` counts. The currently used algorithm does not support zero weights, so these functions now reject them with an error, unlike other shortest path functions.
+- `igraph_get_all_shortest_paths_dijkstra()`, and `igraph_get_all_shortest_paths()` with weights, crashed with an assertion failure when some edges had infinite weight, or when some weights were too small to be distinguished from zero relative to the path lengths. Infinite-weight edges are now ignored, and in the latter case a warning is issued that some shortest paths may be missing.
 - `igraph_community_spinglass_single()` failed to reject an invalid vertex ID equal to the vertex count.
 - `igraph_sbm_game()`, `igraph_hsbm_game()` and `igraph_hsbm_list_game()` now reject NaN probabilities, and `igraph_sbm_game()` also rejects infinite expected edge multiplicities in multigraph mode. Such values previously gave graphs with silently missing edges.
 - `igraph_hsbm_list_game()` did not reject `mlist`, `rholist` and `Clist` arguments of different lengths unless both `mlist` and `Clist` differed in length from `rholist`. Extra blocks in `mlist` were silently left without intra-block edges.

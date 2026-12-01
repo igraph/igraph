@@ -59,6 +59,11 @@ void check_nrgeo(const igraph_t *graph, igraph_vs_t vs,
     igraph_vector_int_destroy(&nrgeo2);
 }
 
+static void fail_on_warning(const char *reason, const char *file, int line) {
+    IGRAPH_UNUSED(file); IGRAPH_UNUSED(line);
+    IGRAPH_FATALF("Unexpected warning: %s", reason);
+}
+
 void print_and_destroy_items(igraph_vector_int_list_t* vec) {
     igraph_int_t i;
 
@@ -185,6 +190,54 @@ int main(void) {
         CHECK_ERROR(igraph_get_all_shortest_paths_dijkstra(
                         &g, &vertices, &edges, &nrgeo, 0, igraph_vss_all(), &wv, IGRAPH_OUT),
                     IGRAPH_EINVAL);
+        igraph_destroy(&g);
+    }
+
+    /* Infinite-weight edges are ignored. This used to crash. */
+    {
+        igraph_real_t w[] = { 1, IGRAPH_INFINITY, IGRAPH_INFINITY, IGRAPH_INFINITY };
+        const igraph_vector_t wv = igraph_vector_view(w, sizeof(w) / sizeof(w[0]));
+
+        igraph_small(&g, 4, IGRAPH_UNDIRECTED, 0,1, 1,2, 2,3, 3,1, -1);
+        EXPECT_WARNING(igraph_get_all_shortest_paths_dijkstra(
+                           &g, &vertices, &edges, &nrgeo, 0, igraph_vss_all(), &wv, IGRAPH_ALL),
+                       "Couldn't reach some of the requested target vertices.");
+        IGRAPH_ASSERT(igraph_vector_int_list_size(&vertices) == 2);
+        IGRAPH_ASSERT(VECTOR(nrgeo)[1] == 1);
+        IGRAPH_ASSERT(VECTOR(nrgeo)[2] == 0);
+        IGRAPH_ASSERT(VECTOR(nrgeo)[3] == 0);
+        igraph_destroy(&g);
+    }
+
+    /* A weight too small to be distinguished from zero relative to the path
+     * lengths gives a warning. This used to crash. */
+    {
+        igraph_real_t w[] = { 1, 1, 1e-11 };
+        const igraph_vector_t wv = igraph_vector_view(w, sizeof(w) / sizeof(w[0]));
+
+        igraph_small(&g, 3, IGRAPH_UNDIRECTED, 0,1, 0,2, 1,2, -1);
+        EXPECT_WARNING(igraph_get_all_shortest_paths_dijkstra(
+                           &g, &vertices, &edges, &nrgeo, 0, igraph_vss_all(), &wv, IGRAPH_ALL),
+                       "Some edge weights are too small relative to the path lengths "
+                       "to be distinguished from zero within the comparison tolerance (1e-10). "
+                       "Some shortest paths may be missing from the result.");
+        igraph_destroy(&g);
+    }
+
+    /* Going back along the same edge, or along a self-loop, with a tiny
+     * weight cannot give another simple path, so there should be no warning. */
+    {
+        igraph_real_t w[] = { 1, 1e-11, 1e-11 };
+        const igraph_vector_t wv = igraph_vector_view(w, sizeof(w) / sizeof(w[0]));
+        igraph_warning_handler_t *handler;
+
+        igraph_small(&g, 3, IGRAPH_UNDIRECTED, 0,1, 1,2, 1,1, -1);
+        handler = igraph_set_warning_handler(fail_on_warning);
+        igraph_get_all_shortest_paths_dijkstra(
+            &g, &vertices, &edges, &nrgeo, 0, igraph_vss_1(1), &wv, IGRAPH_ALL);
+        igraph_set_warning_handler(handler);
+        IGRAPH_ASSERT(igraph_vector_int_list_size(&vertices) == 1);
+        IGRAPH_ASSERT(VECTOR(nrgeo)[1] == 1);
         igraph_destroy(&g);
     }
 
