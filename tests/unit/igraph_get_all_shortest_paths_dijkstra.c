@@ -75,7 +75,7 @@ int main(void) {
     igraph_vector_int_list_t vertices, edges;
 
     igraph_real_t weights[] = { 1, 2, 3, 4, 5, 1, 1, 1, 1, 1 };
-    igraph_real_t weights2[] = { 0, 2, 1, 0, 5, 2, 1, 1, 0, 2, 2, 8, 1, 1, 3, 1, 1, 4, 2, 1 };
+    igraph_real_t weights2[] = { 1, 2, 1, 1, 5, 2, 1, 1, 1, 2, 2, 8, 1, 1, 3, 1, 1, 4, 2, 1 };
     igraph_int_t dim[] = { 4, 4 };
 
     igraph_vector_t weights_vec;
@@ -174,6 +174,19 @@ int main(void) {
     printf("%" IGRAPH_PRId " ", VECTOR(nrgeo)[3]);
     printf("%" IGRAPH_PRId " ", VECTOR(nrgeo)[12]);
     printf("%" IGRAPH_PRId "\n", VECTOR(nrgeo)[15]);
+
+    /* Zero weights are not supported, as the algorithm would miss
+     * shortest paths that contain zero-weight edges. */
+    {
+        igraph_real_t w[] = { 1, 1, 0 };
+        const igraph_vector_t wv = igraph_vector_view(w, sizeof(w) / sizeof(w[0]));
+
+        igraph_small(&g, 3, IGRAPH_DIRECTED, 0,1, 0,2, 1,2, -1);
+        CHECK_ERROR(igraph_get_all_shortest_paths_dijkstra(
+                        &g, &vertices, &edges, &nrgeo, 0, igraph_vss_all(), &wv, IGRAPH_OUT),
+                    IGRAPH_EINVAL);
+        igraph_destroy(&g);
+    }
 
     igraph_vector_int_list_destroy(&vertices);
     igraph_vector_int_list_destroy(&edges);

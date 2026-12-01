@@ -12,6 +12,7 @@
 ### Changed
 
 - `igraph_transitive_closure()` now copies graph and vertex attributes to the result. Edge attributes are not copied, as the edges of the closure do not correspond to edges of the original graph (#2932).
+- `igraph_get_all_shortest_paths_dijkstra()`, and `igraph_get_all_shortest_paths()` with weights, now reject zero weights with an error, as the currently used algorithm does not find all shortest paths that contain zero-weight edges.
 
 ### Fixed
 
@@ -45,6 +46,7 @@
 - `igraph_asymmetric_preference_game()` could crash when it was interrupted, or when it failed after allocating memory, if `node_type_out_vec` or `node_type_in_vec` was `NULL`. It also leaked memory on such error paths. This bug was introduced in 0.10.1.
 - `igraph_vs_copy()` and `igraph_es_copy()` could crash when they ran out of memory while copying a selector that holds its own vector. This bug was introduced in 0.10.1.
 - `igraph_distances_floyd_warshall()` ignored source and target vertex selectors on singleton graphs, returning incorrect result matrix dimensions for empty selections or repeated source vertices. This bug was introduced in 0.10.4.
+- `igraph_get_all_shortest_paths_dijkstra()`, and `igraph_get_all_shortest_paths()` with weights, did not find all shortest paths that contain zero-weight edges, so they returned incomplete results and too low `nrgeo` counts. The currently used algorithm does not support zero weights, so these functions now reject them with an error, unlike other shortest path functions.
 - `igraph_community_spinglass_single()` failed to reject an invalid vertex ID equal to the vertex count.
 - `igraph_sbm_game()`, `igraph_hsbm_game()` and `igraph_hsbm_list_game()` now reject NaN probabilities, and `igraph_sbm_game()` also rejects infinite expected edge multiplicities in multigraph mode. Such values previously gave graphs with silently missing edges.
 - `igraph_hsbm_list_game()` did not reject `mlist`, `rholist` and `Clist` arguments of different lengths unless both `mlist` and `Clist` differed in length from `rholist`. Extra blocks in `mlist` were silently left without intra-block edges.
