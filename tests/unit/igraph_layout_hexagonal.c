@@ -90,16 +90,16 @@ int main(void) {
     igraph_t graph;
     IGRAPH_CHECK(igraph_vector_int_init(&dims, 0));
 
-    for (int x = 1; x <= 4; ++x) {
+    for (igraph_int_t x = 1; x <= 4; ++x) {
         IGRAPH_CHECK(igraph_vector_int_resize(&dims, 1));
         VECTOR(dims)[0] = x;
         IGRAPH_CHECK(check_shape(&dims));
-        for (int y = 1; y <= 4; ++y) {
+        for (igraph_int_t y = 1; y <= 4; ++y) {
             IGRAPH_CHECK(igraph_vector_int_resize(&dims, 2));
             VECTOR(dims)[1] = y;
             IGRAPH_CHECK(check_shape(&dims));
             IGRAPH_CHECK(igraph_vector_int_resize(&dims, 3));
-            for (int z = 1; z <= 4; ++z) {
+            for (igraph_int_t z = 1; z <= 4; ++z) {
                 VECTOR(dims)[2] = z;
                 IGRAPH_CHECK(check_shape(&dims));
             }
