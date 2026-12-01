@@ -4,6 +4,7 @@
 
 ### Added
 
+- `igraph_layout_hexagonal()` computes unit-edge coordinates in the vertex order of `igraph_hexagonal_lattice()` for all three lattice shapes (experimental function).
 - `igraph_hamming()` creates a Hamming graph (experimental function). Thanks to @zxawry for contributing this functionality in #2890!
 - `igraph_is_triangle_free()` determines whether a graph contains no triangles (experimental function).
 - `igraph_is_potentially_connected()` determines whether a connected realization exists for a given degree sequence. Thanks to Arnar Bjarni Arnarson @Tagl for contributing this functionality in #2924!

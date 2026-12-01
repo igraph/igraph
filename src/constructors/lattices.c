@@ -18,6 +18,8 @@
 #include "igraph_constructors.h"
 #include "igraph_interface.h"
 
+#include "constructors/lattices.h"
+
 #include "core/interruption.h"
 #include "math/safe_intop.h"
 
@@ -417,45 +419,38 @@ static igraph_error_t hexagonal_lattice(
     return IGRAPH_SUCCESS;
 }
 
-static igraph_error_t hexagonal_lattice_triangle_shape(igraph_t *graph, igraph_int_t size, igraph_bool_t directed, igraph_bool_t mutual) {
-    igraph_int_t row_count;
-    IGRAPH_SAFE_ADD(size, 2, &row_count);
-    igraph_vector_int_t row_lengths_vector;
-    igraph_vector_int_t row_start_vector;
-    igraph_int_t i;
+static igraph_error_t hexagonal_triangle_rows(
+        igraph_vector_int_t *lengths, igraph_vector_int_t *starts, igraph_int_t size) {
+    igraph_int_t width;
+    IGRAPH_SAFE_MULT(size, 2, &width);
+    IGRAPH_SAFE_ADD(width, 1, &width);
+    const igraph_int_t rows = size + 1;
 
-    IGRAPH_VECTOR_INT_INIT_FINALLY(&row_lengths_vector, row_count - 1);
-    IGRAPH_VECTOR_INT_INIT_FINALLY(&row_start_vector, row_count - 1);
-
-    for (i = 0; i < row_count - 1; i++) {
-        VECTOR(row_lengths_vector)[i] = 2 * (row_count - i) - (i ? 1 : 3);
-        VECTOR(row_start_vector)[i] = (i ? 0 : 1);
+    IGRAPH_CHECK(igraph_vector_int_resize(lengths, rows));
+    IGRAPH_CHECK(igraph_vector_int_resize(starts, rows));
+    for (igraph_int_t j = 0; j < rows; ++j) {
+        VECTOR(*lengths)[j] = width;
+        VECTOR(*starts)[j] = j == 0 ? 1 : 0;
+        if (j > 0) {
+            width -= 2;
+        }
     }
-
-    IGRAPH_CHECK(hexagonal_lattice(graph, directed, mutual, &row_lengths_vector, &row_start_vector));
-
-    igraph_vector_int_destroy(&row_lengths_vector);
-    igraph_vector_int_destroy(&row_start_vector);
-    IGRAPH_FINALLY_CLEAN(2);
 
     return IGRAPH_SUCCESS;
 }
 
-static igraph_error_t hexagonal_lattice_rectangle_shape(
-    igraph_t *graph, igraph_int_t size_x, igraph_int_t size_y,
-    igraph_bool_t directed, igraph_bool_t mutual
+static igraph_error_t hexagonal_rectangle_rows(
+    igraph_vector_int_t *lengths, igraph_vector_int_t *starts, igraph_int_t size_x, igraph_int_t size_y
 ) {
     igraph_int_t row_count;
     IGRAPH_SAFE_ADD(size_x, 1, &row_count);
-    igraph_vector_int_t row_lengths_vector;
-    igraph_vector_int_t row_start_vector;
     igraph_int_t actual_size_y;
     IGRAPH_SAFE_ADD(size_y, 1, &actual_size_y);
     IGRAPH_SAFE_MULT(actual_size_y, 2, &actual_size_y);
     igraph_int_t i;
 
-    IGRAPH_VECTOR_INT_INIT_FINALLY(&row_lengths_vector, row_count);
-    IGRAPH_VECTOR_INT_INIT_FINALLY(&row_start_vector, row_count);
+    IGRAPH_CHECK(igraph_vector_int_resize(lengths, row_count));
+    IGRAPH_CHECK(igraph_vector_int_resize(starts, row_count));
 
     igraph_bool_t is_first_row, is_last_row, is_start_odd;
 
@@ -463,30 +458,23 @@ static igraph_error_t hexagonal_lattice_rectangle_shape(
         is_first_row = (i == 0);
         is_last_row = i == row_count - 1;
         is_start_odd = (row_count - i - 1) % 2;
-        VECTOR(row_lengths_vector)[i] = actual_size_y - (is_first_row || is_last_row ? 1 : 0);
-        VECTOR(row_start_vector)[i] = row_count - i - 1 + (is_first_row && !is_start_odd ? 1 : 0);
+        VECTOR(*lengths)[i] = actual_size_y - (is_first_row || is_last_row ? 1 : 0);
+        VECTOR(*starts)[i] = row_count - i - 1 + (is_first_row && !is_start_odd ? 1 : 0);
     }
-
-    IGRAPH_CHECK(hexagonal_lattice(graph, directed, mutual, &row_lengths_vector, &row_start_vector));
-
-    igraph_vector_int_destroy(&row_lengths_vector);
-    igraph_vector_int_destroy(&row_start_vector);
-    IGRAPH_FINALLY_CLEAN(2);
 
     return IGRAPH_SUCCESS;
 }
 
-static igraph_error_t hexagonal_lattice_hex_shape(
-    igraph_t *graph, igraph_int_t size_x, igraph_int_t size_y,
-    igraph_int_t size_z, igraph_bool_t directed, igraph_bool_t mutual
+static igraph_error_t hexagonal_hex_rows(
+    igraph_vector_int_t *lengths, igraph_vector_int_t *starts, igraph_int_t size_x, igraph_int_t size_y,
+    igraph_int_t size_z
 ) {
-    igraph_int_t row_count = size_y + size_z;
-    igraph_vector_int_t row_lengths_vector;
-    igraph_vector_int_t row_start_vector;
+    igraph_int_t row_count;
+    IGRAPH_SAFE_ADD(size_y, size_z, &row_count);
     igraph_int_t i;
 
-    IGRAPH_VECTOR_INT_INIT_FINALLY(&row_lengths_vector, row_count);
-    IGRAPH_VECTOR_INT_INIT_FINALLY(&row_start_vector, row_count);
+    IGRAPH_CHECK(igraph_vector_int_resize(lengths, row_count));
+    IGRAPH_CHECK(igraph_vector_int_resize(starts, row_count));
 
     igraph_int_t row_length;
     IGRAPH_SAFE_MULT(size_x, 2, &row_length);
@@ -499,11 +487,11 @@ static igraph_error_t hexagonal_lattice_hex_shape(
     igraph_int_t sgn_flag = size_y < size_z ? 0 : -2;
 
     for (i = 0; i < row_count; i++) {
-        VECTOR(row_lengths_vector)[i] = row_length;
-        VECTOR(row_start_vector)[i] = row_start;
+        VECTOR(*lengths)[i] = row_length;
+        VECTOR(*starts)[i] = row_start;
 
         if (i < first_threshold) {
-            row_length += 2;
+            IGRAPH_SAFE_ADD(row_length, 2, &row_length);
             row_start -= 2;
         } else if (i < second_threshold) {
             row_start += sgn_flag;
@@ -512,19 +500,47 @@ static igraph_error_t hexagonal_lattice_hex_shape(
         }
         if (i == size_y - 1) {
             row_start--;
-            row_length++;
+            IGRAPH_SAFE_ADD(row_length, 1, &row_length);
         }
         if (i == size_z - 1) {
-            row_length++;
+            IGRAPH_SAFE_ADD(row_length, 1, &row_length);
         }
     }
 
-    IGRAPH_CHECK(hexagonal_lattice(graph, directed, mutual, &row_lengths_vector, &row_start_vector));
+    return IGRAPH_SUCCESS;
+}
 
-    igraph_vector_int_destroy(&row_lengths_vector);
-    igraph_vector_int_destroy(&row_start_vector);
-    IGRAPH_FINALLY_CLEAN(2);
+/* Each row contains consecutive columns, in vertex-ID order. */
+igraph_error_t igraph_i_hexagonal_lattice_rows(const igraph_vector_int_t *dims,
+                                              igraph_vector_int_t *lengths,
+                                              igraph_vector_int_t *starts) {
+    igraph_int_t num_dims = igraph_vector_int_size(dims);
+    if (igraph_vector_int_any_smaller(dims, 0)) {
+        IGRAPH_ERROR("Invalid dimension vector.", IGRAPH_EINVAL);
+    }
+    /* If a coordinate of dims is 0 the result is an empty graph. */
+    if (igraph_vector_int_any_smaller(dims, 1)) {
+        igraph_vector_int_clear(lengths);
+        igraph_vector_int_clear(starts);
+        return IGRAPH_SUCCESS;
+    }
 
+    switch (num_dims) {
+    case 1:
+        IGRAPH_CHECK(hexagonal_triangle_rows(lengths, starts, VECTOR(*dims)[0]));
+        break;
+    case 2:
+        IGRAPH_CHECK(hexagonal_rectangle_rows(lengths, starts, VECTOR(*dims)[0], VECTOR(*dims)[1]));
+        break;
+    case 3:
+        IGRAPH_CHECK(hexagonal_hex_rows(lengths, starts, VECTOR(*dims)[0], VECTOR(*dims)[1], VECTOR(*dims)[2]));
+        break;
+    default:
+        IGRAPH_ERRORF(
+            "The size of the dimension vector must be 1, 2 or 3, got %" IGRAPH_PRId ".",
+            IGRAPH_EINVAL, num_dims
+        );
+    }
     return IGRAPH_SUCCESS;
 }
 
@@ -572,30 +588,17 @@ static igraph_error_t hexagonal_lattice_hex_shape(
 igraph_error_t igraph_hexagonal_lattice(
         igraph_t *graph, const igraph_vector_int_t *dims,
         igraph_bool_t directed, igraph_bool_t mutual) {
-    igraph_int_t num_dims = igraph_vector_int_size(dims);
-    if (igraph_vector_int_any_smaller(dims, 0)) {
-        IGRAPH_ERROR("Invalid dimension vector.", IGRAPH_EINVAL);
+    igraph_vector_int_t lengths, starts;
+    IGRAPH_VECTOR_INT_INIT_FINALLY(&lengths, 0);
+    IGRAPH_VECTOR_INT_INIT_FINALLY(&starts, 0);
+    IGRAPH_CHECK(igraph_i_hexagonal_lattice_rows(dims, &lengths, &starts));
+    if (igraph_vector_int_empty(&lengths)) {
+        IGRAPH_CHECK(igraph_empty(graph, 0, directed));
+    } else {
+        IGRAPH_CHECK(hexagonal_lattice(graph, directed, mutual, &lengths, &starts));
     }
-    /* If a coordinate of dims is 0 the result is an empty graph. */
-    if (igraph_vector_int_any_smaller(dims, 1)) {
-        return igraph_empty(graph, 0, directed);
-    }
-
-    switch (num_dims) {
-    case 1:
-        IGRAPH_CHECK(hexagonal_lattice_triangle_shape(graph, VECTOR(*dims)[0], directed, mutual));
-        break;
-    case 2:
-        IGRAPH_CHECK(hexagonal_lattice_rectangle_shape(graph, VECTOR(*dims)[0], VECTOR(*dims)[1], directed, mutual));
-        break;
-    case 3:
-        IGRAPH_CHECK(hexagonal_lattice_hex_shape(graph, VECTOR(*dims)[0], VECTOR(*dims)[1], VECTOR(*dims)[2], directed, mutual));
-        break;
-    default:
-        IGRAPH_ERRORF(
-            "The size of the dimension vector must be 1, 2 or 3, got %" IGRAPH_PRId ".",
-            IGRAPH_EINVAL, num_dims
-        );
-    }
+    igraph_vector_int_destroy(&starts);
+    igraph_vector_int_destroy(&lengths);
+    IGRAPH_FINALLY_CLEAN(2);
     return IGRAPH_SUCCESS;
 }
