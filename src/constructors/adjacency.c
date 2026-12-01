@@ -1185,7 +1185,7 @@ igraph_error_t igraph_sparse_adjacency(igraph_t *graph, igraph_sparsemat_t *adjm
 
     igraph_vector_int_t edges = IGRAPH_VECTOR_NULL;
     igraph_int_t no_of_nodes = igraph_sparsemat_nrow(adjmatrix);
-    igraph_int_t no_of_nonzeros = igraph_sparsemat_count_nonzero(adjmatrix);
+    igraph_int_t no_of_nonzeros;
     igraph_int_t approx_no_of_edges;
 
     if (!igraph_sparsemat_is_cc(adjmatrix)) {
@@ -1195,6 +1195,8 @@ igraph_error_t igraph_sparse_adjacency(igraph_t *graph, igraph_sparsemat_t *adjm
     if (no_of_nodes != igraph_sparsemat_ncol(adjmatrix)) {
         IGRAPH_ERROR("Adjacency matrix is non-square.", IGRAPH_EINVAL);
     }
+
+    no_of_nonzeros = igraph_sparsemat_count_nonzero(adjmatrix);
 
     if (no_of_nodes != 0 && igraph_sparsemat_min(adjmatrix) < 0) {
         IGRAPH_ERRORF("Edge counts should be non-negative, found %g.", IGRAPH_EINVAL,
@@ -1523,7 +1525,7 @@ igraph_error_t igraph_sparse_weighted_adjacency(
 ) {
     igraph_vector_int_t edges;
     igraph_int_t no_of_nodes = igraph_sparsemat_nrow(adjmatrix);
-    igraph_int_t no_of_edges = igraph_sparsemat_count_nonzero(adjmatrix);
+    igraph_int_t no_of_edges;
 
     if (!igraph_sparsemat_is_cc(adjmatrix)) {
         IGRAPH_ERROR("Sparse adjacency matrix should be in column-compressed form.", IGRAPH_EINVAL);
@@ -1531,6 +1533,8 @@ igraph_error_t igraph_sparse_weighted_adjacency(
     if (no_of_nodes != igraph_sparsemat_ncol(adjmatrix)) {
         IGRAPH_ERROR("Adjacency matrix is non-square.", IGRAPH_EINVAL);
     }
+
+    no_of_edges = igraph_sparsemat_count_nonzero(adjmatrix);
 
     IGRAPH_VECTOR_INT_INIT_FINALLY(&edges, no_of_edges * 2);
     IGRAPH_CHECK(igraph_vector_resize(weights, no_of_edges));

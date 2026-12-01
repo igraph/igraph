@@ -85,6 +85,21 @@ int main(void) {
         igraph_sparsemat_destroy(&t);
     }
 
+    /* Both sparse adjacency constructors must reject triplet input with an
+     * error, not reach the assertion in igraph_sparsemat_count_nonzero(). */
+    {
+        igraph_sparsemat_t t;
+        igraph_t g;
+        igraph_vector_t weights;
+        igraph_vector_init(&weights, 0);
+        igraph_sparsemat_init(&t, 2, 2, 1);
+        igraph_sparsemat_entry(&t, 0, 1, 1);
+        CHECK_ERROR(igraph_sparse_adjacency(&g, &t, IGRAPH_ADJ_DIRECTED, IGRAPH_LOOPS_ONCE), IGRAPH_EINVAL);
+        CHECK_ERROR(igraph_sparse_weighted_adjacency(&g, &t, IGRAPH_ADJ_DIRECTED, &weights, IGRAPH_LOOPS_ONCE), IGRAPH_EINVAL);
+        igraph_sparsemat_destroy(&t);
+        igraph_vector_destroy(&weights);
+    }
+
     VERIFY_FINALLY_STACK();
 
     return 0;
