@@ -321,8 +321,9 @@ igraph_error_t igraph_wheel(igraph_t *graph, igraph_int_t n, igraph_wheel_mode_t
  *        the length of \p dimvector. This parameter may also be \c NULL, which
  *        implies that the lattice will not be periodic.
  * \return Error code:
- *         \c IGRAPH_EINVAL: invalid (negative) dimension vector or mismatch
- *         between the length of the dimension vector and the periodicity vector.
+ *         \c IGRAPH_EINVAL: invalid (negative) dimension vector, negative
+ *         \p nei, or mismatch between the length of the dimension vector
+ *         and the periodicity vector.
  *
  * \sa \ref igraph_hypercube() to create a hypercube graph; \ref igraph_ring()
  * to create a cycle graph or path graph; \ref igraph_triangular_lattice()
@@ -348,7 +349,12 @@ igraph_error_t igraph_square_lattice(
     int iter = 0;
 
     if (igraph_vector_int_any_smaller(dimvector, 0)) {
-        IGRAPH_ERROR("Invalid dimension vector.", IGRAPH_EINVAL);
+        IGRAPH_ERROR("Lattice dimensions must not be negative.", IGRAPH_EINVAL);
+    }
+
+    if (nei < 0) {
+        IGRAPH_ERRORF("The neighborhood order must not be negative, got %" IGRAPH_PRId ".",
+                      IGRAPH_EINVAL, nei);
     }
 
     if (periodic && igraph_vector_bool_size(periodic) != dims) {
