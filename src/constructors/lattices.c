@@ -278,8 +278,8 @@ static igraph_error_t triangular_lattice_hex_shape(
  * \param mutual Boolean, if the graph is directed this gives whether
  *    to create all connections as mutual.
  * \return Error code:
- *    \c IGRAPH_EINVAL: The size of \p dims must be either 1, 2, or 3 with all
- *    the components at least 1.
+ *    \c IGRAPH_EINVAL: The size of \p dims is not 1, 2 or 3, or some
+ *    dimensions are negative.
  *
  * \sa \ref igraph_hexagonal_lattice() and \ref igraph_square_lattice() for creating
  * other types of lattices; \ref igraph_regular_tree() to create a Bethe lattice.
@@ -290,9 +290,14 @@ static igraph_error_t triangular_lattice_hex_shape(
 igraph_error_t igraph_triangular_lattice(
         igraph_t *graph, const igraph_vector_int_t *dims,
         igraph_bool_t directed, igraph_bool_t mutual) {
-    igraph_int_t num_dims = igraph_vector_int_size(dims);
+    const igraph_int_t num_dims = igraph_vector_int_size(dims);
+    if (num_dims < 1 || num_dims > 3) {
+        IGRAPH_ERRORF(
+            "The size of the dimension vector must be 1, 2 or 3, got %" IGRAPH_PRId ".",
+            IGRAPH_EINVAL, num_dims);
+    }
     if (igraph_vector_int_any_smaller(dims, 0)) {
-        IGRAPH_ERROR("Invalid dimension vector.", IGRAPH_EINVAL);
+        IGRAPH_ERROR("Lattice dimensions must not be negative.", IGRAPH_EINVAL);
     }
     /* If a coordinate of dims is 0 the result is an empty graph. */
     if (igraph_vector_int_contains(dims, 0)) {
@@ -310,9 +315,7 @@ igraph_error_t igraph_triangular_lattice(
         IGRAPH_CHECK(triangular_lattice_hex_shape(graph, VECTOR(*dims)[0], VECTOR(*dims)[1], VECTOR(*dims)[2], directed, mutual));
         break;
     default:
-        IGRAPH_ERRORF(
-            "The size of the dimension vector must be 1, 2 or 3, got %" IGRAPH_PRId ".",
-            IGRAPH_EINVAL, num_dims);
+        IGRAPH_FATAL("Unexpected dimension vector size.");
     }
 
     return IGRAPH_SUCCESS;
@@ -561,8 +564,8 @@ static igraph_error_t hexagonal_lattice_hex_shape(
  * \param mutual Boolean, if the graph is directed this gives whether to create
  *   all connections as mutual.
  * \return Error code:
- *   \c IGRAPH_EINVAL: The size of \p dims must be either 1, 2, or 3 with all
- *   the components at least 1.
+ *   \c IGRAPH_EINVAL: The size of \p dims is not 1, 2 or 3, or some
+ *   dimensions are negative.
  *
  * \sa \ref igraph_triangular_lattice() and \ref igraph_square_lattice() for creating
  * other types of lattices; \ref igraph_regular_tree() to create a Bethe lattice.
@@ -572,9 +575,14 @@ static igraph_error_t hexagonal_lattice_hex_shape(
 igraph_error_t igraph_hexagonal_lattice(
         igraph_t *graph, const igraph_vector_int_t *dims,
         igraph_bool_t directed, igraph_bool_t mutual) {
-    igraph_int_t num_dims = igraph_vector_int_size(dims);
+    const igraph_int_t num_dims = igraph_vector_int_size(dims);
+    if (num_dims < 1 || num_dims > 3) {
+        IGRAPH_ERRORF(
+            "The size of the dimension vector must be 1, 2 or 3, got %" IGRAPH_PRId ".",
+            IGRAPH_EINVAL, num_dims);
+    }
     if (igraph_vector_int_any_smaller(dims, 0)) {
-        IGRAPH_ERROR("Invalid dimension vector.", IGRAPH_EINVAL);
+        IGRAPH_ERROR("Lattice dimensions must not be negative.", IGRAPH_EINVAL);
     }
     /* If a coordinate of dims is 0 the result is an empty graph. */
     if (igraph_vector_int_any_smaller(dims, 1)) {
@@ -592,10 +600,7 @@ igraph_error_t igraph_hexagonal_lattice(
         IGRAPH_CHECK(hexagonal_lattice_hex_shape(graph, VECTOR(*dims)[0], VECTOR(*dims)[1], VECTOR(*dims)[2], directed, mutual));
         break;
     default:
-        IGRAPH_ERRORF(
-            "The size of the dimension vector must be 1, 2 or 3, got %" IGRAPH_PRId ".",
-            IGRAPH_EINVAL, num_dims
-        );
+        IGRAPH_FATAL("Unexpected dimension vector size.");
     }
     return IGRAPH_SUCCESS;
 }
