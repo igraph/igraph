@@ -84,7 +84,6 @@ int main(void) {
     VECTOR(dimvector)[0] = -3;
     CHECK_ERROR(igraph_triangular_lattice(&graph, &dimvector, true, true), IGRAPH_EINVAL);
 
-    igraph_destroy(&graph);
     igraph_vector_int_destroy(&dimvector);
 
     IGRAPH_CHECK(igraph_vector_int_init(&dimvector, 4));
@@ -94,7 +93,13 @@ int main(void) {
     VECTOR(dimvector)[3] = 5;
     CHECK_ERROR(igraph_triangular_lattice(&graph, &dimvector, true, true), IGRAPH_EINVAL);
 
-    igraph_destroy(&graph);
+    /* An invalid size is reported even when a dimension is zero. */
+    VECTOR(dimvector)[3] = 0;
+    CHECK_ERROR(igraph_triangular_lattice(&graph, &dimvector, true, true), IGRAPH_EINVAL);
+
+    igraph_vector_int_clear(&dimvector);
+    CHECK_ERROR(igraph_triangular_lattice(&graph, &dimvector, true, true), IGRAPH_EINVAL);
+
     igraph_vector_int_destroy(&dimvector);
 
     VERIFY_FINALLY_STACK();
