@@ -1996,7 +1996,7 @@ igraph_real_t igraph_sparsemat_max(igraph_sparsemat_t *A) {
         return -IGRAPH_INFINITY;
     }
     res = *ptr;
-    for (i = 1; i < n; i++, ptr++) {
+    for (i = 1, ptr++; i < n; i++, ptr++) {
         if (*ptr > res) {
             res = *ptr;
         }
@@ -2034,7 +2034,7 @@ igraph_real_t igraph_sparsemat_min(igraph_sparsemat_t *A) {
         return IGRAPH_INFINITY;
     }
     res = *ptr;
-    for (i = 1; i < n; i++, ptr++) {
+    for (i = 1, ptr++; i < n; i++, ptr++) {
         if (*ptr < res) {
             res = *ptr;
         }
@@ -2072,7 +2072,7 @@ igraph_error_t igraph_sparsemat_minmax(igraph_sparsemat_t *A,
         return IGRAPH_SUCCESS;
     }
     *min = *max = *ptr;
-    for (i = 1; i < n; i++, ptr++) {
+    for (i = 1, ptr++; i < n; i++, ptr++) {
         if (*ptr > *max) {
             *max = *ptr;
         } else if (*ptr < *min) {
