@@ -139,11 +139,11 @@ static igraph_error_t igraph_i_community_eb_get_merges2(const igraph_t *graph,
                                            use_directed, &actmod));
             if (modularity) {
                 VECTOR(*modularity)[midx + 1] = actmod;
-                if (actmod > maxmod) {
-                    maxmod = actmod;
-                    if (membership) {
-                        IGRAPH_CHECK(igraph_vector_int_update(membership, &mymembership));
-                    }
+            }
+            if (actmod > maxmod) {
+                maxmod = actmod;
+                if (membership) {
+                    IGRAPH_CHECK(igraph_vector_int_update(membership, &mymembership));
                 }
             }
 
