@@ -386,14 +386,22 @@ igraph_error_t igraph_square_lattice(
     }
 
     IGRAPH_VECTOR_INT_INIT_FINALLY(&edges, 0);
-    if (mutual && directed) {
-        igraph_int_t no_of_edges2;
-        IGRAPH_SAFE_MULT(no_of_nodes, dims, &no_of_edges2);
-        IGRAPH_SAFE_MULT(no_of_edges2, 2, &no_of_edges2);
-        IGRAPH_CHECK(igraph_vector_int_reserve(&edges, no_of_edges2));
-    } else {
-        igraph_int_t no_of_edges2;
-        IGRAPH_SAFE_MULT(no_of_nodes, dims, &no_of_edges2);
+    {
+        /* Upper bound on the edge count: along a dimension of size d > 1,
+         * each of the no_of_nodes / d lines of vertices has d - 1 edges,
+         * or d if periodic. Mutual directed lattices have twice as many.
+         * Each edge takes two vector elements. */
+        igraph_int_t no_of_edges2 = 0;
+        if (no_of_nodes > 0) {
+            for (igraph_int_t k = 0; k < dims; k++) {
+                const igraph_int_t d = VECTOR(*dimvector)[k];
+                if (d > 1) {
+                    const igraph_bool_t is_periodic = periodic && VECTOR(*periodic)[k];
+                    IGRAPH_SAFE_ADD(no_of_edges2, no_of_nodes / d * (is_periodic ? d : d - 1), &no_of_edges2);
+                }
+            }
+        }
+        IGRAPH_SAFE_MULT(no_of_edges2, (mutual && directed) ? 4 : 2, &no_of_edges2);
         IGRAPH_CHECK(igraph_vector_int_reserve(&edges, no_of_edges2));
     }
 
