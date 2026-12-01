@@ -631,10 +631,11 @@ static igraph_real_t attraction_aging(
  *
  * </para><para>
  * The age \c l is based on the number of vertices in the
- * network and the \p aging_bins argument: the age of a node
- * is incremented by 1 after each
+ * network and the \p aging_bins argument: the age of a newly added
+ * vertex is 1, and it is incremented by 1 after each
  * <code>floor(nodes / aging_bins) + 1</code>
- * time steps.
+ * time steps. Because of the rounding, vertices may reach fewer
+ * distinct ages than \p aging_bins.
  *
  * \param graph Pointer to an uninitialized graph object.
  * \param nodes The number of vertices in the graph.
@@ -652,10 +653,13 @@ static igraph_real_t attraction_aging(
  * \param aging_exp The exponent of the aging, this is a negative
  *        number usually.
  * \param aging_bins Integer constant, the number of age bins to use.
+ *        It determines the width of the age bins, see above.
  * \param zero_deg_appeal The degree dependent part of the
  *        attractiveness of the zero degree vertices.
- * \param zero_age_appeal The age dependent part of the attractiveness
- *        of the vertices of age zero. This parameter is usually zero.
+ * \param zero_age_appeal The constant term of the age-dependent part
+ *        of the attractiveness. Despite its name, it applies at all
+ *        ages, as the age \c l is never zero. This parameter is
+ *        usually zero.
  * \param deg_coef The coefficient for the degree.
  * \param age_coef The coefficient for the age.
  * \param directed Boolean constant, whether to generate a directed
