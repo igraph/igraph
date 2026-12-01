@@ -208,6 +208,15 @@ int main(void) {
 
     igraph_destroy(&g);
 
+    /* Regression test: membership must be the last level of the dendrogram
+     * when it has the highest modularity. In a triangle, this is the
+     * single-community partition. */
+    igraph_full(&g, 3, IGRAPH_UNDIRECTED, IGRAPH_NO_LOOPS);
+    igraph_community_fastgreedy(&g, NULL, NULL, NULL, &membership);
+    IGRAPH_ASSERT(igraph_vector_int_size(&membership) == 3);
+    IGRAPH_ASSERT(igraph_vector_int_isnull(&membership));
+    igraph_destroy(&g);
+
     igraph_vector_int_destroy(&membership);
     igraph_vector_destroy(&modularity);
     igraph_vector_destroy(&weights);
