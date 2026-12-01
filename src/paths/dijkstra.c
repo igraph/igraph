@@ -31,6 +31,7 @@
 
 #include <string.h>   /* memset */
 
+/* 'negative_weights' may be NULL. */
 igraph_error_t igraph_i_validate_distance_weights(
         const igraph_t *graph,
         const igraph_vector_t *weights,
@@ -38,7 +39,9 @@ igraph_error_t igraph_i_validate_distance_weights(
 
     const igraph_int_t ecount = igraph_ecount(graph);
 
-    *negative_weights = false;
+    if (negative_weights) {
+        *negative_weights = false;
+    }
 
     if (weights) {
         if (igraph_vector_size(weights) != ecount) {
@@ -49,7 +52,7 @@ igraph_error_t igraph_i_validate_distance_weights(
 
         if (ecount > 0) {
             igraph_real_t min = igraph_vector_min(weights);
-            if (min < 0) {
+            if (min < 0 && negative_weights) {
                 *negative_weights = true;
             }
             if (isnan(min)) {
@@ -763,11 +766,11 @@ igraph_error_t igraph_get_shortest_path_dijkstra(const igraph_t *graph,
  * \param to Vertex sequence with the IDs of the vertices to/from which the
  *        shortest paths will be calculated. A vertex might be given multiple
  *        times.
- * \param weights The edge weights. All edge weights must be
- *       non-negative for Dijkstra's algorithm to work. Additionally, no
- *       edge weight may be NaN. If either case does not hold, an error
- *       is returned. If this is a null pointer, then the unweighted
- *       version, \ref igraph_get_all_shortest_paths() is called.
+ * \param weights The edge weights. All edge weights must be strictly
+ *       positive (due to limitations of the algorithm used), and no edge
+ *       weight may be NaN. If either case does not hold, an error is
+ *       raised. If this is a null pointer, then the unweighted version,
+ *       \ref igraph_get_all_shortest_paths() is called.
  * \param mode The type of shortest paths to be used for the
  *        calculation in directed graphs. Possible values:
  *        \clist
@@ -817,7 +820,6 @@ igraph_error_t igraph_get_all_shortest_paths_dijkstra(const igraph_t *graph,
     igraph_vector_int_t index;
     igraph_vector_int_t order;
     igraph_vector_ptr_t parents, parents_edge;
-    igraph_bool_t negative_weights;
 
     unsigned char *is_target; /* uses more than two discrete values, can't be 'bool' */
     igraph_int_t i, n, to_reach;
@@ -833,11 +835,15 @@ igraph_error_t igraph_get_all_shortest_paths_dijkstra(const igraph_t *graph,
         IGRAPH_ERROR("Index of source vertex is out of range.", IGRAPH_EINVVID);
     }
 
-    IGRAPH_CHECK(igraph_i_validate_distance_weights(graph, weights, &negative_weights));
-    if (negative_weights) {
-        IGRAPH_ERRORF("Edge weights must not be negative when using Dijkstra's algorithm, got %g.",
-                      IGRAPH_EINVAL,
-                      igraph_vector_min(weights));
+    IGRAPH_CHECK(igraph_i_validate_distance_weights(graph, weights, NULL));
+
+    /* Zero weights are not supported: the algorithm below does not find all
+     * shortest paths through zero-weight edges. */
+    const igraph_real_t min_weight =
+        igraph_ecount(graph) > 0 ? igraph_vector_min(weights) : IGRAPH_INFINITY;
+    if (min_weight <= 0) {
+        IGRAPH_ERRORF("Edge weights must be positive when finding all shortest paths, got %g.",
+                      IGRAPH_EINVAL, min_weight);
     }
 
     if (vertices == NULL && nrgeo == NULL && edges == NULL) {
