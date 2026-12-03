@@ -943,6 +943,9 @@ igraph_is_mutual:
 igraph_has_mutual:
     PARAMS: GRAPH graph, OUT BOOLEAN res, BOOLEAN loops=True
 
+igraph_is_reciprocal:
+    PARAMS: GRAPH graph, OUT BOOLEAN res
+
 igraph_maximum_cardinality_search:
     PARAMS: GRAPH graph, OPTIONAL OUT INDEX_VECTOR alpha, OPTIONAL OUT VERTEX_INDICES alpham1
     DEPS: alpham1 ON graph
