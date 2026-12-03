@@ -431,7 +431,6 @@ add_legacy_tests(
   igraph_layout_gem
   igraph_layout_graphopt
   igraph_layout_grid
-  igraph_layout_hexagonal
   igraph_layout_kamada_kawai
   igraph_layout_lgl
   igraph_layout_mds
@@ -443,6 +442,8 @@ add_legacy_tests(
   igraph_layout_sphere
   igraph_layout_star
   igraph_layout_sugiyama
+  igraph_layout_hexagonal
+  igraph_layout_triangular
   igraph_layout_umap
 )
 add_legacy_tests(

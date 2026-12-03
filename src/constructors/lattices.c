@@ -158,66 +158,60 @@ static igraph_error_t triangular_lattice(
     return IGRAPH_SUCCESS;
 }
 
-static igraph_error_t triangular_lattice_triangle_shape(igraph_t *graph, igraph_int_t size, igraph_bool_t directed, igraph_bool_t mutual) {
+/* Both graph constructors and both layouts use the same dimension contract. */
+static igraph_error_t validate_lattice_dims(const igraph_vector_int_t *dims) {
+    const igraph_int_t num_dims = igraph_vector_int_size(dims);
+    if (num_dims < 1 || num_dims > 3) {
+        IGRAPH_ERRORF("The size of the dimension vector must be 1, 2 or 3, got %" IGRAPH_PRId ".",
+                      IGRAPH_EINVAL, num_dims);
+    }
+    if (igraph_vector_int_any_smaller(dims, 0)) {
+        IGRAPH_ERROR("Lattice dimensions must not be negative.", IGRAPH_EINVAL);
+    }
+    return IGRAPH_SUCCESS;
+}
+
+static igraph_error_t triangular_triangle_rows(igraph_vector_int_t *lengths, igraph_vector_int_t *starts, igraph_int_t size) {
     igraph_int_t row_count = size;
-    igraph_vector_int_t row_lengths_vector;
-    igraph_vector_int_t row_start_vector;
     igraph_int_t i;
 
-    IGRAPH_VECTOR_INT_INIT_FINALLY(&row_lengths_vector, row_count);
-    IGRAPH_VECTOR_INT_INIT_FINALLY(&row_start_vector, row_count);
+    IGRAPH_CHECK(igraph_vector_int_resize(lengths, row_count));
+    IGRAPH_CHECK(igraph_vector_int_resize(starts, row_count));
 
     for (i = 0; i < row_count; i++) {
-        VECTOR(row_lengths_vector)[i] = size - i;
-        VECTOR(row_start_vector)[i] = 0;
+        VECTOR(*lengths)[i] = size - i;
+        VECTOR(*starts)[i] = 0;
     }
-
-    IGRAPH_CHECK(triangular_lattice(graph, directed, mutual, false, &row_lengths_vector, &row_start_vector));
-
-    igraph_vector_int_destroy(&row_lengths_vector);
-    igraph_vector_int_destroy(&row_start_vector);
-    IGRAPH_FINALLY_CLEAN(2);
 
     return IGRAPH_SUCCESS;
 }
 
-static igraph_error_t triangular_lattice_rectangle_shape(
-    igraph_t *graph, igraph_int_t size_x, igraph_int_t size_y,
-    igraph_bool_t directed, igraph_bool_t mutual) {
+static igraph_error_t triangular_rectangle_rows(
+    igraph_vector_int_t *lengths, igraph_vector_int_t *starts, igraph_int_t size_x, igraph_int_t size_y) {
     igraph_int_t row_count = size_x;
-    igraph_vector_int_t row_lengths_vector;
-    igraph_vector_int_t row_start_vector;
     igraph_int_t i;
 
-    IGRAPH_VECTOR_INT_INIT_FINALLY(&row_lengths_vector, row_count);
-    IGRAPH_VECTOR_INT_INIT_FINALLY(&row_start_vector, row_count);
+    IGRAPH_CHECK(igraph_vector_int_resize(lengths, row_count));
+    IGRAPH_CHECK(igraph_vector_int_resize(starts, row_count));
 
     for (i = 0; i < row_count; i++) {
-        VECTOR(row_lengths_vector)[i] = size_y;
-        VECTOR(row_start_vector)[i] = (row_count - i) / 2;
+        VECTOR(*lengths)[i] = size_y;
+        VECTOR(*starts)[i] = (row_count - i) / 2;
     }
-
-    IGRAPH_CHECK(triangular_lattice(graph, directed, mutual, false, &row_lengths_vector, &row_start_vector));
-
-    igraph_vector_int_destroy(&row_lengths_vector);
-    igraph_vector_int_destroy(&row_start_vector);
-    IGRAPH_FINALLY_CLEAN(2);
 
     return IGRAPH_SUCCESS;
 }
 
-static igraph_error_t triangular_lattice_hex_shape(
-    igraph_t *graph, igraph_int_t size_x, igraph_int_t size_y,
-    igraph_int_t size_z, igraph_bool_t directed, igraph_bool_t mutual) {
+static igraph_error_t triangular_hex_rows(
+    igraph_vector_int_t *lengths, igraph_vector_int_t *starts, igraph_int_t size_x, igraph_int_t size_y,
+    igraph_int_t size_z) {
     igraph_int_t row_count;
-    igraph_vector_int_t row_lengths_vector;
-    igraph_vector_int_t row_start_vector;
     igraph_int_t i;
 
     IGRAPH_SAFE_ADD(size_y, size_z - 1, &row_count);
 
-    IGRAPH_VECTOR_INT_INIT_FINALLY(&row_lengths_vector, row_count);
-    IGRAPH_VECTOR_INT_INIT_FINALLY(&row_start_vector, row_count);
+    IGRAPH_CHECK(igraph_vector_int_resize(lengths, row_count));
+    IGRAPH_CHECK(igraph_vector_int_resize(starts, row_count));
 
     igraph_int_t row_length = size_x;
     igraph_int_t row_start = size_y - 1;
@@ -226,8 +220,8 @@ static igraph_error_t triangular_lattice_hex_shape(
     igraph_int_t sgn_flag = size_y < size_z ? 0 : -1;
 
     for (i = 0; i < row_count; i++) {
-        VECTOR(row_lengths_vector)[i] = row_length;
-        VECTOR(row_start_vector)[i] = row_start;
+        VECTOR(*lengths)[i] = row_length;
+        VECTOR(*starts)[i] = row_start;
 
         if (i < first_threshold) {
             IGRAPH_SAFE_ADD(row_length, 1, &row_length);
@@ -239,12 +233,29 @@ static igraph_error_t triangular_lattice_hex_shape(
         }
     }
 
-    IGRAPH_CHECK(triangular_lattice(graph, directed, mutual, false, &row_lengths_vector, &row_start_vector));
+    return IGRAPH_SUCCESS;
+}
 
-    igraph_vector_int_destroy(&row_lengths_vector);
-    igraph_vector_int_destroy(&row_start_vector);
-    IGRAPH_FINALLY_CLEAN(2);
+igraph_error_t igraph_i_triangular_lattice_rows(
+        const igraph_vector_int_t *dims, igraph_vector_int_t *lengths,
+        igraph_vector_int_t *starts) {
+    IGRAPH_CHECK(validate_lattice_dims(dims));
+    if (igraph_vector_int_contains(dims, 0)) {
+        igraph_vector_int_clear(lengths);
+        igraph_vector_int_clear(starts);
+        return IGRAPH_SUCCESS;
+    }
 
+    switch (igraph_vector_int_size(dims)) {
+    case 1:
+        return triangular_triangle_rows(lengths, starts, VECTOR(*dims)[0]);
+    case 2:
+        return triangular_rectangle_rows(lengths, starts, VECTOR(*dims)[0], VECTOR(*dims)[1]);
+    case 3:
+        return triangular_hex_rows(lengths, starts, VECTOR(*dims)[0], VECTOR(*dims)[1], VECTOR(*dims)[2]);
+    default:
+        IGRAPH_FATAL("Unexpected dimension vector size.");
+    }
     return IGRAPH_SUCCESS;
 }
 
@@ -293,34 +304,18 @@ static igraph_error_t triangular_lattice_hex_shape(
 igraph_error_t igraph_triangular_lattice(
         igraph_t *graph, const igraph_vector_int_t *dims,
         igraph_bool_t directed, igraph_bool_t mutual) {
-    const igraph_int_t num_dims = igraph_vector_int_size(dims);
-    if (num_dims < 1 || num_dims > 3) {
-        IGRAPH_ERRORF(
-            "The size of the dimension vector must be 1, 2 or 3, got %" IGRAPH_PRId ".",
-            IGRAPH_EINVAL, num_dims);
+    igraph_vector_int_t lengths, starts;
+    IGRAPH_VECTOR_INT_INIT_FINALLY(&lengths, 0);
+    IGRAPH_VECTOR_INT_INIT_FINALLY(&starts, 0);
+    IGRAPH_CHECK(igraph_i_triangular_lattice_rows(dims, &lengths, &starts));
+    if (igraph_vector_int_empty(&lengths)) {
+        IGRAPH_CHECK(igraph_empty(graph, 0, directed));
+    } else {
+        IGRAPH_CHECK(triangular_lattice(graph, directed, mutual, false, &lengths, &starts));
     }
-    if (igraph_vector_int_any_smaller(dims, 0)) {
-        IGRAPH_ERROR("Lattice dimensions must not be negative.", IGRAPH_EINVAL);
-    }
-    /* If a coordinate of dims is 0 the result is an empty graph. */
-    if (igraph_vector_int_contains(dims, 0)) {
-        return igraph_empty(graph, 0, directed);
-    }
-
-    switch (num_dims) {
-    case 1:
-        IGRAPH_CHECK(triangular_lattice_triangle_shape(graph, VECTOR(*dims)[0], directed, mutual));
-        break;
-    case 2:
-        IGRAPH_CHECK(triangular_lattice_rectangle_shape(graph, VECTOR(*dims)[0], VECTOR(*dims)[1], directed, mutual));
-        break;
-    case 3:
-        IGRAPH_CHECK(triangular_lattice_hex_shape(graph, VECTOR(*dims)[0], VECTOR(*dims)[1], VECTOR(*dims)[2], directed, mutual));
-        break;
-    default:
-        IGRAPH_FATAL("Unexpected dimension vector size.");
-    }
-
+    igraph_vector_int_destroy(&starts);
+    igraph_vector_int_destroy(&lengths);
+    IGRAPH_FINALLY_CLEAN(2);
     return IGRAPH_SUCCESS;
 }
 
@@ -420,19 +415,6 @@ static igraph_error_t hexagonal_lattice(
     igraph_vector_int_destroy(&edges);
     IGRAPH_FINALLY_CLEAN(2);
 
-    return IGRAPH_SUCCESS;
-}
-
-/* Validate dimensions passed to the hexagonal lattice and its layout. */
-static igraph_error_t validate_lattice_dims(const igraph_vector_int_t *dims) {
-    const igraph_int_t num_dims = igraph_vector_int_size(dims);
-    if (num_dims < 1 || num_dims > 3) {
-        IGRAPH_ERRORF("The size of the dimension vector must be 1, 2 or 3, got %" IGRAPH_PRId ".",
-                      IGRAPH_EINVAL, num_dims);
-    }
-    if (igraph_vector_int_any_smaller(dims, 0)) {
-        IGRAPH_ERROR("Lattice dimensions must not be negative.", IGRAPH_EINVAL);
-    }
     return IGRAPH_SUCCESS;
 }
 

@@ -27,6 +27,10 @@ igraph_error_t igraph_i_hexagonal_lattice_rows(const igraph_vector_int_t *dims,
                                               igraph_vector_int_t *lengths,
                                               igraph_vector_int_t *starts);
 
+igraph_error_t igraph_i_triangular_lattice_rows(const igraph_vector_int_t *dims,
+                                               igraph_vector_int_t *lengths,
+                                               igraph_vector_int_t *starts);
+
 IGRAPH_END_C_DECLS
 
 #endif

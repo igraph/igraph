@@ -14,6 +14,7 @@
 <!-- doxrox-include igraph_layout_star -->
 <!-- doxrox-include igraph_layout_grid -->
 <!-- doxrox-include igraph_layout_hexagonal -->
+<!-- doxrox-include igraph_layout_triangular -->
 <!-- doxrox-include igraph_layout_graphopt -->
 <!-- doxrox-include igraph_layout_bipartite -->
 <section id="drl-layout-generator"><title>The DrL layout generator</title>
