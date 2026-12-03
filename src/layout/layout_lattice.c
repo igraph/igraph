@@ -63,6 +63,15 @@ static igraph_error_t layout_lattice(const igraph_t *graph, igraph_matrix_t *res
                                      const igraph_vector_int_t *dims, igraph_bool_t hexagonal) {
     igraph_vector_int_t lengths, starts;
     igraph_int_t n;
+    igraph_bool_t empty;
+
+    IGRAPH_CHECK(igraph_i_lattice_dims_validate(dims, &empty));
+    if (empty) {
+        if (graph && igraph_vcount(graph) != 0) {
+            IGRAPH_ERROR("Vertex count does not match the lattice dimensions.", IGRAPH_EINVAL);
+        }
+        return igraph_matrix_resize(res, 0, 2);
+    }
 
     IGRAPH_VECTOR_INT_INIT_FINALLY(&lengths, 0);
     IGRAPH_VECTOR_INT_INIT_FINALLY(&starts, 0);

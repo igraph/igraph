@@ -159,7 +159,8 @@ static igraph_error_t triangular_lattice(
 }
 
 /* Both graph constructors and both layouts use the same dimension contract. */
-static igraph_error_t validate_lattice_dims(const igraph_vector_int_t *dims) {
+igraph_error_t igraph_i_lattice_dims_validate(const igraph_vector_int_t *dims,
+                                                 igraph_bool_t *empty) {
     const igraph_int_t num_dims = igraph_vector_int_size(dims);
     if (num_dims < 1 || num_dims > 3) {
         IGRAPH_ERRORF("The size of the dimension vector must be 1, 2 or 3, got %" IGRAPH_PRId ".",
@@ -168,6 +169,7 @@ static igraph_error_t validate_lattice_dims(const igraph_vector_int_t *dims) {
     if (igraph_vector_int_any_smaller(dims, 0)) {
         IGRAPH_ERROR("Lattice dimensions must not be negative.", IGRAPH_EINVAL);
     }
+    *empty = igraph_vector_int_contains(dims, 0);
     return IGRAPH_SUCCESS;
 }
 
@@ -239,13 +241,6 @@ static igraph_error_t triangular_hex_rows(
 igraph_error_t igraph_i_triangular_lattice_rows(
         const igraph_vector_int_t *dims, igraph_vector_int_t *lengths,
         igraph_vector_int_t *starts) {
-    IGRAPH_CHECK(validate_lattice_dims(dims));
-    if (igraph_vector_int_contains(dims, 0)) {
-        igraph_vector_int_clear(lengths);
-        igraph_vector_int_clear(starts);
-        return IGRAPH_SUCCESS;
-    }
-
     switch (igraph_vector_int_size(dims)) {
     case 1:
         return triangular_triangle_rows(lengths, starts, VECTOR(*dims)[0]);
@@ -304,15 +299,16 @@ igraph_error_t igraph_i_triangular_lattice_rows(
 igraph_error_t igraph_triangular_lattice(
         igraph_t *graph, const igraph_vector_int_t *dims,
         igraph_bool_t directed, igraph_bool_t mutual) {
+    igraph_bool_t empty;
+    IGRAPH_CHECK(igraph_i_lattice_dims_validate(dims, &empty));
+    if (empty) {
+        return igraph_empty(graph, 0, directed);
+    }
     igraph_vector_int_t lengths, starts;
     IGRAPH_VECTOR_INT_INIT_FINALLY(&lengths, 0);
     IGRAPH_VECTOR_INT_INIT_FINALLY(&starts, 0);
     IGRAPH_CHECK(igraph_i_triangular_lattice_rows(dims, &lengths, &starts));
-    if (igraph_vector_int_empty(&lengths)) {
-        IGRAPH_CHECK(igraph_empty(graph, 0, directed));
-    } else {
-        IGRAPH_CHECK(triangular_lattice(graph, directed, mutual, false, &lengths, &starts));
-    }
+    IGRAPH_CHECK(triangular_lattice(graph, directed, mutual, false, &lengths, &starts));
     igraph_vector_int_destroy(&starts);
     igraph_vector_int_destroy(&lengths);
     IGRAPH_FINALLY_CLEAN(2);
@@ -512,13 +508,6 @@ static igraph_error_t hexagonal_hex_rows(
 igraph_error_t igraph_i_hexagonal_lattice_rows(
         const igraph_vector_int_t *dims, igraph_vector_int_t *lengths,
         igraph_vector_int_t *starts) {
-    IGRAPH_CHECK(validate_lattice_dims(dims));
-    if (igraph_vector_int_contains(dims, 0)) {
-        igraph_vector_int_clear(lengths);
-        igraph_vector_int_clear(starts);
-        return IGRAPH_SUCCESS;
-    }
-
     switch (igraph_vector_int_size(dims)) {
     case 1:
         return hexagonal_triangle_rows(lengths, starts, VECTOR(*dims)[0]);
@@ -576,15 +565,16 @@ igraph_error_t igraph_i_hexagonal_lattice_rows(
 igraph_error_t igraph_hexagonal_lattice(
         igraph_t *graph, const igraph_vector_int_t *dims,
         igraph_bool_t directed, igraph_bool_t mutual) {
+    igraph_bool_t empty;
+    IGRAPH_CHECK(igraph_i_lattice_dims_validate(dims, &empty));
+    if (empty) {
+        return igraph_empty(graph, 0, directed);
+    }
     igraph_vector_int_t lengths, starts;
     IGRAPH_VECTOR_INT_INIT_FINALLY(&lengths, 0);
     IGRAPH_VECTOR_INT_INIT_FINALLY(&starts, 0);
     IGRAPH_CHECK(igraph_i_hexagonal_lattice_rows(dims, &lengths, &starts));
-    if (igraph_vector_int_empty(&lengths)) {
-        IGRAPH_CHECK(igraph_empty(graph, 0, directed));
-    } else {
-        IGRAPH_CHECK(hexagonal_lattice(graph, directed, mutual, &lengths, &starts));
-    }
+    IGRAPH_CHECK(hexagonal_lattice(graph, directed, mutual, &lengths, &starts));
     igraph_vector_int_destroy(&starts);
     igraph_vector_int_destroy(&lengths);
     IGRAPH_FINALLY_CLEAN(2);

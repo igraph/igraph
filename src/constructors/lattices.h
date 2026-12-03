@@ -23,6 +23,11 @@
 
 IGRAPH_BEGIN_C_DECLS
 
+igraph_error_t igraph_i_lattice_dims_validate(const igraph_vector_int_t *dims,
+                                             igraph_bool_t *empty);
+
+/* Requires valid, strictly positive dimensions. */
+
 igraph_error_t igraph_i_hexagonal_lattice_rows(const igraph_vector_int_t *dims,
                                               igraph_vector_int_t *lengths,
                                               igraph_vector_int_t *starts);
