@@ -25,6 +25,8 @@
 #include "igraph_adjlist.h"
 #include "igraph_interface.h"
 
+#include "graph/internal.h"
+
 /**
  * \function igraph_is_simple
  * \brief Decides whether the input graph is a simple graph.
@@ -167,52 +169,14 @@ early_exit:
  *
  * \sa \ref igraph_count_multiple(), \ref igraph_is_multiple() and \ref igraph_simplify().
  *
- * Time complexity: O(e*d), e is the number of edges to check and d is the
- * average degree (out-degree in directed graphs) of the vertices at the
- * tail of the edges.
+ * Time complexity: O(|E|), the number of edges, if the result is not cached.
  *
  * \example examples/simple/igraph_has_multiple.c
  */
 igraph_error_t igraph_has_multiple(const igraph_t *graph, igraph_bool_t *res) {
-    igraph_int_t vc = igraph_vcount(graph);
-    igraph_int_t ec = igraph_ecount(graph);
-    igraph_bool_t directed = igraph_is_directed(graph);
-
     IGRAPH_RETURN_IF_CACHED_BOOL(graph, IGRAPH_PROP_HAS_MULTI, res);
 
-    if (vc == 0 || ec == 0) {
-        *res = false;
-    } else {
-        igraph_vector_int_t neis;
-        igraph_int_t i, j, n;
-        igraph_bool_t found = false;
-        IGRAPH_VECTOR_INT_INIT_FINALLY(&neis, 0);
-        for (i = 0; i < vc && !found; i++) {
-            IGRAPH_CHECK(igraph_neighbors(
-                graph, &neis, i, IGRAPH_OUT, IGRAPH_LOOPS, IGRAPH_MULTIPLE
-            ));
-            n = igraph_vector_int_size(&neis);
-            for (j = 1; j < n; j++) {
-                if (VECTOR(neis)[j - 1] == VECTOR(neis)[j]) {
-                    /* If the graph is undirected, loop edges appear twice in the neighbor
-                     * list, so check the next item as well */
-                    if (directed) {
-                        /* Directed, so this is a real multiple edge */
-                        found = true; break;
-                    } else if (VECTOR(neis)[j - 1] != i) {
-                        /* Undirected, but not a loop edge */
-                        found = true; break;
-                    } else if (j < n - 1 && VECTOR(neis)[j] == VECTOR(neis)[j + 1]) {
-                        /* Undirected, loop edge, multiple times */
-                        found = true; break;
-                    }
-                }
-            }
-        }
-        *res = found;
-        igraph_vector_int_destroy(&neis);
-        IGRAPH_FINALLY_CLEAN(1);
-    }
+    *res = igraph_i_has_multiple(graph);
 
     igraph_i_property_cache_set_bool_checked(graph, IGRAPH_PROP_HAS_MULTI, *res);
 
