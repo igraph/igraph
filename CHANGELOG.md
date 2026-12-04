@@ -12,6 +12,7 @@
 ### Changed
 
 - `igraph_transitive_closure()` now copies graph and vertex attributes to the result. Edge attributes are not copied, as the edges of the closure do not correspond to edges of the original graph (#2932).
+- The HTML documentation now builds about three times faster, by avoiding several DocBook XSL constructs that scale poorly with the size of the manual. Building the HTML documentation now requires DocBook XSL 1.75.2 or later.
 
 ### Fixed
 

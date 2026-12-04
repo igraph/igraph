@@ -265,6 +265,8 @@ if(DOC_BUILD_SUPPORTED)
       # HTML files if the source is modified. The latter is needed to make the
       # XCode build system happy.
       DEPENDS ${DOCXML_STAMP} docxml
+      ${CMAKE_CURRENT_SOURCE_DIR}/gtk-doc.xsl
+      ${CMAKE_CURRENT_SOURCE_DIR}/version-greater-or-equal.xsl
       COMMENT "Generating HTML documentation with xmlto"
     )
 
