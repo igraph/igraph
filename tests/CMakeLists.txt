@@ -972,6 +972,7 @@ add_legacy_tests(
 add_legacy_tests(
   FOLDER tests/unit NAMES
   error_macros
+  interruption
 )
 
 # GLPK
