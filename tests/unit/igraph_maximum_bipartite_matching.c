@@ -128,6 +128,42 @@ int test_weighted_graph_generated(void) {
     return 0;
 }
 
+int test_weighted_multigraph(igraph_bool_t directed) {
+    igraph_t graph;
+    igraph_vector_bool_t types;
+    igraph_vector_int_t matching;
+    igraph_vector_t weights;
+    igraph_int_t matching_size;
+    igraph_real_t matching_weight;
+
+    /* Parallel undirected edges or reciprocal directed edges. */
+    igraph_small(&graph, 2, directed, 0, 1, 1, 0, -1);
+    igraph_vector_bool_init(&types, 2);
+    VECTOR(types)[0] = false;
+    VECTOR(types)[1] = true;
+    igraph_vector_int_init(&matching, 0);
+    igraph_vector_init(&weights, 2);
+    VECTOR(weights)[0] = 5;
+
+    /* Both tied and unequal weights must contribute only one edge. */
+    for (igraph_real_t weight = 5; weight <= 6; weight++) {
+        VECTOR(weights)[1] = weight;
+        igraph_maximum_bipartite_matching(&graph, &types, &matching_size,
+                                          &matching_weight, &matching, &weights, 0);
+        IGRAPH_ASSERT(matching_size == 1);
+        IGRAPH_ASSERT(matching_weight == weight);
+        IGRAPH_ASSERT(igraph_vector_int_size(&matching) == 2);
+        IGRAPH_ASSERT(VECTOR(matching)[0] == 1 && VECTOR(matching)[1] == 0);
+    }
+
+    igraph_vector_destroy(&weights);
+    igraph_vector_int_destroy(&matching);
+    igraph_vector_bool_destroy(&types);
+    igraph_destroy(&graph);
+
+    return 0;
+}
+
 int main(void) {
     igraph_t g;
     igraph_vector_bool_t types;
@@ -172,6 +208,11 @@ int main(void) {
 
     if (test_weighted_graph_from_mit_notes()) {
         return 2;
+    }
+
+    if (test_weighted_multigraph(IGRAPH_UNDIRECTED) ||
+        test_weighted_multigraph(IGRAPH_DIRECTED)) {
+        return 3;
     }
 
     VERIFY_FINALLY_STACK();
