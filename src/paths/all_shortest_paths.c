@@ -37,11 +37,13 @@
  * a very large number of results.
  *
  * \param graph The graph object.
- * \param weights The edge weights. All edge weights must be
- *   non-negative. Additionally, no edge weight may be NaN. If either
- *   case does not hold, an error is returned. If this is a null pointer,
- *   all edges are considered to have weight one. Otherwise
- *   \ref igraph_get_all_shortest_paths_dijkstra() is called.
+ * \param weights The edge weights. All edge weights must be strictly
+ *   positive (due to limitations of the algorithm used), and no edge
+ *   weight may be NaN. If either case does not hold, an error is raised.
+ *   If this is a null pointer, all edges are considered to have weight
+ *   one. Otherwise
+ *   \ref igraph_get_all_shortest_paths_dijkstra() is called; see its
+ *   documentation for details.
  * \param vertices The result, the IDs of the vertices along the paths.
  *   This is a list of integer vectors where each element is an
  *   \ref igraph_vector_int_t object. Each vector object contains the vertices
