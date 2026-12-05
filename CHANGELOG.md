@@ -12,6 +12,12 @@
 ### Changed
 
 - `igraph_transitive_closure()` now copies graph and vertex attributes to the result. Edge attributes are not copied, as the edges of the closure do not correspond to edges of the original graph (#2932).
+- `igraph_community_spinglass()` and `igraph_community_spinglass_single()` now reject inputs that they previously handled incorrectly without warning:
+  - graphs with self-loops, which were ignored;
+  - directed graphs with the original implementation of `igraph_community_spinglass()` and with `igraph_community_spinglass_single()`, which ignored edge directions;
+  - `IGRAPH_SPINCOMM_UPDATE_SIMPLE` with the implementation of `igraph_community_spinglass()` for negative weights and with `igraph_community_spinglass_single()`, which always used the configuration model;
+  - negative weights with `igraph_community_spinglass_single()`, which does not support them.
+- `igraph_community_spinglass()` and `igraph_community_spinglass_single()` now support disconnected graphs. Graphs with at least two vertices but no edges are still rejected.
 
 ### Fixed
 
@@ -27,6 +33,13 @@
 - `igraph_community_leiden()` and `igraph_community_leiden_simple()` lost the vertex moves made on the last aggregation level of an iteration. The result could then contain disconnected clusters, and with a negative `n_iterations` the functions could run forever (#2934). Thanks to Lucas Lopes Felipe @lucaslopes for fixing this (PR #2935)!
 - `igraph_community_leiden()` and `igraph_community_leiden_simple()` incorrectly kept track of edge weights during refinement. Thanks to Lucas Lopes Felipe @lucaslopes for fixing this (fixed in #2939)!
 - `igraph_community_edge_betweenness()` and `igraph_community_eb_get_merges()` returned the all-singletons partition as `membership`, instead of the one with the highest modularity, when `modularity = NULL` was passed.
+- The `modularity` value returned by `igraph_community_spinglass()` did not always correspond to the objective function it optimized. The original implementation counted edges instead of summing their weights, and with `IGRAPH_SPINCOMM_UPDATE_SIMPLE` it returned the modularity of the configuration model instead of the value of the objective function. The implementation for negative weights ignored `gamma` and `gamma_minus`. `modularity` is now always the value of the objective function, as described in the documentation. The value is unchanged for unweighted graphs with the original implementation and `IGRAPH_SPINCOMM_UPDATE_CONFIG`, and with the implementation for negative weights when `gamma = gamma_minus = 1`.
+- `igraph_community_spinglass()` and `igraph_community_spinglass_single()` silently ignored all but one edge of each group of parallel edges, and in directed graphs, one edge of each pair of reciprocal edges, which affected the result. Now all these edges are taken into account.
+- `igraph_community_spinglass()` with the implementation for negative weights used a wrong null model when the total positive or negative edge weight was below 0.001, so the result depended on the scale of the weights.
+- `igraph_community_spinglass()` with `parupdate = true` and `IGRAPH_SPINCOMM_UPDATE_CONFIG` used incorrect community strengths during the annealing. Since the automatic choice of the starting temperature uses parallel updates, results for a given random seed may also differ with sequential updating, but their quality is not systematically affected.
+- `igraph_community_spinglass_single()` could remove the given vertex from its own community, and then return a community that did not contain it. The given vertex is now always part of the result.
+- `igraph_community_spinglass()` crashed with an assertion failure for graphs with 0 or 1 vertices when the modularity was requested but `membership = NULL` was passed.
+- `igraph_community_spinglass()` crashed with an assertion failure, or ran forever, with some invalid inputs: non-finite edge weights, an infinite `gamma`, a non-finite `gamma_minus`, `coolfact = 0` with positive temperatures, or an infinite `starttemp`. All-zero edge weights caused a division by zero with the configuration model. These inputs are now rejected, as is a negative `gamma_minus`, which previously caused an error only after the annealing. `igraph_community_spinglass_single()` now also rejects non-finite or all-zero edge weights and an infinite `gamma`.
 - Fixed compatibility with some Linux distros that include a patched version of libxml2 2.9.x that changed the `xmlEntity` struct layout. Notably, RHEL 8 and derivatives, as well as Ubuntu 22.04 and 24.04 LTS are affected when recent security patches are applied. See issues #2698 and #2931.
 - When CMake found libxml2 through some of libxml2's own CMake package files instead of CMake's `FindLibXml2` module, which can happen with `CMAKE_FIND_PACKAGE_PREFER_CONFIG=ON`, igraph was built without GraphML support even though the configuration summary reported it as enabled.
 - With the default `IGRAPH_GRAPHML_SUPPORT=AUTO`, GraphML support was turned off when CMake could only use libxml2's own CMake package, as with vcpkg, and that package came from a CMake build of libxml2 2.9.11 to 2.12.9 or 2.13.0 to 2.13.5. These packages accept only a request for their exact version, so igraph no longer passes a minimum libxml2 version to `find_package()`. The default lookup through CMake's `FindLibXml2` module was not affected.
@@ -92,6 +105,7 @@
 
 - Documentation improvements.
 - The documentation of `igraph_forest_fire_game()` now states correctly that the `ambs` ambassador vertices are drawn with replacement, so a new vertex may have fewer than `ambs` distinct ambassadors (#2959).
+- The documentation of `igraph_community_spinglass()` and `igraph_community_spinglass_single()` was rewritten. It now describes all objective functions, their relation to the Leiden algorithm, which inputs each implementation supports, and which parameters affect only the optimization. These functions, together with `igraph_community_optimal_modularity()`, are now listed in the documentation section on modularity optimization.
 - Proofread the documentation and error/warning message texts, correcting spelling, grammar, and formatting, using AI assistance.
 - nanoflann was updated to version 2.0.2
 - nanoflann is now configured not to link against the threads library, which eliminates linking issues on some platforms. igraph does not use nanoflann's multiprocessing features, so the threads library was not needed for this purpose.
