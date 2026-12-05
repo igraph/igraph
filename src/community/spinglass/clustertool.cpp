@@ -86,6 +86,110 @@ static igraph_error_t igraph_i_community_spinglass_negative(
         igraph_real_t gamma,
         igraph_real_t gamma_minus);
 
+/* Computes the value of the objective function that spinglass maximizes, normalized by
+ * the total edge weight, for the given membership vector. This is the value reported in
+ * the 'modularity' output of igraph_community_spinglass(). Self-loops must have been
+ * rejected by the caller, and for the original implementation, weights must be
+ * non-negative and the graph undirected. 'weights' may be NULL.
+ *
+ * Original implementation, configuration model (equal to igraph_modularity()):
+ *
+ *     Q = 1/(2m) sum_ij (A_ij - gamma k_i k_j / (2m)) delta(c_i, c_j)
+ *
+ * Original implementation, simple (Erdos-Renyi) null model, with p = 2m / (n (n-1)):
+ *
+ *     Q = 1/(2m) sum_{i != j} (A_ij - gamma p) delta(c_i, c_j)
+ *
+ * Implementation for negative weights (directed or undirected): with Q+ and Q- being
+ * igraph_modularity() computed from the positive weights at resolution gamma, and from
+ * the absolute values of the negative weights at resolution gamma_minus,
+ *
+ *     Q = (m+ Q+ - m- Q-) / (m+ + m-)
+ *
+ * where m+ and m- are the total positive and absolute negative weights. A term whose
+ * total weight is zero is dropped. The result is NaN when the total weight is zero, or
+ * for the simple null model when there are fewer than two vertices.
+ */
+static igraph_error_t igraph_i_spinglass_objective(
+        const igraph_t *graph, const igraph_vector_t *weights,
+        const igraph_vector_int_t *membership,
+        igraph_spincomm_update_t update_rule,
+        igraph_spinglass_implementation_t implementation,
+        igraph_real_t gamma, igraph_real_t gamma_minus,
+        igraph_real_t *result) {
+
+    const igraph_int_t vcount = igraph_vcount(graph);
+    const igraph_int_t ecount = igraph_ecount(graph);
+
+    if (implementation == IGRAPH_SPINCOMM_IMP_NEG) {
+        igraph_vector_t weights_pos, weights_neg;
+        igraph_real_t m_pos = 0, m_neg = 0, q_pos = 0, q_neg = 0;
+
+        IGRAPH_VECTOR_INIT_FINALLY(&weights_pos, ecount);
+        IGRAPH_VECTOR_INIT_FINALLY(&weights_neg, ecount);
+        for (igraph_int_t eid = 0; eid < ecount; eid++) {
+            const igraph_real_t w = weights ? VECTOR(*weights)[eid] : 1.0;
+            if (w > 0) {
+                VECTOR(weights_pos)[eid] = w;
+                m_pos += w;
+            } else {
+                VECTOR(weights_neg)[eid] = -w;
+                m_neg -= w;
+            }
+        }
+        if (m_pos > 0) {
+            IGRAPH_CHECK(igraph_modularity(graph, membership, &weights_pos, gamma,
+                                           IGRAPH_DIRECTED, &q_pos));
+        }
+        if (m_neg > 0) {
+            IGRAPH_CHECK(igraph_modularity(graph, membership, &weights_neg, gamma_minus,
+                                           IGRAPH_DIRECTED, &q_neg));
+        }
+        igraph_vector_destroy(&weights_neg);
+        igraph_vector_destroy(&weights_pos);
+        IGRAPH_FINALLY_CLEAN(2);
+
+        *result = (m_pos + m_neg > 0) ? (m_pos * q_pos - m_neg * q_neg) / (m_pos + m_neg) : IGRAPH_NAN;
+    } else if (update_rule == IGRAPH_SPINCOMM_UPDATE_CONFIG) {
+        IGRAPH_CHECK(igraph_modularity(graph, membership, weights, gamma, IGRAPH_UNDIRECTED, result));
+    } else {
+        /* Simple null model. The sum over all ordered pairs i != j within communities is
+         * twice the total weight of within-community edges, minus gamma p times the
+         * number of ordered vertex pairs within communities. */
+        igraph_vector_int_t comm_size;
+        igraph_real_t m = 0, m_in = 0, pairs_in = 0;
+        const igraph_int_t comm_count = vcount > 0 ? igraph_vector_int_max(membership) + 1 : 0;
+
+        IGRAPH_VECTOR_INT_INIT_FINALLY(&comm_size, comm_count);
+        for (igraph_int_t v = 0; v < vcount; v++) {
+            VECTOR(comm_size)[ VECTOR(*membership)[v] ]++;
+        }
+        for (igraph_int_t c = 0; c < comm_count; c++) {
+            const igraph_real_t size = VECTOR(comm_size)[c];
+            pairs_in += size * (size - 1);
+        }
+        igraph_vector_int_destroy(&comm_size);
+        IGRAPH_FINALLY_CLEAN(1);
+
+        for (igraph_int_t eid = 0; eid < ecount; eid++) {
+            const igraph_real_t w = weights ? VECTOR(*weights)[eid] : 1.0;
+            m += w;
+            if (VECTOR(*membership)[IGRAPH_FROM(graph, eid)] == VECTOR(*membership)[IGRAPH_TO(graph, eid)]) {
+                m_in += w;
+            }
+        }
+
+        if (vcount < 2 || m == 0) {
+            *result = IGRAPH_NAN;
+        } else {
+            const igraph_real_t p = 2 * m / ((igraph_real_t) vcount * (vcount - 1));
+            *result = (2 * m_in - gamma * p * pairs_in) / (2 * m);
+        }
+    }
+
+    return IGRAPH_SUCCESS;
+}
+
 /**
  * \function igraph_community_spinglass
  * \brief Community detection based on statistical mechanics.
@@ -311,7 +415,13 @@ static igraph_error_t igraph_i_community_spinglass_orig(
             igraph_vector_int_null(membership);
         }
         if (modularity) {
-            IGRAPH_CHECK(igraph_modularity(graph, membership, nullptr, 1, igraph_is_directed(graph), modularity));
+            /* Use a temporary membership vector, as 'membership' may be NULL. */
+            igraph_vector_int_t tmp_membership;
+            IGRAPH_VECTOR_INT_INIT_FINALLY(&tmp_membership, no_of_nodes);
+            IGRAPH_CHECK(igraph_i_spinglass_objective(graph, weights, &tmp_membership, update_rule,
+                                                      IGRAPH_SPINCOMM_IMP_ORIG, gamma, 0, modularity));
+            igraph_vector_int_destroy(&tmp_membership);
+            IGRAPH_FINALLY_CLEAN(1);
         }
         if (temperature) {
             *temperature = stoptemp;
@@ -397,7 +507,27 @@ static igraph_error_t igraph_i_community_spinglass_orig(
         }
     } /* while loop */
 
-    IGRAPH_CHECK(pm.WriteClusters(modularity, temperature, csize, membership, kT, gamma));
+    /* The modularity computed by WriteClusters() is incorrect for weighted graphs
+       and for the simple update rule, so we compute it ourselves. A temporary
+       membership vector is used if 'membership' is NULL. */
+    igraph_vector_int_t tmp_membership;
+    igraph_vector_int_t *memb = membership;
+    if (modularity && !membership) {
+        IGRAPH_VECTOR_INT_INIT_FINALLY(&tmp_membership, 0);
+        memb = &tmp_membership;
+    }
+
+    IGRAPH_CHECK(pm.WriteClusters(nullptr, temperature, csize, memb, kT, gamma));
+
+    if (modularity) {
+        IGRAPH_CHECK(igraph_i_spinglass_objective(graph, weights, memb, update_rule,
+                                                  IGRAPH_SPINCOMM_IMP_ORIG, gamma, 0, modularity));
+    }
+
+    if (memb == &tmp_membership) {
+        igraph_vector_int_destroy(&tmp_membership);
+        IGRAPH_FINALLY_CLEAN(1);
+    }
 
     return IGRAPH_SUCCESS;
 }
@@ -579,8 +709,6 @@ static igraph_error_t igraph_i_community_spinglass_negative(
     igraph_int_t no_of_nodes = igraph_vcount(graph);
     igraph_bool_t use_weights = false;
     double kT, acc;
-    igraph_real_t d_n;
-    igraph_real_t d_p;
 
     /* Check arguments */
 
@@ -622,7 +750,13 @@ static igraph_error_t igraph_i_community_spinglass_negative(
             igraph_vector_int_null(membership);
         }
         if (modularity) {
-            IGRAPH_CHECK(igraph_modularity(graph, membership, nullptr, 1, igraph_is_directed(graph), modularity));
+            /* Use a temporary membership vector, as 'membership' may be NULL. */
+            igraph_vector_int_t tmp_membership;
+            IGRAPH_VECTOR_INT_INIT_FINALLY(&tmp_membership, no_of_nodes);
+            IGRAPH_CHECK(igraph_i_spinglass_objective(graph, weights, &tmp_membership, update_rule,
+                                                      IGRAPH_SPINCOMM_IMP_NEG, gamma, gamma_minus, modularity));
+            igraph_vector_int_destroy(&tmp_membership);
+            IGRAPH_FINALLY_CLEAN(1);
         }
         if (temperature) {
             *temperature = stoptemp;
@@ -641,20 +775,6 @@ static igraph_error_t igraph_i_community_spinglass_negative(
     if (!conn) {
         IGRAPH_ERROR("Cannot work with an unconnected graph.", IGRAPH_EINVAL);
     }
-
-    if (weights && igraph_vector_size(weights) > 0) {
-        igraph_vector_minmax(weights, &d_n, &d_p);
-    } else {
-        d_n = d_p = 1;
-    }
-
-    if (d_n > 0) {
-        d_n = 0;
-    }
-    if (d_p < 0) {
-        d_p = 0;
-    }
-    d_n = -d_n;
 
     network net;
 
@@ -713,21 +833,34 @@ static igraph_error_t igraph_i_community_spinglass_negative(
         }
     } /* while loop */
 
-    /* These are needed, otherwise 'modularity' is not calculated */
-    igraph_matrix_t adhesion, normalized_adhesion;
-    igraph_real_t polarization;
-    IGRAPH_MATRIX_INIT_FINALLY(&adhesion, 0, 0);
-    IGRAPH_MATRIX_INIT_FINALLY(&normalized_adhesion, 0, 0);
-    IGRAPH_CHECK(pm.WriteClusters(modularity, temperature, csize, membership,
-                      &adhesion, &normalized_adhesion, &polarization,
-                      kT, d_p, d_n));
-    igraph_matrix_destroy(&normalized_adhesion);
-    igraph_matrix_destroy(&adhesion);
+    /* The modularity computed by WriteClusters() does not take gamma and gamma_minus
+       into account, so we compute it ourselves. A temporary membership vector is used
+       if 'membership' is NULL. */
+    igraph_vector_int_t tmp_membership;
+    igraph_vector_int_t *memb = membership;
+    if (modularity && !membership) {
+        IGRAPH_VECTOR_INT_INIT_FINALLY(&tmp_membership, 0);
+        memb = &tmp_membership;
+    }
+
+    IGRAPH_CHECK(pm.WriteClusters(nullptr, temperature, csize, memb,
+                                  nullptr, nullptr, nullptr, kT, 0, 0));
+
+    if (modularity) {
+        IGRAPH_CHECK(igraph_i_spinglass_objective(graph, weights, memb, update_rule,
+                                                  IGRAPH_SPINCOMM_IMP_NEG, gamma, gamma_minus, modularity));
+    }
+
+    if (memb == &tmp_membership) {
+        igraph_vector_int_destroy(&tmp_membership);
+        IGRAPH_FINALLY_CLEAN(1);
+    }
+
     igraph_vector_destroy(&strength_neg_in);
     igraph_vector_destroy(&strength_neg_out);
     igraph_vector_destroy(&strength_pos_in);
     igraph_vector_destroy(&strength_pos_out);
-    IGRAPH_FINALLY_CLEAN(6);
+    IGRAPH_FINALLY_CLEAN(4);
 
     return IGRAPH_SUCCESS;
 }
