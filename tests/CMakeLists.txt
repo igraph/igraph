@@ -708,6 +708,7 @@ add_legacy_tests(
   levc-stress
   null_communities
   spinglass
+  spinglass_checks
 )
 add_legacy_tests(
   FOLDER tests/regression NAMES
