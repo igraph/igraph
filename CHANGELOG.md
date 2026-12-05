@@ -4,6 +4,8 @@
 
 ### Added
 
+- `igraph_layout_hexagonal()` and `igraph_layout_triangular()` compute unit-edge layouts of the corresponding lattice graphs with compatible coordinates for planar duals (experimental functions).
+
 - `igraph_hamming()` creates a Hamming graph (experimental function). Thanks to @zxawry for contributing this functionality in #2890!
 - `igraph_is_triangle_free()` determines whether a graph contains no triangles (experimental function).
 - `igraph_is_potentially_connected()` determines whether a connected realization exists for a given degree sequence. Thanks to Arnar Bjarni Arnarson @Tagl for contributing this functionality in #2924!

@@ -442,6 +442,8 @@ add_legacy_tests(
   igraph_layout_sphere
   igraph_layout_star
   igraph_layout_sugiyama
+  igraph_layout_hexagonal
+  igraph_layout_triangular
   igraph_layout_umap
 )
 add_legacy_tests(
