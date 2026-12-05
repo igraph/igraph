@@ -324,8 +324,10 @@ igraph_int_t PottsModel::HeatBathParallelLookupZeroTemp(double gamma, double pro
                     cyclic = false;
                 }
                 *P_SPIN = old_spin;
-                color_field[old_spin]--;
-                color_field[new_spin]++;
+                // Each vertex contributes 1 with the simple update rule (operation_mode 0),
+                // and its strength with the configuration model (operation_mode 1).
+                color_field[old_spin] -= (operation_mode == 0 ? 1.0 : node->Get_Weight());
+                color_field[new_spin] += (operation_mode == 0 ? 1.0 : node->Get_Weight());
 
                 //Qmatrix update
                 //iteration over all neighbours
@@ -584,8 +586,10 @@ igraph_int_t PottsModel::HeatBathParallelLookup(double gamma, double prob, doubl
                     cyclic = false;
                 }
                 *P_SPIN = old_spin;
-                color_field[old_spin] -= delta;
-                color_field[new_spin] += delta;
+                // Each vertex contributes 1 with the simple update rule (operation_mode 0),
+                // and its strength with the configuration model (operation_mode 1).
+                color_field[old_spin] -= (operation_mode == 0 ? 1.0 : node->Get_Weight());
+                color_field[new_spin] += (operation_mode == 0 ? 1.0 : node->Get_Weight());
 
                 //Qmatrix update
                 //iteration over all neighbours
@@ -910,7 +914,8 @@ igraph_error_t PottsModel::FindCommunityFromStart(
             aff_s = kis - gamma / total_degree_sum * (Ks - degree) * degree;
             delta_aff_rem = aff_s - aff_r;
             // we should not remove the nodes, we have just added
-            if (delta_aff_rem < max_delta_aff) {
+            // The start node is never removed, so that the result is its community.
+            if (node != start_node && delta_aff_rem < max_delta_aff) {
                 max_delta_aff = delta_aff_rem ;
                 max_aff_node = node;
                 remove = true;
@@ -1263,11 +1268,11 @@ double PottsModelN::HeatBathLookup(double gamma, double lambda, double t, unsign
     double m_pt = m_p;
     double m_nt = m_n;
 
-    if (m_pt < 0.001) {
+    if (m_pt == 0) { /* avoid division by zero; the corresponding terms are zero anyway */
         m_pt = 1;
     }
 
-    if (m_nt < 0.001) {
+    if (m_nt == 0) { /* avoid division by zero; the corresponding terms are zero anyway */
         m_nt = 1;
     }
 
