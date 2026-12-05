@@ -662,9 +662,40 @@ static igraph_error_t igraph_i_community_spinglass_negative(
     IGRAPH_CHECK(igraph_i_read_network_spinglass(graph, weights,
                                        &net, use_weights));
 
-    bool directed = igraph_is_directed(graph);
+    const bool directed = igraph_is_directed(graph);
 
-    PottsModelN pm(&net, spins, directed);
+    /* Positive and negative strengths are computed from the original edges, since
+       the network representation merges parallel and reciprocal edges. Edges with
+       zero weight are counted as negative, consistently with PottsModelN. */
+    const igraph_int_t no_of_edges = igraph_ecount(graph);
+    igraph_vector_t strength_pos_out, strength_pos_in, strength_neg_out, strength_neg_in;
+    IGRAPH_VECTOR_INIT_FINALLY(&strength_pos_out, no_of_nodes);
+    IGRAPH_VECTOR_INIT_FINALLY(&strength_pos_in, no_of_nodes);
+    IGRAPH_VECTOR_INIT_FINALLY(&strength_neg_out, no_of_nodes);
+    IGRAPH_VECTOR_INIT_FINALLY(&strength_neg_in, no_of_nodes);
+    for (igraph_int_t eid = 0; eid < no_of_edges; eid++) {
+        const igraph_int_t from = IGRAPH_FROM(graph, eid);
+        const igraph_int_t to = IGRAPH_TO(graph, eid);
+        const igraph_real_t w = use_weights ? VECTOR(*weights)[eid] : 1.0;
+        if (w > 0) {
+            VECTOR(strength_pos_out)[from] += w;
+            VECTOR(strength_pos_in)[to] += w;
+        } else {
+            VECTOR(strength_neg_out)[from] -= w;
+            VECTOR(strength_neg_in)[to] -= w;
+        }
+    }
+    if (!directed) {
+        for (igraph_int_t v = 0; v < no_of_nodes; v++) {
+            VECTOR(strength_pos_out)[v] += VECTOR(strength_pos_in)[v];
+            VECTOR(strength_pos_in)[v] = VECTOR(strength_pos_out)[v];
+            VECTOR(strength_neg_out)[v] += VECTOR(strength_neg_in)[v];
+            VECTOR(strength_neg_in)[v] = VECTOR(strength_neg_out)[v];
+        }
+    }
+
+    PottsModelN pm(&net, spins, directed,
+                   &strength_pos_out, &strength_pos_in, &strength_neg_out, &strength_neg_in);
 
     //Begin at a high enough temperature
     kT = pm.FindStartTemp(gamma, gamma_minus, starttemp);
@@ -692,7 +723,11 @@ static igraph_error_t igraph_i_community_spinglass_negative(
                       kT, d_p, d_n));
     igraph_matrix_destroy(&normalized_adhesion);
     igraph_matrix_destroy(&adhesion);
-    IGRAPH_FINALLY_CLEAN(2);
+    igraph_vector_destroy(&strength_neg_in);
+    igraph_vector_destroy(&strength_neg_out);
+    igraph_vector_destroy(&strength_pos_in);
+    igraph_vector_destroy(&strength_pos_out);
+    IGRAPH_FINALLY_CLEAN(6);
 
     return IGRAPH_SUCCESS;
 }
