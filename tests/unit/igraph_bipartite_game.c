@@ -147,9 +147,9 @@ void check_gnp(
         /* with most parameter values, having no edges is exceedingly unlikely */
         IGRAPH_ASSERT(igraph_ecount(&graph) > 0);
     }
-    if (p == 1) {
+    if (p == 1 && ! multiple) {
         /* complete graph */
-        IGRAPH_ASSERT(igraph_ecount(&graph) == (directed && mode == IGRAPH_ALL) ? 2*n1*n2 : n1*n2);
+        IGRAPH_ASSERT(igraph_ecount(&graph) == ((directed && mode == IGRAPH_ALL) ? 2*n1*n2 : n1*n2));
     } else if (p == 0) {
         /* empty graph */
         IGRAPH_ASSERT(igraph_ecount(&graph) == 0);
