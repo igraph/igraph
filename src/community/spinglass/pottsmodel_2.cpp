@@ -266,8 +266,10 @@ igraph_int_t PottsModel::HeatBathParallelLookupZeroTemp(double gamma, double pro
                     cyclic = false;
                 }
                 *P_SPIN = old_spin;
-                color_field[old_spin]--;
-                color_field[new_spin]++;
+                // Each vertex contributes 1 with the simple update rule (operation_mode 0),
+                // and its strength with the configuration model (operation_mode 1).
+                color_field[old_spin] -= (operation_mode == 0 ? 1.0 : node->Get_Weight());
+                color_field[new_spin] += (operation_mode == 0 ? 1.0 : node->Get_Weight());
             }
             node = net_iter.Next();
             SPIN = i_iter.Next();
@@ -488,8 +490,10 @@ igraph_int_t PottsModel::HeatBathParallelLookup(double gamma, double prob, doubl
                     cyclic = false;
                 }
                 *P_SPIN = old_spin;
-                color_field[old_spin] -= delta;
-                color_field[new_spin] += delta;
+                // Each vertex contributes 1 with the simple update rule (operation_mode 0),
+                // and its strength with the configuration model (operation_mode 1).
+                color_field[old_spin] -= (operation_mode == 0 ? 1.0 : node->Get_Weight());
+                color_field[new_spin] += (operation_mode == 0 ? 1.0 : node->Get_Weight());
             }
             node = net_iter.Next();
             SPIN = i_iter.Next();
