@@ -19,7 +19,6 @@
 #include "igraph_bitset_list.h"
 
 #include "igraph_error.h"
-#include "igraph_interface.h"
 #include "igraph_types.h"
 
 #define BITSET_LIST

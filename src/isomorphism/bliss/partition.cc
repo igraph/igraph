@@ -1,5 +1,6 @@
 #include <new>
 #include <cassert>
+#include <climits>
 
 #include "graph.hh"
 #include "partition.hh"

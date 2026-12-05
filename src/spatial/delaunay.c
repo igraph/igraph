@@ -31,6 +31,8 @@
 
 #include "qhull/libqhull_r/libqhull_r.h"
 
+#include <limits.h>
+
 /**
  * Raises an error if a spatial point set is invalid.
  * The coordinate matrix must have at least one column and must not

@@ -57,7 +57,6 @@
 #include "igraph_interface.h"
 
 #include <algorithm>
-#include <stdexcept>
 #include <climits>
 
 using namespace std;
