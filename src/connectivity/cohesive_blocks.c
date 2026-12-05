@@ -29,7 +29,6 @@
 #include "igraph_memory.h"
 #include "igraph_operators.h"
 #include "igraph_separators.h"
-#include "igraph_statusbar.h"
 #include "igraph_structural.h"
 
 #include "core/interruption.h"

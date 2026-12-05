@@ -33,7 +33,7 @@
 #ifndef __NODE_H__
 #define __NODE_H__
 
-#include <igraph_types.h>
+#include "igraph_types.h"
 
 // The node class contains information about a given node for
 // use by the density server process.

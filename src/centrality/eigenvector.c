@@ -28,7 +28,6 @@
 
 #include <float.h>
 #include <limits.h>
-#include <math.h>
 
 /* Multiplies vector 'from' by the unweighted adjacency matrix and stores the result in 'to'. */
 static igraph_error_t adjmat_mul_unweighted(igraph_real_t *to, const igraph_real_t *from,
