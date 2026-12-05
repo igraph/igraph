@@ -44,7 +44,7 @@ static igraph_error_t igraph_i_ecc3_1(
     IGRAPH_FINALLY(igraph_adjlist_destroy, &al);
 
     IGRAPH_VECTOR_INT_INIT_FINALLY(&degree, no_of_nodes);
-    IGRAPH_CHECK(igraph_degree(graph, &degree, igraph_vss_all(), IGRAPH_ALL, IGRAPH_LOOPS));
+    IGRAPH_CHECK(igraph_degree(graph, &degree, igraph_vss_all(), IGRAPH_ALL, IGRAPH_NO_LOOPS));
 
     IGRAPH_CHECK(igraph_eit_create(graph, eids, &eit));
     IGRAPH_FINALLY(igraph_eit_destroy, &eit);
@@ -126,8 +126,8 @@ static igraph_error_t igraph_i_ecc3_2(
             igraph_vector_int_t *a2 = igraph_lazy_adjlist_get(&al, v2);
 
             igraph_int_t d1, d2;
-            IGRAPH_CHECK(igraph_degree_1(graph, &d1, v1, IGRAPH_ALL, IGRAPH_LOOPS));
-            IGRAPH_CHECK(igraph_degree_1(graph, &d2, v2, IGRAPH_ALL, IGRAPH_LOOPS));
+            IGRAPH_CHECK(igraph_degree_1(graph, &d1, v1, IGRAPH_ALL, IGRAPH_NO_LOOPS));
+            IGRAPH_CHECK(igraph_degree_1(graph, &d2, v2, IGRAPH_ALL, IGRAPH_NO_LOOPS));
 
             z = igraph_vector_int_intersection_size_sorted(a1, a2);
             s = (d1 < d2 ? d1 : d2) - 1.0;
@@ -160,7 +160,7 @@ static igraph_error_t igraph_i_ecc4_1(
     IGRAPH_FINALLY(igraph_adjlist_destroy, &al);
 
     IGRAPH_VECTOR_INT_INIT_FINALLY(&degree, no_of_nodes);
-    IGRAPH_CHECK(igraph_degree(graph, &degree, igraph_vss_all(), IGRAPH_ALL, IGRAPH_LOOPS));
+    IGRAPH_CHECK(igraph_degree(graph, &degree, igraph_vss_all(), IGRAPH_ALL, IGRAPH_NO_LOOPS));
 
     IGRAPH_CHECK(igraph_eit_create(graph, eids, &eit));
     IGRAPH_FINALLY(igraph_eit_destroy, &eit);
@@ -252,8 +252,8 @@ static igraph_error_t igraph_i_ecc4_2(
         IGRAPH_ALLOW_INTERRUPTION();
 
         igraph_int_t d1, d2;
-        IGRAPH_CHECK(igraph_degree_1(graph, &d1, v1, IGRAPH_ALL, IGRAPH_LOOPS));
-        IGRAPH_CHECK(igraph_degree_1(graph, &d2, v2, IGRAPH_ALL, IGRAPH_LOOPS));
+        IGRAPH_CHECK(igraph_degree_1(graph, &d1, v1, IGRAPH_ALL, IGRAPH_NO_LOOPS));
+        IGRAPH_CHECK(igraph_degree_1(graph, &d2, v2, IGRAPH_ALL, IGRAPH_NO_LOOPS));
 
         if (v1 == v2) {
             z = 0.0;
@@ -330,7 +330,9 @@ static igraph_error_t igraph_i_ecc4_2(
  * </para><para>
  * This function ignores edge multiplicities when listing k-cycles
  * (i.e. <code>z^(k)</code>), but not when computing the maximum number of
- * cycles an edge can participate in (<code>s^(k)</code>).
+ * cycles an edge can participate in (<code>s^(k)</code>). Self-loops cannot
+ * be part of k-cycles and are not counted in the degrees used for
+ * <code>s^(k)</code>.
  *
  * </para><para>
  * Reference:

@@ -84,7 +84,7 @@ void get_ecc3(const igraph_t *g, igraph_vector_t *res, igraph_bool_t offset, igr
 
     igraph_vector_int_t degree;
     igraph_vector_int_init(&degree, 0);
-    igraph_degree(g, &degree, igraph_vss_all(), IGRAPH_ALL, IGRAPH_LOOPS);
+    igraph_degree(g, &degree, igraph_vss_all(), IGRAPH_ALL, IGRAPH_NO_LOOPS);
 
     for (igraph_int_t e=0; e < igraph_ecount(g); e++) {
         igraph_int_t v1 = IGRAPH_FROM(g, e), v2 = IGRAPH_TO(g, e);
@@ -166,6 +166,7 @@ int main(void) {
     test_ecc(&g);
     igraph_destroy(&g);
 
+    /* Self-loops cannot be part of cycles and must not affect the result. */
     printf("\nK_5 graph with self-loops:\n");
     igraph_full(&g, 5, IGRAPH_UNDIRECTED, IGRAPH_LOOPS);
     test_ecc(&g);
