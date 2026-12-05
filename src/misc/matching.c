@@ -989,6 +989,8 @@ static igraph_error_t igraph_i_maximum_bipartite_matching_weighted(
                 IGRAPH_CHECK(igraph_edge(graph, i, &u, &v));
                 if (VECTOR(match)[u] == v) {
                     *matching_weight += VECTOR(*weights)[i];
+                    /* Prevent parallel edges from being counted more than once. */
+                    VECTOR(match)[u] = VECTOR(match)[v] = -1;
                 }
             }
         }
