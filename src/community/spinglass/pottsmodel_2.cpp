@@ -1129,11 +1129,11 @@ double PottsModelN::HeatBathLookup(double gamma, double lambda, double t, unsign
     double m_pt = m_p;
     double m_nt = m_n;
 
-    if (m_pt < 0.001) {
+    if (m_pt == 0) { /* avoid division by zero; the corresponding terms are zero anyway */
         m_pt = 1;
     }
 
-    if (m_nt < 0.001) {
+    if (m_nt == 0) { /* avoid division by zero; the corresponding terms are zero anyway */
         m_nt = 1;
     }
 
