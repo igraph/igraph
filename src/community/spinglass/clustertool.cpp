@@ -472,6 +472,10 @@ static igraph_error_t igraph_i_community_spinglass_orig(
     }
     /* assign random initial configuration */
     pm.assign_initial_conf(-1);
+    /* The heat bath functions update Qmatrix and Qa incrementally, so they must
+       match the initial configuration. In zero temperature mode, they would be
+       uninitialized otherwise, as FindStartTemp() is not called. */
+    pm.initialize_Qmatrix();
     runs = 0;
     changes = 1;
 
@@ -517,7 +521,10 @@ static igraph_error_t igraph_i_community_spinglass_orig(
         memb = &tmp_membership;
     }
 
-    IGRAPH_CHECK(pm.WriteClusters(nullptr, temperature, csize, memb, kT, gamma));
+    /* Exceptions must be handled here, while tmp_membership is still alive. */
+    IGRAPH_HANDLE_EXCEPTIONS(
+        IGRAPH_CHECK(pm.WriteClusters(nullptr, temperature, csize, memb, kT, gamma));
+    );
 
     if (modularity) {
         IGRAPH_CHECK(igraph_i_spinglass_objective(graph, weights, memb, update_rule,
@@ -678,10 +685,12 @@ igraph_error_t igraph_community_spinglass_single(const igraph_t *graph,
 
         PottsModel pm(&net, spins, update_rule);
 
-        /* to be expected, if we want to find the community around a particular node*/
-        /* the initial conf is needed, because otherwise,
-           the degree of the nodes is not in the weight property, stupid!!! */
-        pm.assign_initial_conf(-1);
+        /* assign_initial_conf() also stores the strength of each vertex in its weight property
+         * and computes the total strength, both of which FindCommunityFromStart() needs.
+         * The initial spins themselves are not used: this algorithm is deterministic.
+         * Assign the same spin to all vertices instead of random ones, so that the random
+         * number generator is not advanced. */
+        pm.assign_initial_conf(1);
         snprintf(startnode, sizeof(startnode) / sizeof(startnode[0]), "%" IGRAPH_PRId "", vertex + 1);
         IGRAPH_CHECK(pm.FindCommunityFromStart(gamma, startnode, community,
                                    cohesion, adhesion, inner_links, outer_links));
@@ -814,6 +823,20 @@ static igraph_error_t igraph_i_community_spinglass_negative(
         }
     }
 
+    /* The modularity computed by WriteClusters() does not take gamma and gamma_minus
+       into account, so we compute it ourselves. A temporary membership vector is used
+       if 'membership' is NULL. */
+    igraph_vector_int_t tmp_membership;
+    igraph_vector_int_t *memb = membership;
+    if (modularity && !membership) {
+        IGRAPH_VECTOR_INT_INIT_FINALLY(&tmp_membership, 0);
+        memb = &tmp_membership;
+    }
+
+    /* Exceptions must be handled here, while the vectors registered on the
+       finally stack are still alive. */
+    IGRAPH_HANDLE_EXCEPTIONS_BEGIN;
+
     PottsModelN pm(&net, spins, directed,
                    &strength_pos_out, &strength_pos_in, &strength_neg_out, &strength_neg_in);
 
@@ -833,18 +856,10 @@ static igraph_error_t igraph_i_community_spinglass_negative(
         }
     } /* while loop */
 
-    /* The modularity computed by WriteClusters() does not take gamma and gamma_minus
-       into account, so we compute it ourselves. A temporary membership vector is used
-       if 'membership' is NULL. */
-    igraph_vector_int_t tmp_membership;
-    igraph_vector_int_t *memb = membership;
-    if (modularity && !membership) {
-        IGRAPH_VECTOR_INT_INIT_FINALLY(&tmp_membership, 0);
-        memb = &tmp_membership;
-    }
-
     IGRAPH_CHECK(pm.WriteClusters(nullptr, temperature, csize, memb,
                                   nullptr, nullptr, nullptr, kT, 0, 0));
+
+    IGRAPH_HANDLE_EXCEPTIONS_END;
 
     if (modularity) {
         IGRAPH_CHECK(igraph_i_spinglass_objective(graph, weights, memb, update_rule,
