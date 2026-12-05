@@ -104,9 +104,9 @@ static igraph_error_t igraph_i_community_spinglass_negative(
  * igraph_modularity() computed from the positive weights at resolution gamma, and from
  * the absolute values of the negative weights at resolution gamma_minus,
  *
- *     Q = (m+ Q+ - m- Q-) / (m+ + m-)
+ *     Q = (m^+ Q^+ - m^- Q^-) / (m^+ + m^-)
  *
- * where m+ and m- are the total positive and absolute negative weights. A term whose
+ * where m^+ and m^- are the total positive and absolute negative weights. A term whose
  * total weight is zero is dropped. The result is NaN when the total weight is zero, or
  * for the simple null model when there are fewer than two vertices.
  */
@@ -192,35 +192,133 @@ static igraph_error_t igraph_i_spinglass_objective(
 
 /**
  * \function igraph_community_spinglass
- * \brief Community detection based on statistical mechanics.
+ * \brief Finds community structure by modularity maximization using simulated annealing.
  *
- * This function implements the community structure detection
- * algorithm proposed by Joerg Reichardt and Stefan Bornholdt.
- * The algorithm is described in their paper:
+ * This function implements the community detection method of Reichardt and
+ * Bornholdt. Each vertex is assigned one of \p spins possible states,
+ * called spins, and vertices with the same spin form a community. The spin
+ * configuration of lowest energy in a Potts spin glass model is sought using
+ * simulated annealing. Minimizing this energy is equivalent to maximizing one
+ * of the objective functions described below. With the configuration model
+ * update rule (\c IGRAPH_SPINCOMM_UPDATE_CONFIG) and non-negative weights,
+ * this is the generalized modularity computed by \ref igraph_modularity(),
+ * with resolution parameter \p gamma.
  *
  * </para><para>
- * Statistical Mechanics of
- * Community Detection, http://arxiv.org/abs/cond-mat/0603718 .
+ * For graphs without negative-weight edges,
+ * \ref igraph_community_leiden_simple() supports equivalent objective
+ * functions and is usually a better choice: it is much faster and achieves
+ * similar quality. \c IGRAPH_SPINCOMM_UPDATE_CONFIG corresponds to its
+ * \c IGRAPH_LEIDEN_OBJECTIVE_MODULARITY objective with the same resolution,
+ * and \c IGRAPH_SPINCOMM_UPDATE_SIMPLE to \c IGRAPH_LEIDEN_OBJECTIVE_CPM with
+ * resolution <code>γ p</code>, see below.
+ * This function remains useful for graphs with both positive and negative
+ * edge weights, and \ref igraph_community_spinglass_single() for finding the
+ * community of a single vertex.
  *
  * </para><para>
- * From version 0.6, igraph also supports an extension to
- * the algorithm that allows negative edge weights. This is described
- * in V. A. Traag and Jeroen Bruggeman: Community detection in networks
- * with positive and negative links, http://arxiv.org/abs/0811.2329 .
+ * The parameters fall into three groups. \p weights, \p update_rule,
+ * \p gamma, \p gamma_minus and \p implementation determine the objective
+ * function. \p spins limits the number of communities, and thus restricts
+ * the set of partitions that is searched. \p parupdate, \p starttemp,
+ * \p stoptemp and \p coolfact only control the simulated annealing: they
+ * affect the quality of the result and the running time, but not the
+ * objective function.
  *
- * \param graph The input graph, it may be directed but the direction
- *     of the edges is ignored by the algorithm.
- * \param weights The vector giving the edge weights, it may be \c NULL,
- *     in which case all edges are weighted equally. The edge weights
- *     must be positive unless using the \c IGRAPH_SPINCOMM_IMP_NEG
- *     implementation.
- * \param modularity Pointer to a real number, if not \c NULL then the
- *     modularity score of the solution will be stored here. This is the
- *     generalized modularity, taking into account the resolution parameter
- *     \p gamma. See \ref igraph_modularity() for details.
- * \param temperature Pointer to a real number, if not \c NULL then
- *     the temperature at the end of the algorithm will be stored
- *     here.
+ * </para><para>
+ * <emphasis>Objective functions.</emphasis>
+ * In the formulas below, \c A is the adjacency matrix with edge weights,
+ * \c m is the total edge weight, \c k_i is the strength (weighted degree) of
+ * vertex \c i, and <code>δ(c_i, c_j)</code> is 1 if vertices \c i and \c j
+ * are in the same community and 0 otherwise.
+ *
+ * </para><para>
+ * The original implementation (\c IGRAPH_SPINCOMM_IMP_ORIG) supports
+ * undirected graphs with non-negative edge weights. With the configuration
+ * model update rule (\c IGRAPH_SPINCOMM_UPDATE_CONFIG), it maximizes the
+ * generalized modularity
+ *
+ * </para><para>
+ * <code>Q = 1/(2m) sum_ij (A_ij - γ k_i k_j / (2m)) δ(c_i, c_j)</code>.
+ *
+ * </para><para>
+ * With the simple update rule (\c IGRAPH_SPINCOMM_UPDATE_SIMPLE), it uses
+ * an Erdős-Rényi random graph as null model, and maximizes
+ *
+ * </para><para>
+ * <code>Q = 1/(2m) sum_{i != j} (A_ij - γ p) δ(c_i, c_j)</code>,
+ *
+ * </para><para>
+ * where <code>p = 2m / (n (n-1))</code> is the weighted density of the graph
+ * with \c n vertices. Up to a constant, this is the objective function of
+ * \ref igraph_community_leiden_simple() with \c IGRAPH_LEIDEN_OBJECTIVE_CPM and
+ * resolution <code>γ p</code>.
+ *
+ * </para><para>
+ * The implementation meant for negative weights (\c IGRAPH_SPINCOMM_IMP_NEG),
+ * proposed by Traag and Bruggeman, supports both positive and negative edge
+ * weights and both undirected and directed graphs, but only the configuration
+ * model update rule. It maximizes
+ *
+ * </para><para>
+ * <code>Q = (m^+ Q^+ - m^- Q^-) / (m^+ + m^-)</code>,
+ *
+ * </para><para>
+ * where <code>m^+</code> and <code>m^-</code> are the total absolute weights
+ * of the positive-weight and negative-weight edges, respectively, and
+ * <code>Q^+</code> and <code>Q^-</code> are the generalized modularities of
+ * the subgraphs formed by these edges, using absolute weights, with
+ * resolutions \p gamma and \p gamma_minus, respectively. In multigraphs,
+ * parallel edges with positive and negative weights are considered separately
+ * instead of being summed. For directed graphs, the directed version of
+ * modularity is used, see \ref igraph_modularity(). With
+ * <code>gamma = gamma_minus = 1</code>, \c Q is the signed modularity of
+ * Gómez, Jensen and Arenas.
+ *
+ * </para><para>
+ * Self-loops are not supported, and the graph must be (weakly) connected.
+ * Larger edge weights mean stronger connections.
+ *
+ * </para><para>
+ * References:
+ *
+ * </para><para>
+ * J. Reichardt and S. Bornholdt:
+ * Statistical mechanics of community detection.
+ * Phys. Rev. E 74, 016110 (2006).
+ * https://doi.org/10.1103/PhysRevE.74.016110
+ * https://arxiv.org/abs/cond-mat/0603718
+ *
+ * </para><para>
+ * V. A. Traag and J. Bruggeman:
+ * Community detection in networks with positive and negative links.
+ * Phys. Rev. E 80, 036115 (2009).
+ * https://doi.org/10.1103/PhysRevE.80.036115
+ * https://arxiv.org/abs/0811.2329
+ *
+ * </para><para>
+ * S. Gómez, P. Jensen and A. Arenas:
+ * Analysis of community structure in networks of correlated data.
+ * Phys. Rev. E 80, 016114 (2009).
+ * https://doi.org/10.1103/PhysRevE.80.016114
+ * https://arxiv.org/abs/0812.3030
+ *
+ * \param graph The input graph. It must be (weakly) connected and must not
+ *     have self-loops. Directed graphs are supported only by the
+ *     \c IGRAPH_SPINCOMM_IMP_NEG implementation.
+ * \param weights Pointer to the vector of edge weights. If \c NULL, all edges
+ *     are treated as having weight 1. Negative weights are supported only by
+ *     the \c IGRAPH_SPINCOMM_IMP_NEG implementation. At least one weight must
+ *     be non-zero.
+ * \param modularity Pointer to a real number. If not \c NULL, the value of
+ *     the objective function for the resulting partition, as described above,
+ *     will be stored here.
+ * \param temperature Pointer to a real number. If not \c NULL, the
+ *     temperature at the end of the annealing will be stored here. The
+ *     annealing stops early when the configuration does not change
+ *     significantly anymore. A value close to \p stoptemp indicates that
+ *     the annealing was stopped by reaching \p stoptemp; in this case, a lower
+ *     \p stoptemp or a cooling factor closer to 1 may give a better result.
  * \param membership Pointer to an initialized vector or \c NULL. If
  *     not \c NULL then the result of the clustering will be stored
  *     here. For each vertex, the number of its cluster is given, with the
@@ -230,64 +328,76 @@ static igraph_error_t igraph_i_spinglass_objective(
  *     NULL then the sizes of the clusters will be stored here in cluster
  *     number order. The vector will be resized as needed.
  * \param spins Integer giving the number of spins, i.e. the maximum
- *     number of clusters. Even if the number of spins is high the number of
- *     clusters in the result might be small.
- * \param parupdate A Boolean constant, whether to update all spins in
- *     parallel. It is not implemented in the \c IGRAPH_SPINCOMM_IMP_NEG
- *     implementation.
- * \param starttemp Real number, the temperature at the start. A reasonable
- *     default is 1.0.
- * \param stoptemp Real number, the algorithm stops at this temperature. A
- *     reasonable default is 0.01.
- * \param coolfact Real number, the cooling factor for the simulated
- *     annealing. A reasonable default is 0.99.
- * \param update_rule The type of the update rule. Possible values: \c
- *     IGRAPH_SPINCOMM_UPDATE_SIMPLE and \c
- *     IGRAPH_SPINCOMM_UPDATE_CONFIG. Basically this parameter defines
- *     the null model based on which the actual clustering is done. If
- *     this is \c IGRAPH_SPINCOMM_UPDATE_SIMPLE then the random graph
- *     (i.e. G(n,p)), if it is \c IGRAPH_SPINCOMM_UPDATE_CONFIG then the
- *     configuration model is used. The configuration means that the
- *     baseline for the clustering is a random graph with the same
- *     degree distribution as the input graph.
- * \param gamma Real number. The gamma parameter of the algorithm,
- *     acting as a resolution parameter. Smaller values typically lead to
- *     larger clusters, larger values typically lead to smaller clusters.
- * \param implementation Constant, chooses between the two
- *     implementations of the spin-glass algorithm that are included
- *     in igraph. \c IGRAPH_SPINCOMM_IMP_ORIG selects the original
- *     implementation, this is faster, \c IGRAPH_SPINCOMM_IMP_NEG selects
- *     an implementation that allows negative edge weights.
- * \param gamma_minus Real number. Parameter for the \c IGRAPH_SPINCOMM_IMP_NEG
- *     implementation. This acts as a resolution parameter for the negative part
- *     of the network. Smaller values of \p gamma_minus lead to fewer negative
- *     edges within clusters. If this argument is set to zero, the algorithm
- *     reduces to a graph coloring algorithm when all edges have negative
- *     weights, using the number of spins as the number of colors.
+ *     number of communities. It must be at least 2. The result may contain
+ *     fewer communities. If the graph has more communities than this, some of
+ *     them are merged. If the number of communities found equals \p spins,
+ *     increase it. The running time grows with the number of spins.
+ * \param parupdate Boolean, whether to update all spins in parallel instead
+ *     of sequentially. Strongly discouraged: with parallel updating, the
+ *     annealing often stops prematurely, and the result can be very poor,
+ *     even with negative modularity, especially on small or sparse graphs.
+ *     Not implemented in the \c IGRAPH_SPINCOMM_IMP_NEG implementation.
+ *     Affects only the optimization process.
+ * \param starttemp Real number, the temperature at the start of the
+ *     annealing. The actual starting temperature is chosen automatically,
+ *     by increasing this value until most spin changes are accepted. A
+ *     reasonable default is 1.0. Temperatures are in units of edge weight,
+ *     so with typical weights far from 1, scale \p starttemp and \p stoptemp
+ *     accordingly. Affects only the optimization process.
+ * \param stoptemp Real number, the annealing stops at the latest when the
+ *     temperature drops to this value. Must be positive and smaller than
+ *     \p starttemp. A reasonable default is 0.01. Affects only the
+ *     optimization process.
+ * \param coolfact Real number, the factor by which the temperature is
+ *     multiplied in each step of the annealing. Must be strictly between 0 and
+ *     1. Values closer to 1 give slower cooling, which may give better results
+ *     at the cost of a longer running time. A reasonable default is 0.99.
+ *     Affects only the optimization process.
+ * \param update_rule The null model of the objective function, see above.
+ *     \c IGRAPH_SPINCOMM_UPDATE_CONFIG selects the configuration model, which
+ *     preserves the vertex strengths, and gives modularity.
+ *     \c IGRAPH_SPINCOMM_UPDATE_SIMPLE selects the Erdős-Rényi random graph,
+ *     and is supported only by the \c IGRAPH_SPINCOMM_IMP_ORIG implementation.
+ * \param gamma Non-negative real number, the resolution parameter for the
+ *     positive-weight edges. Larger values typically lead to more, smaller
+ *     communities. 1 gives the classical definition of modularity.
+ * \param implementation Chooses between the two implementations included in
+ *     igraph. \c IGRAPH_SPINCOMM_IMP_ORIG selects the original implementation,
+ *     which is faster. \c IGRAPH_SPINCOMM_IMP_NEG selects an implementation
+ *     that allows negative edge weights and directed graphs. For undirected
+ *     graphs with non-negative weights, both maximize the same objective
+ *     function.
+ * \param gamma_minus Non-negative real number, the resolution parameter for
+ *     the negative-weight edges, used only by the \c IGRAPH_SPINCOMM_IMP_NEG
+ *     implementation. Smaller values lead to fewer negative-weight edges
+ *     within communities. If it is zero and all edge weights are negative,
+ *     the method reduces to graph coloring, using the number of spins as the
+ *     number of colors.
  * \return Error code.
  *
  * \sa \ref igraph_community_spinglass_single() for calculating the community
- * of a single vertex.
+ * of a single vertex, \ref igraph_community_leiden_simple() for a much faster
+ * method for non-negative weights.
  *
  * Time complexity: TODO.
- *
  */
 
-igraph_error_t igraph_community_spinglass(const igraph_t *graph,
-                               const igraph_vector_t *weights,
-                               igraph_real_t *modularity,
-                               igraph_real_t *temperature,
-                               igraph_vector_int_t *membership,
-                               igraph_vector_int_t *csize,
-                               igraph_int_t spins,
-                               igraph_bool_t parupdate,
-                               igraph_real_t starttemp,
-                               igraph_real_t stoptemp,
-                               igraph_real_t coolfact,
-                               igraph_spincomm_update_t update_rule,
-                               igraph_real_t gamma,
-                               igraph_spinglass_implementation_t implementation,
-                               igraph_real_t gamma_minus) {
+igraph_error_t igraph_community_spinglass(
+        const igraph_t *graph,
+        const igraph_vector_t *weights,
+        igraph_real_t *modularity,
+        igraph_real_t *temperature,
+        igraph_vector_int_t *membership,
+        igraph_vector_int_t *csize,
+        igraph_int_t spins,
+        igraph_bool_t parupdate,
+        igraph_real_t starttemp,
+        igraph_real_t stoptemp,
+        igraph_real_t coolfact,
+        igraph_spincomm_update_t update_rule,
+        igraph_real_t gamma,
+        igraph_spinglass_implementation_t implementation,
+        igraph_real_t gamma_minus) {
 
     /* Checks shared by both implementations */
 
@@ -541,79 +651,106 @@ static igraph_error_t igraph_i_community_spinglass_orig(
 
 /**
  * \function igraph_community_spinglass_single
- * \brief Community of a single node based on statistical mechanics.
+ * \brief Community of a single vertex based on statistical mechanics.
  *
- * This function implements the community structure detection
- * algorithm proposed by Joerg Reichardt and Stefan Bornholdt. It is
- * described in their paper:
+ * This function finds the community of a single vertex, without computing
+ * the communities of all vertices, using the method of Reichardt and
+ * Bornholdt. It uses the same objective function as
+ * \ref igraph_community_spinglass() with the original implementation and the
+ * configuration model update rule, i.e. the generalized modularity with
+ * resolution \p gamma, applied to the partition of the graph into two parts:
+ * the community and the rest of the graph. See the documentation of
+ * \ref igraph_community_spinglass() for details.
  *
  * </para><para>
- * Statistical Mechanics of
- * Community Detection, http://arxiv.org/abs/cond-mat/0603718 .
+ * Unlike \ref igraph_community_spinglass(), this function does not use
+ * simulated annealing. The community starts out as the given vertex and its
+ * neighbors. Then, one vertex at a time, it is changed by the move that
+ * increases the objective function the most, until no such move is left. A
+ * move either adds a candidate vertex, or removes a vertex other than the
+ * given one, which is never removed. The candidates are the vertices that have
+ * been adjacent to the community at any point of the search, including removed
+ * vertices. An addition that leaves the objective function unchanged is also
+ * made. Unlike simulated annealing, this algorithm is deterministic.
  *
  * </para><para>
- * This function calculates the community of a single vertex without
- * calculating all the communities in the graph.
+ * This is useful when only the community of a few vertices is of interest
+ * in a large graph. The result is a local optimum of this restricted search
+ * around the given vertex, which is not necessarily the same as its community in the partition found
+ * by \ref igraph_community_spinglass().
  *
- * \param graph The input graph, it may be directed but the direction
- *    of the edges is not used in the algorithm.
+ * </para><para>
+ * Self-loops are not supported, the graph must be connected and undirected,
+ * and edge weights must not be negative. Parallel edges are treated as a
+ * single edge whose weight is the sum of their weights.
+ *
+ * </para><para>
+ * Reference:
+ *
+ * </para><para>
+ * J. Reichardt and S. Bornholdt:
+ * Statistical mechanics of community detection.
+ * Phys. Rev. E 74, 016110 (2006).
+ * https://doi.org/10.1103/PhysRevE.74.016110
+ * https://arxiv.org/abs/cond-mat/0603718
+ *
+ * \param graph The input graph. It must be undirected, connected, and must
+ *    not have self-loops.
  * \param weights Pointer to a vector with the weights of the edges.
  *    Alternatively \c NULL can be supplied to have the same weight
- *    for every edge.
+ *    for every edge. Weights must not be negative, and at least one weight
+ *    must be non-zero.
  * \param vertex The vertex ID of the vertex of which this community is
  *    calculated.
  * \param community Pointer to an initialized vector, the result, the
  *    IDs of the vertices in the community of the input vertex will be
  *    stored here. The vector will be resized as needed.
  * \param cohesion Pointer to a real variable, if not \c NULL the
- *     cohesion index of the community will be stored here.
+ *    cohesion of the community will be stored here. This is the total
+ *    weight of edges within the community minus its expected value in the
+ *    null model, <code>m_in - γ K^2 / (4m)</code>, where \c m_in is the
+ *    total weight of edges within the community, \c K is the total strength
+ *    of its vertices, and \c m is the total edge weight of the graph.
  * \param adhesion Pointer to a real variable, if not \c NULL the
- *     adhesion index of the community will be stored here.
+ *    adhesion of the community will be stored here. This is the total
+ *    weight of edges between the community and the rest of the graph minus
+ *    its expected value in the null model, <code>m_out - γ K (2m - K) / (2m)</code>,
+ *    where \c m_out is the total weight of these edges.
  * \param inner_links Pointer to a real, if not \c NULL the
- *     number of edges within the community (or the sum of their weights)
- *     is stored here.
+ *    number of edges within the community (or the sum of their weights)
+ *    is stored here.
  * \param outer_links Pointer to a real, if not \c NULL the
- *     number of edges between the community and the rest of the graph
- *     (or the sum of their weights) will be stored here.
- * \param spins The number of spins to use, this can be higher than
- *    the actual number of clusters in the network, in which case some
- *    clusters will contain zero vertices.
- * \param update_rule The type of the update rule. Possible values: \c
- *     IGRAPH_SPINCOMM_UPDATE_SIMPLE and \c
- *     IGRAPH_SPINCOMM_UPDATE_CONFIG. Basically this parameter defines
- *     the null model based on which the actual clustering is done. If
- *     this is \c IGRAPH_SPINCOMM_UPDATE_SIMPLE then the random graph
- *     (i.e. G(n,p)), if it is \c IGRAPH_SPINCOMM_UPDATE_CONFIG then the
- *     configuration model is used. The configuration means that the
- *     baseline for the clustering is a random graph with the same
- *     degree distribution as the input graph.
- * \param gamma Real number. The gamma parameter of the
- *     algorithm. This defines the weight of the missing and existing
- *     links in the quality function for the clustering. The default
- *     value in the original code was 1.0, which is equal weight to
- *     missing and existing edges. Smaller values make the existing
- *     links contribute more to the energy function which is minimized
- *     in the algorithm. Bigger values make the missing links more
- *     important. (If my understanding is correct.)
+ *    number of edges between the community and the rest of the graph
+ *    (or the sum of their weights) will be stored here.
+ * \param spins The number of spins. It must be at least 2, but otherwise
+ *    it does not affect the result. It is kept for consistency with
+ *    \ref igraph_community_spinglass().
+ * \param update_rule The null model of the objective function. Only
+ *    \c IGRAPH_SPINCOMM_UPDATE_CONFIG, the configuration model, is
+ *    supported. See \ref igraph_community_spinglass().
+ * \param gamma Real number, the resolution parameter. Must not be negative.
+ *    Larger values typically lead to smaller communities. See
+ *    \ref igraph_community_spinglass().
  * \return Error code.
  *
- * \sa \ref igraph_community_spinglass() for the traditional version of the
- * algorithm.
+ * \sa \ref igraph_community_spinglass() for finding the communities of all
+ * vertices.
  *
  * Time complexity: TODO.
  */
 
-igraph_error_t igraph_community_spinglass_single(const igraph_t *graph,
-                                      const igraph_vector_t *weights,
-                                      igraph_int_t vertex,
-                                      igraph_vector_int_t *community,
-                                      igraph_real_t *cohesion,
-                                      igraph_real_t *adhesion,
-                                      igraph_real_t *inner_links,
-                                      igraph_real_t *outer_links,
-                                      igraph_int_t spins,
-                                      igraph_spincomm_update_t update_rule,
-                                      igraph_real_t gamma) {
+igraph_error_t igraph_community_spinglass_single(
+        const igraph_t *graph,
+        const igraph_vector_t *weights,
+        igraph_int_t vertex,
+        igraph_vector_int_t *community,
+        igraph_real_t *cohesion,
+        igraph_real_t *adhesion,
+        igraph_real_t *inner_links,
+        igraph_real_t *outer_links,
+        igraph_int_t spins,
+        igraph_spincomm_update_t update_rule,
+        igraph_real_t gamma) {
     IGRAPH_HANDLE_EXCEPTIONS(
         igraph_bool_t use_weights = false;
         char startnode[SPINGLASS_MAX_NAME_LEN];
