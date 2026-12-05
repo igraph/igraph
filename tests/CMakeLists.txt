@@ -340,6 +340,7 @@ add_legacy_tests(
   igraph_is_complete
   igraph_is_dag
   igraph_is_mutual
+  igraph_is_reciprocal
   igraph_is_tree
   igraph_is_forest
   igraph_is_forest2
