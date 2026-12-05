@@ -353,6 +353,13 @@ static igraph_int_t igraph_i_which_max_active_ratio(
  * algorithm.
  *
  * </para><para>
+ * This method is primarily provided for its educational value, for
+ * reproducibility, and for historical interest, as it is among the first
+ * community detection methods developed for complex networks. It is not
+ * recommended for modern data analysis work: it is slow and performs
+ * worse on benchmarks than more recent methods.
+ *
+ * </para><para>
  * The idea behind this method is that the betweenness of the edges connecting
  * two communities is typically high, as many of the shortest paths between
  * vertices in separate communities pass through them. The algorithm
@@ -380,7 +387,7 @@ static igraph_int_t igraph_i_which_max_active_ratio(
  * calculations while computing betweenness values.
  *
  * </para><para>
- * Note: In igraph 0.10, this function interpreted weights in a different,
+ * Note: Before igraph 1.0, this function interpreted weights in a different,
  * erroneous way, and issued a warning when weights were used. Please
  * see https://github.com/igraph/igraph/issues/2229 for additional details.
  *
