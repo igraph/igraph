@@ -678,10 +678,12 @@ igraph_error_t igraph_community_spinglass_single(const igraph_t *graph,
 
         PottsModel pm(&net, spins, update_rule);
 
-        /* to be expected, if we want to find the community around a particular node*/
-        /* the initial conf is needed, because otherwise,
-           the degree of the nodes is not in the weight property, stupid!!! */
-        pm.assign_initial_conf(-1);
+        /* assign_initial_conf() also stores the strength of each vertex in its weight property
+         * and computes the total strength, both of which FindCommunityFromStart() needs.
+         * The initial spins themselves are not used: this algorithm is deterministic.
+         * Assign the same spin to all vertices instead of random ones, so that the random
+         * number generator is not advanced. */
+        pm.assign_initial_conf(1);
         snprintf(startnode, sizeof(startnode) / sizeof(startnode[0]), "%" IGRAPH_PRId "", vertex + 1);
         IGRAPH_CHECK(pm.FindCommunityFromStart(gamma, startnode, community,
                                    cohesion, adhesion, inner_links, outer_links));
