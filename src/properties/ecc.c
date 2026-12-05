@@ -340,7 +340,7 @@ static igraph_error_t igraph_i_ecc4_2(
  * PNAS 101, 2658 (2004).
  * https://doi.org/10.1073/pnas.0400054101
  *
- * \param graph The input graph.
+ * \param graph The input graph. Edge directions will be ignored in directed graphs.
  * \param res Initialized vector, the result will be stored here.
  * \param eids The edges for which the edge clustering coefficient will be computed.
  * \param k Size of cycles to use in calculation. Must be at least 3. Currently
