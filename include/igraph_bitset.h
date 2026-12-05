@@ -158,7 +158,7 @@ IGRAPH_BEGIN_C_DECLS
  *
  * Time complexity: O(1).
  */
-#define IGRAPH_BIT_NSLOTS(nbits) ((nbits + IGRAPH_INTEGER_SIZE - (igraph_int_t)(1)) / IGRAPH_INTEGER_SIZE)
+#define IGRAPH_BIT_NSLOTS(nbits) (((nbits) + IGRAPH_INTEGER_SIZE - (igraph_int_t)(1)) / IGRAPH_INTEGER_SIZE)
 
 /* __GNUC__ already catches Clang in GNU mode. __clang__ also catches clang-cl. */
 #if defined(__GNUC__) || defined(__clang__)
