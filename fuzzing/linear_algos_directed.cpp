@@ -23,6 +23,37 @@
 
 #include "fuzz_utilities.h"
 
+// Checks that 'edges' and 'vertices' describe a directed walk that traverses
+// every edge of the graph exactly once. If 'closed' is true, the walk must
+// also end where it started.
+static void check_eulerian_walk(const igraph_t *graph,
+                                const igraph_vector_int_t *edges,
+                                const igraph_vector_int_t *vertices,
+                                bool closed) {
+    const igraph_int_t ecount = igraph_ecount(graph);
+    igraph_vector_bool_t seen;
+
+    IGRAPH_ASSERT(igraph_vector_int_size(edges) == ecount);
+    if (ecount == 0) {
+        return;
+    }
+    IGRAPH_ASSERT(igraph_vector_int_size(vertices) == ecount + 1);
+
+    igraph_vector_bool_init(&seen, ecount);
+    for (igraph_int_t i=0; i < ecount; i++) {
+        const igraph_int_t e = VECTOR(*edges)[i];
+        IGRAPH_ASSERT(! VECTOR(seen)[e]);
+        VECTOR(seen)[e] = true;
+        IGRAPH_ASSERT(IGRAPH_FROM(graph, e) == VECTOR(*vertices)[i]);
+        IGRAPH_ASSERT(IGRAPH_TO(graph, e) == VECTOR(*vertices)[i+1]);
+    }
+    igraph_vector_bool_destroy(&seen);
+
+    if (closed) {
+        IGRAPH_ASSERT(VECTOR(*vertices)[0] == VECTOR(*vertices)[ecount]);
+    }
+}
+
 extern "C" int LLVMFuzzerTestOneInput(const uint8_t *Data, size_t Size) {
     igraph_t graph;
     igraph_vector_int_t edges;
@@ -202,8 +233,14 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t *Data, size_t Size) {
         igraph_feedback_arc_set(&graph, &iv1, NULL, IGRAPH_FAS_APPROX_EADES);
 
         igraph_is_eulerian(&graph, &b, &b2);
-        if (b) igraph_eulerian_path(&graph, &iv1, &iv2);
-        if (b2) igraph_eulerian_cycle(&graph, &iv1, &iv2);
+        if (b) {
+            igraph_eulerian_path(&graph, &iv1, &iv2);
+            check_eulerian_walk(&graph, &iv1, &iv2, false);
+        }
+        if (b2) {
+            igraph_eulerian_cycle(&graph, &iv1, &iv2);
+            check_eulerian_walk(&graph, &iv1, &iv2, true);
+        }
 
         igraph_graph_list_init(&gl, 0);
         igraph_decompose(&graph, &gl, IGRAPH_STRONG, 10, 5);
