@@ -125,6 +125,14 @@ private:
     igraph_int_t num_nodes; //number of nodes
     bool is_directed;
 
+    /* Positive and negative out- and in-strengths of vertices, computed from the
+     * original graph. The links of 'net' cannot be used for this, because parallel
+     * and reciprocal edges are merged into a single link. */
+    const igraph_vector_t *strength_pos_out;
+    const igraph_vector_t *strength_pos_in;
+    const igraph_vector_t *strength_neg_out;
+    const igraph_vector_t *strength_neg_in;
+
     bool is_init = false;
 
     double *degree_pos_in = nullptr; //Postive indegree of the nodes (or sum of weights)
@@ -144,7 +152,9 @@ private:
     double *weights = nullptr; //Weights of all possible transitions to another community
 
 public:
-    PottsModelN(network *n, igraph_int_t num_communities, bool directed);
+    PottsModelN(network *n, igraph_int_t num_communities, bool directed,
+                const igraph_vector_t *strength_pos_out, const igraph_vector_t *strength_pos_in,
+                const igraph_vector_t *strength_neg_out, const igraph_vector_t *strength_neg_in);
     ~PottsModelN();
     void assign_initial_conf(bool init_spins);
     double FindStartTemp(double gamma, double lambda, double ts);
