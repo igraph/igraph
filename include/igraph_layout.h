@@ -53,6 +53,10 @@ IGRAPH_EXPORT igraph_error_t igraph_layout_circle(const igraph_t *graph, igraph_
                                        igraph_vs_t order);
 IGRAPH_EXPORT igraph_error_t igraph_layout_star(const igraph_t *graph, igraph_matrix_t *res,
                                      igraph_int_t center, const igraph_vector_int_t *order);
+IGRAPH_EXPERIMENTAL IGRAPH_EXPORT igraph_error_t igraph_layout_hexagonal(const igraph_t *graph, igraph_matrix_t *res,
+                                                     const igraph_vector_int_t *dims);
+IGRAPH_EXPERIMENTAL IGRAPH_EXPORT igraph_error_t igraph_layout_triangular(const igraph_t *graph, igraph_matrix_t *res,
+                                                      const igraph_vector_int_t *dims);
 IGRAPH_EXPORT igraph_error_t igraph_layout_grid(const igraph_t *graph, igraph_matrix_t *res, igraph_int_t width);
 IGRAPH_EXPORT igraph_error_t igraph_layout_fruchterman_reingold(const igraph_t *graph,
                                                      igraph_matrix_t *res,
