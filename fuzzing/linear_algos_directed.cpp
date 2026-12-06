@@ -42,6 +42,7 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t *Data, size_t Size) {
 
     /* Directed */
     if (igraph_create(&graph, &edges, Data[0], IGRAPH_DIRECTED) == IGRAPH_SUCCESS) {
+        const igraph_int_t ecount = igraph_ecount(&graph);
         igraph_vector_int_list_t ivl1, ivl2;
         igraph_vector_int_t iv1, iv2, iv3, iv4, iv5;
         igraph_graph_list_t gl;
@@ -68,6 +69,11 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t *Data, size_t Size) {
 
         igraph_find_cycle(&graph, &iv1, &iv2, IGRAPH_IN);
         igraph_connected_components(&graph, &iv1, &iv2, &i, IGRAPH_STRONG);
+        // Strongly connected components are indexed in topological order:
+        // if 'to' is reachable from 'from', its component ID is not smaller.
+        for (igraph_int_t e=0; e < ecount; e++) {
+            IGRAPH_ASSERT(VECTOR(iv1)[IGRAPH_FROM(&graph, e)] <= VECTOR(iv1)[IGRAPH_TO(&graph, e)]);
+        }
         igraph_coreness(&graph, &iv1, IGRAPH_OUT);
         igraph_assortativity_degree(&graph, &r, IGRAPH_DIRECTED);
         igraph_count_multiple(&graph, &iv1, igraph_ess_all(IGRAPH_EDGEORDER_ID));
