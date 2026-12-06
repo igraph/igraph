@@ -459,6 +459,54 @@ int main(void) {
         igraph_destroy(&g);
     }
 
+    /* Disconnected graphs: two copies of the karate club graph and an isolated vertex. */
+    {
+        igraph_t g;
+        igraph_vector_t w, sw;
+        const igraph_int_t iso = 2 * igraph_vcount(&graph);
+
+        igraph_disjoint_union(&g, &graph, &graph);
+        igraph_add_vertices(&g, 1, NULL);
+        igraph_vector_init_copy(&w, &weights);
+        igraph_vector_append(&w, &weights);
+        igraph_vector_init_copy(&sw, &signed_weights);
+        igraph_vector_append(&sw, &signed_weights);
+
+        check_objective(&g, NULL, IGRAPH_SPINCOMM_UPDATE_CONFIG, IGRAPH_SPINCOMM_IMP_ORIG, 1.0, 1.0);
+        check_objective(&g, &w, IGRAPH_SPINCOMM_UPDATE_SIMPLE, IGRAPH_SPINCOMM_IMP_ORIG, 1.3, 1.0);
+        check_objective(&g, &sw, IGRAPH_SPINCOMM_UPDATE_CONFIG, IGRAPH_SPINCOMM_IMP_NEG, 1.2, 0.7);
+
+        /* The community of a vertex does not extend beyond its connected component. */
+        igraph_community_spinglass_single(&g, &w, 0, &membership, NULL, NULL, NULL, NULL,
+                                          10, IGRAPH_SPINCOMM_UPDATE_CONFIG, 1.0);
+        for (igraph_int_t i = 0; i < igraph_vector_int_size(&membership); i++) {
+            IGRAPH_ASSERT(VECTOR(membership)[i] < igraph_vcount(&graph));
+        }
+        igraph_community_spinglass_single(&g, &w, iso, &membership, NULL, NULL, NULL, NULL,
+                                          10, IGRAPH_SPINCOMM_UPDATE_CONFIG, 1.0);
+        IGRAPH_ASSERT(igraph_vector_int_size(&membership) == 1 && VECTOR(membership)[0] == iso);
+
+        igraph_vector_destroy(&sw);
+        igraph_vector_destroy(&w);
+        igraph_destroy(&g);
+    }
+
+    /* Graphs with at least two vertices but no edges are rejected. */
+    {
+        igraph_t g;
+        igraph_empty(&g, 3, IGRAPH_UNDIRECTED);
+        for (int imp = 0; imp < 2; imp++) {
+            const igraph_spinglass_implementation_t impl = imp ? IGRAPH_SPINCOMM_IMP_NEG : IGRAPH_SPINCOMM_IMP_ORIG;
+            CHECK_ERROR(igraph_community_spinglass(&g, NULL, &q, NULL, NULL, NULL, 10, false, 1.0, 0.01, 0.99,
+                                                   IGRAPH_SPINCOMM_UPDATE_CONFIG, 1.0, impl, 1.0),
+                        IGRAPH_EINVAL);
+        }
+        CHECK_ERROR(igraph_community_spinglass_single(&g, NULL, 0, &membership, NULL, NULL, NULL, NULL,
+                                                      10, IGRAPH_SPINCOMM_UPDATE_CONFIG, 1.0),
+                    IGRAPH_EINVAL);
+        igraph_destroy(&g);
+    }
+
     /* Trivial cases, with membership = NULL. */
     for (igraph_int_t n = 0; n < 2; n++) {
         igraph_t g;
