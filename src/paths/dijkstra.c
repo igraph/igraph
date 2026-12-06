@@ -31,6 +31,7 @@
 
 #include <string.h>   /* memset */
 
+/* 'negative_weights' may be NULL. */
 igraph_error_t igraph_i_validate_distance_weights(
         const igraph_t *graph,
         const igraph_vector_t *weights,
@@ -38,7 +39,9 @@ igraph_error_t igraph_i_validate_distance_weights(
 
     const igraph_int_t ecount = igraph_ecount(graph);
 
-    *negative_weights = false;
+    if (negative_weights) {
+        *negative_weights = false;
+    }
 
     if (weights) {
         if (igraph_vector_size(weights) != ecount) {
@@ -49,7 +52,7 @@ igraph_error_t igraph_i_validate_distance_weights(
 
         if (ecount > 0) {
             igraph_real_t min = igraph_vector_min(weights);
-            if (min < 0) {
+            if (min < 0 && negative_weights) {
                 *negative_weights = true;
             }
             if (isnan(min)) {
@@ -763,10 +766,14 @@ igraph_error_t igraph_get_shortest_path_dijkstra(const igraph_t *graph,
  * \param to Vertex sequence with the IDs of the vertices to/from which the
  *        shortest paths will be calculated. A vertex might be given multiple
  *        times.
- * \param weights The edge weights. All edge weights must be
- *       non-negative for Dijkstra's algorithm to work. Additionally, no
- *       edge weight may be NaN. If either case does not hold, an error
- *       is returned. If this is a null pointer, then the unweighted
+ * \param weights The edge weights. All edge weights must be strictly
+ *       positive (due to limitations of the algorithm used), and no edge
+ *       weight may be NaN. If either case does not hold, an error is
+ *       raised. Edges with infinite weight are ignored. Path lengths are
+ *       compared with a small relative tolerance; if some weights are too
+ *       small to be distinguished from zero relative to the path lengths,
+ *       a warning is issued, as some shortest paths may then be missing
+ *       from the result. If this is a null pointer, then the unweighted
  *       version, \ref igraph_get_all_shortest_paths() is called.
  * \param mode The type of shortest paths to be used for the
  *        calculation in directed graphs. Possible values:
@@ -817,11 +824,12 @@ igraph_error_t igraph_get_all_shortest_paths_dijkstra(const igraph_t *graph,
     igraph_vector_int_t index;
     igraph_vector_int_t order;
     igraph_vector_ptr_t parents, parents_edge;
-    igraph_bool_t negative_weights;
 
     unsigned char *is_target; /* uses more than two discrete values, can't be 'bool' */
     igraph_int_t i, n, to_reach;
     igraph_bool_t free_vertices = false;
+    igraph_bool_t missed_paths = false;
+    igraph_real_t last_target_dist = 0.0;
     int cmp_result;
     const double eps = IGRAPH_SHORTEST_PATH_EPSILON;
 
@@ -833,11 +841,15 @@ igraph_error_t igraph_get_all_shortest_paths_dijkstra(const igraph_t *graph,
         IGRAPH_ERROR("Index of source vertex is out of range.", IGRAPH_EINVVID);
     }
 
-    IGRAPH_CHECK(igraph_i_validate_distance_weights(graph, weights, &negative_weights));
-    if (negative_weights) {
-        IGRAPH_ERRORF("Edge weights must not be negative when using Dijkstra's algorithm, got %g.",
-                      IGRAPH_EINVAL,
-                      igraph_vector_min(weights));
+    IGRAPH_CHECK(igraph_i_validate_distance_weights(graph, weights, NULL));
+
+    /* Zero weights are not supported: the algorithm below does not find all
+     * shortest paths through zero-weight edges. */
+    const igraph_real_t min_weight =
+        igraph_ecount(graph) > 0 ? igraph_vector_min(weights) : IGRAPH_INFINITY;
+    if (min_weight <= 0) {
+        IGRAPH_ERRORF("Edge weights must be positive when finding all shortest paths, got %g.",
+                      IGRAPH_EINVAL, min_weight);
     }
 
     if (vertices == NULL && nrgeo == NULL && edges == NULL) {
@@ -895,7 +907,8 @@ igraph_error_t igraph_get_all_shortest_paths_dijkstra(const igraph_t *graph,
     IGRAPH_FINALLY(igraph_2wheap_destroy, &Q);
 
     /* lazy adjacency edge list to query neighbours efficiently */
-    IGRAPH_CHECK(igraph_lazy_inclist_init(graph, &inclist, mode, IGRAPH_LOOPS));
+    /* Self-loops are never part of a shortest path, as weights are positive. */
+    IGRAPH_CHECK(igraph_lazy_inclist_init(graph, &inclist, mode, IGRAPH_NO_LOOPS));
     IGRAPH_FINALLY(igraph_lazy_inclist_destroy, &inclist);
 
     /* Mark the vertices we need to reach */
@@ -915,16 +928,34 @@ igraph_error_t igraph_get_all_shortest_paths_dijkstra(const igraph_t *graph,
     VECTOR(dists)[from] = 0.0; /* zero distance */
     igraph_2wheap_push_with_index(&Q, from, 0.0);
 
-    while (!igraph_2wheap_empty(&Q) && to_reach > 0) {
-        igraph_int_t nlen, minnei = igraph_2wheap_max_index(&Q);
-        igraph_real_t mindist = -igraph_2wheap_delete_max(&Q);
+    while (!igraph_2wheap_empty(&Q)) {
+        igraph_int_t nlen, minnei;
+        igraph_real_t mindist;
         igraph_vector_int_t *neis;
+        /* The common parent vertex of all paths to 'minnei', or -1 if there
+         * is none. Computed only when needed; -2 means not yet computed. */
+        igraph_int_t sole_parent = -2;
+
+        /* Once all targets are reached, keep processing the vertices from
+         * which a single edge may lead to a vertex at the distance of the
+         * last target within the tolerance. They cannot provide further
+         * shortest paths to the targets, but this way we can detect it when
+         * they would. With weights that are not tiny, this stops the search
+         * right after the last target. */
+        if (to_reach == 0 &&
+            igraph_cmp_epsilon(-igraph_2wheap_max(&Q) + min_weight, last_target_dist, eps) > 0) {
+            break;
+        }
+
+        minnei = igraph_2wheap_max_index(&Q);
+        mindist = -igraph_2wheap_delete_max(&Q);
 
         IGRAPH_ALLOW_INTERRUPTION();
 
         if (is_target[minnei]) {
             is_target[minnei] = 0;
             to_reach--;
+            last_target_dist = mindist;
         }
 
         /* Mark that we have reached this vertex */
@@ -936,10 +967,23 @@ igraph_error_t igraph_get_all_shortest_paths_dijkstra(const igraph_t *graph,
         nlen = igraph_vector_int_size(neis);
         for (i = 0; i < nlen; i++) {
             igraph_int_t edge = VECTOR(*neis)[i];
+            igraph_real_t weight = VECTOR(*weights)[edge];
+
+            /* Do not follow infinite-weight edges. */
+            if (weight == IGRAPH_INFINITY) {
+                continue;
+            }
+
             igraph_int_t tto = IGRAPH_OTHER(graph, edge, minnei);
-            igraph_real_t altdist = mindist + VECTOR(*weights)[edge];
+            igraph_real_t altdist = mindist + weight;
             igraph_real_t curdist = VECTOR(dists)[tto];
             igraph_vector_int_t *parent_vec, *parent_edge_vec;
+
+            /* Infinite-weight edges are skipped, so this can only be an
+             * overflow. Such paths are ignored. */
+            if (altdist == IGRAPH_INFINITY) {
+                continue;
+            }
 
             cmp_result = igraph_cmp_epsilon(curdist, altdist, eps);
             if (curdist < 0) {
@@ -952,12 +996,34 @@ igraph_error_t igraph_get_all_shortest_paths_dijkstra(const igraph_t *graph,
                 IGRAPH_CHECK(igraph_vector_int_push_back(parent_edge_vec, edge));
 
                 IGRAPH_CHECK(igraph_2wheap_push_with_index(&Q, tto, -altdist));
-            } else if (cmp_result == 0 /* altdist == curdist */ && VECTOR(*weights)[edge] > 0) {
-                /* This is an alternative path with exactly the same length.
-                 * Note that we consider this case only if the edge via which we
-                 * reached the node has a nonzero weight; otherwise we could create
-                 * infinite loops in undirected graphs by traversing zero-weight edges
-                 * back-and-forth */
+            } else if (cmp_result == 0 /* altdist == curdist */) {
+                /* This is an alternative path with the same length. */
+                if (! igraph_2wheap_has_elem(&Q, tto)) {
+                    /* 'tto' was already finalized. This can only happen when
+                     * 'weight' is too small to be distinguished from zero
+                     * within the tolerance. The paths to 'tto' were possibly
+                     * already used for other vertices, so we cannot add a
+                     * parent to it. Adding it could also create a cycle of
+                     * parents. Nothing is missed if all paths to 'minnei'
+                     * end in 'tto', e.g. when we came back along the same
+                     * edge in an undirected graph, since going to 'tto'
+                     * then cannot give a simple path. */
+                    if (sole_parent == -2) {
+                        const igraph_vector_int_t *minnei_parents = VECTOR(parents)[minnei];
+                        const igraph_int_t parent_count = igraph_vector_int_size(minnei_parents);
+                        sole_parent = parent_count > 0 ? VECTOR(*minnei_parents)[0] : -1;
+                        for (igraph_int_t j = 1; j < parent_count; j++) {
+                            if (VECTOR(*minnei_parents)[j] != sole_parent) {
+                                sole_parent = -1;
+                                break;
+                            }
+                        }
+                    }
+                    if (tto != sole_parent) {
+                        missed_paths = true;
+                    }
+                    continue;
+                }
                 parent_vec = (igraph_vector_int_t*) VECTOR(parents)[tto];
                 IGRAPH_CHECK(igraph_vector_int_push_back(parent_vec, minnei));
                 parent_edge_vec = (igraph_vector_int_t*) VECTOR(parents_edge)[tto];
@@ -980,6 +1046,13 @@ igraph_error_t igraph_get_all_shortest_paths_dijkstra(const igraph_t *graph,
 
     if (to_reach > 0) {
         IGRAPH_WARNING("Couldn't reach some of the requested target vertices.");
+    }
+
+    if (missed_paths) {
+        IGRAPH_WARNINGF("Some edge weights are too small relative to the path lengths "
+                        "to be distinguished from zero within the comparison tolerance (%g). "
+                        "Some shortest paths may be missing from the result.",
+                        eps);
     }
 
     /* we don't need these anymore */
