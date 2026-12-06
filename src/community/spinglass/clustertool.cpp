@@ -276,7 +276,7 @@ static igraph_error_t igraph_i_spinglass_objective(
  * Gómez, Jensen and Arenas.
  *
  * </para><para>
- * Self-loops are not supported, and the graph must be (weakly) connected.
+ * Self-loops are not supported.
  * Larger edge weights mean stronger connections.
  *
  * </para><para>
@@ -303,9 +303,10 @@ static igraph_error_t igraph_i_spinglass_objective(
  * https://doi.org/10.1103/PhysRevE.80.016114
  * https://arxiv.org/abs/0812.3030
  *
- * \param graph The input graph. It must be (weakly) connected and must not
- *     have self-loops. Directed graphs are supported only by the
- *     \c IGRAPH_SPINCOMM_IMP_NEG implementation.
+ * \param graph The input graph. It must not have self-loops, and it must have
+ *     at least one edge, unless it has fewer than two vertices. Directed
+ *     graphs are supported only by the \c IGRAPH_SPINCOMM_IMP_NEG
+ *     implementation.
  * \param weights Pointer to the vector of edge weights. If \c NULL, all edges
  *     are treated as having weight 1. Negative weights are supported only by
  *     the \c IGRAPH_SPINCOMM_IMP_NEG implementation. At least one weight must
@@ -408,21 +409,26 @@ igraph_error_t igraph_community_spinglass(
         update_rule != IGRAPH_SPINCOMM_UPDATE_CONFIG) {
         IGRAPH_ERROR("Invalid update rule for spinglass community detection.", IGRAPH_EINVAL);
     }
-    if (weights) {
+    {
         const igraph_int_t ecount = igraph_ecount(graph);
-        if (igraph_vector_size(weights) != ecount) {
-            IGRAPH_ERROR("Invalid weight vector length.", IGRAPH_EINVAL);
-        }
-        if (!igraph_vector_is_all_finite(weights)) {
-            IGRAPH_ERROR("Edge weights must be finite for spinglass community detection.", IGRAPH_EINVAL);
-        }
-        if (ecount > 0) {
-            igraph_real_t min, max;
-            igraph_vector_minmax(weights, &min, &max);
-            if (min == 0 && max == 0) {
-                IGRAPH_ERROR("Spinglass community detection requires at least one non-zero edge weight.",
-                             IGRAPH_EINVAL);
+        /* Graphs with fewer than two vertices are trivial cases that need no edges. */
+        igraph_bool_t has_nonzero_weight = ecount > 0;
+        if (weights) {
+            if (igraph_vector_size(weights) != ecount) {
+                IGRAPH_ERROR("Invalid weight vector length.", IGRAPH_EINVAL);
             }
+            if (!igraph_vector_is_all_finite(weights)) {
+                IGRAPH_ERROR("Edge weights must be finite for spinglass community detection.", IGRAPH_EINVAL);
+            }
+            if (ecount > 0) {
+                igraph_real_t min, max;
+                igraph_vector_minmax(weights, &min, &max);
+                has_nonzero_weight = !(min == 0 && max == 0);
+            }
+        }
+        if (igraph_vcount(graph) >= 2 && !has_nonzero_weight) {
+            IGRAPH_ERROR("Spinglass community detection requires at least one edge with non-zero weight.",
+                         IGRAPH_EINVAL);
         }
     }
     if (!(gamma >= 0.0 && std::isfinite(gamma))) {
@@ -542,13 +548,6 @@ static igraph_error_t igraph_i_community_spinglass_orig(
             igraph_vector_int_fill(csize, 1);
         }
         return IGRAPH_SUCCESS;
-    }
-
-    /* Check whether we have a single component */
-    igraph_bool_t conn;
-    IGRAPH_CHECK(igraph_is_connected(graph, &conn, IGRAPH_WEAK));
-    if (!conn) {
-        IGRAPH_ERROR("Cannot work with an unconnected graph.", IGRAPH_EINVAL);
     }
 
     network net;
@@ -680,9 +679,9 @@ static igraph_error_t igraph_i_community_spinglass_orig(
  * by \ref igraph_community_spinglass().
  *
  * </para><para>
- * Self-loops are not supported, the graph must be connected and undirected,
- * and edge weights must not be negative. Parallel edges are treated as a
- * single edge whose weight is the sum of their weights.
+ * Self-loops are not supported, the graph must be undirected, and edge
+ * weights must not be negative. Parallel edges are treated as a single edge
+ * whose weight is the sum of their weights.
  *
  * </para><para>
  * Reference:
@@ -694,8 +693,8 @@ static igraph_error_t igraph_i_community_spinglass_orig(
  * https://doi.org/10.1103/PhysRevE.74.016110
  * https://arxiv.org/abs/cond-mat/0603718
  *
- * \param graph The input graph. It must be undirected, connected, and must
- *    not have self-loops.
+ * \param graph The input graph. It must be undirected and must not have
+ *    self-loops. Unless it has only one vertex, it must have at least one edge.
  * \param weights Pointer to a vector with the weights of the edges.
  *    Alternatively \c NULL can be supplied to have the same weight
  *    for every edge. Weights must not be negative, and at least one weight
@@ -787,7 +786,7 @@ igraph_error_t igraph_community_spinglass_single(
                                  IGRAPH_EINVAL);
                 }
                 if (max == 0) {
-                    IGRAPH_ERROR("Spinglass community detection requires at least one non-zero edge weight.",
+                    IGRAPH_ERROR("Spinglass community detection requires at least one edge with non-zero weight.",
                                  IGRAPH_EINVAL);
                 }
             }
@@ -799,19 +798,17 @@ igraph_error_t igraph_community_spinglass_single(
         if (vertex < 0 || vertex >= igraph_vcount(graph)) {
             IGRAPH_ERROR("Invalid vertex ID.", IGRAPH_EINVVID);
         }
+        if (igraph_vcount(graph) >= 2 && igraph_ecount(graph) == 0) {
+            IGRAPH_ERROR("Spinglass community detection requires at least one edge with non-zero weight.",
+                         IGRAPH_EINVAL);
+        }
+
         /* The spinglass code does not handle self-loops. */
         igraph_bool_t has_loop;
         IGRAPH_CHECK(igraph_has_loop(graph, &has_loop));
         if (has_loop) {
             IGRAPH_ERROR("Spinglass community detection does not support graphs with self-loops.",
                          IGRAPH_EINVAL);
-        }
-
-        /* Check whether we have a single component */
-        igraph_bool_t conn;
-        IGRAPH_CHECK(igraph_is_connected(graph, &conn, IGRAPH_WEAK));
-        if (!conn) {
-            IGRAPH_ERROR("Cannot work with a disconnected graph.", IGRAPH_EINVAL);
         }
 
         network net;
@@ -913,13 +910,6 @@ static igraph_error_t igraph_i_community_spinglass_negative(
             igraph_vector_int_fill(csize, 1);
         }
         return IGRAPH_SUCCESS;
-    }
-
-    /* Check whether we have a single component */
-    igraph_bool_t conn;
-    IGRAPH_CHECK(igraph_is_connected(graph, &conn, IGRAPH_WEAK));
-    if (!conn) {
-        IGRAPH_ERROR("Cannot work with an unconnected graph.", IGRAPH_EINVAL);
     }
 
     network net;
