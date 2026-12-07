@@ -26,6 +26,7 @@
 IGRAPH_BEGIN_C_DECLS
 
 igraph_error_t igraph_i_reverse(igraph_t *graph);
+igraph_bool_t igraph_i_has_multiple(const igraph_t *graph);
 
 IGRAPH_END_C_DECLS
 

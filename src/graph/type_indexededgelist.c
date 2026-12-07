@@ -2025,3 +2025,36 @@ igraph_error_t igraph_i_reverse(igraph_t *graph) {
 
     return IGRAPH_SUCCESS;
 }
+
+/* Decides whether the graph has at least one multi-edge, without using
+ * or updating the property cache.
+ *
+ * The 'oi' index lists edges sorted by 'from', then by 'to', and undirected
+ * edges are stored with from >= to. Therefore, parallel edges, including
+ * multiple self-loops, are always adjacent in 'oi'. 'from' only needs to be
+ * compared when 'to' matches, which saves memory accesses.
+ */
+igraph_bool_t igraph_i_has_multiple(const igraph_t *graph) {
+    const igraph_int_t ecount = igraph_ecount(graph);
+    const igraph_int_t *oi = VECTOR(graph->oi);
+    const igraph_int_t *from = VECTOR(graph->from);
+    const igraph_int_t *to = VECTOR(graph->to);
+
+    if (ecount < 2) {
+        return false;
+    }
+
+    igraph_int_t prev_eid = oi[0];
+    igraph_int_t prev_to = to[prev_eid];
+    for (igraph_int_t k = 1; k < ecount; k++) {
+        const igraph_int_t eid = oi[k];
+        const igraph_int_t cur_to = to[eid];
+        if (cur_to == prev_to && from[eid] == from[prev_eid]) {
+            return true;
+        }
+        prev_eid = eid;
+        prev_to = cur_to;
+    }
+
+    return false;
+}
