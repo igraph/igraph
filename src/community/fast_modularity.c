@@ -1006,6 +1006,13 @@ igraph_error_t igraph_community_fastgreedy(const igraph_t *graph,
 
         no_of_joins++;
     }
+
+    /* The loop checks the modularity before each merge, so the state after
+     * the last merge has not been considered yet. */
+    if (q >= bestq) {
+        best_no_of_joins = no_of_joins;
+    }
+
     /* TODO: continue merging when some isolated communities remained. Always
      * joining the communities with the least number of nodes results in the
      * smallest decrease in modularity every step. Now we're simply deleting
