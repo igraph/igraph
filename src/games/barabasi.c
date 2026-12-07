@@ -821,7 +821,7 @@ igraph_error_t igraph_barabasi_aging_game(igraph_t *graph,
             /* igraph_real_t old=igraph_psumtree_get(&sumtree, shnode); */
             IGRAPH_CHECK(igraph_psumtree_update(
                 &sumtree, shnode,
-                 attraction_aging(deg, age + 2,
+                 attraction_aging(deg, age + 1,
                                   pa_exp, aging_exp,
                                   zero_deg_appeal, zero_age_appeal,
                                   deg_coef, age_coef)

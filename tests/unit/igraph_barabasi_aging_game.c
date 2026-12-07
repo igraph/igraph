@@ -106,6 +106,32 @@ int main(void) {
     print_graph_canon(&g);
     igraph_destroy(&g);
 
+    /* Check the age of vertices that are not cited for a full age bin.
+     * With 4 vertices and 4 aging bins, the bin width is 2 time steps.
+     * The weight is l^-2, independent of the degree. When vertex 3 is added,
+     * vertex 0 is 3 steps old, so it is in bin l = 2, while vertices 1 and 2
+     * are in bin l = 1. Thus vertex 3 cites vertex 0 with probability
+     * (1/4) / (1/4 + 2) = 1/9. */
+    {
+        const igraph_int_t samples = 20000;
+        igraph_int_t count = 0;
+        for (igraph_int_t i = 0; i < samples; i++) {
+            igraph_int_t from, to;
+            igraph_barabasi_aging_game(
+                &g, /*nodes*/ 4, /*m: edges_per_step*/ 1,
+                /*outseq: edges per step as vector*/ NULL, /*outpref*/ false,
+                /*pa_exp*/ 0.0, /*aging_exp*/ -2.0, /*aging_bin*/ 4,
+                /*zero_deg_appeal*/ 0.0, /*zero_age_appeal*/ 0.0, /*deg_coef*/ 1.0,
+                /*age_coef */ 1.0, /*directed*/ IGRAPH_DIRECTED);
+            igraph_edge(&g, 2, &from, &to);
+            if (to == 0) {
+                count++;
+            }
+            igraph_destroy(&g);
+        }
+        IGRAPH_ASSERT(fabs((igraph_real_t) count / samples - 1.0 / 9) < 0.02);
+    }
+
     VERIFY_FINALLY_STACK();
     igraph_set_error_handler(igraph_error_handler_ignore);
 
