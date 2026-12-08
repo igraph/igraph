@@ -120,6 +120,11 @@ static igraph_error_t igraph_i_umap_find_sigma(const igraph_vector_t *distances,
                "target: %g, rho: %g, sigma: %g\n", no_of_neis, sum, target, rho, sigma);
 #endif
 
+        /* Check for convergence */
+        if (fabs(sum - target) < tol) {
+            break;
+        }
+
         if (sum < target) {
             /* going back up after having seen an upper bound */
             if (seen_max == 1) {
@@ -136,11 +141,6 @@ static igraph_error_t igraph_i_umap_find_sigma(const igraph_vector_t *distances,
             seen_max = 1;
             step /= 2;
             sigma -= step;
-        }
-
-        /* Check for convergence */
-        if (fabs(sum - target) < tol) {
-            break;
         }
     }
 
