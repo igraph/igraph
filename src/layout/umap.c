@@ -861,7 +861,8 @@ static igraph_error_t igraph_i_umap_apply_forces(
                         igraph_int_t from2, to2;
                         from2 = IGRAPH_FROM(graph, eid2);
                         to2 = IGRAPH_TO(graph, eid2);
-                        if (((from2 == from) && (to2 == to)) || ((from2 == to) && (from == to2))) {
+                        if (VECTOR(*umap_weights)[eid2] > 0 &&
+                            (((from2 == from) && (to2 == to)) || ((from2 == to) && (from == to2)))) {
                             skip = true;
                             break;
                         }

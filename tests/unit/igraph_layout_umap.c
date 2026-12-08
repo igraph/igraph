@@ -201,6 +201,66 @@ void check_graph_singleton(const igraph_matrix_t *layout) {
 }
 
 
+static igraph_error_t check_zero_weight_edges(igraph_bool_t directed, igraph_int_t dim) {
+    igraph_t path, with_zero;
+    igraph_vector_t weights, weights_with_zero;
+    igraph_matrix_t seed, expected, actual;
+
+    IGRAPH_CHECK(igraph_small(&path, 3, directed, 0, 1, 1, 2, -1));
+    IGRAPH_CHECK(igraph_copy(&with_zero, &path));
+    IGRAPH_CHECK(igraph_add_edge(&with_zero, 0, 2));
+    IGRAPH_CHECK(igraph_vector_init_real(&weights, 2, 1.0, 1.0));
+    IGRAPH_CHECK(igraph_vector_init_real(&weights_with_zero, 3, 1.0, 1.0, 0.0));
+    IGRAPH_CHECK(igraph_matrix_init(&seed, 3, dim));
+    IGRAPH_CHECK(igraph_matrix_init(&expected, 3, dim));
+    IGRAPH_CHECK(igraph_matrix_init(&actual, 3, dim));
+
+    for (igraph_int_t j = 0; j < dim; j++) {
+        MATRIX(seed, 1, j) = 1 - 0.5 * j;
+        MATRIX(seed, 2, j) = 2 - 0.7 * j;
+    }
+
+    igraph_error_t (*umap)(const igraph_t *, igraph_matrix_t *, igraph_bool_t,
+                          const igraph_vector_t *, igraph_real_t, igraph_int_t,
+                          igraph_bool_t) = dim == 2 ? igraph_layout_umap : igraph_layout_umap_3d;
+
+    IGRAPH_CHECK(igraph_matrix_update(&expected, &seed));
+    IGRAPH_CHECK(igraph_rng_seed(igraph_rng_default(), 42));
+    IGRAPH_CHECK(umap(&path, &expected, true, &weights, 0.01, 1, true));
+
+    IGRAPH_CHECK(igraph_matrix_update(&actual, &seed));
+    IGRAPH_CHECK(igraph_rng_seed(igraph_rng_default(), 42));
+    IGRAPH_CHECK(umap(&with_zero, &actual, true, &weights_with_zero, 0.01, 1, true));
+    IGRAPH_ASSERT(igraph_matrix_all_e(&expected, &actual));
+
+    /* A positive weight on the extra edge must still affect the layout. */
+    VECTOR(weights_with_zero)[2] = 1;
+    IGRAPH_CHECK(igraph_matrix_update(&actual, &seed));
+    IGRAPH_CHECK(igraph_rng_seed(igraph_rng_default(), 42));
+    IGRAPH_CHECK(umap(&with_zero, &actual, true, &weights_with_zero, 0.01, 1, true));
+    IGRAPH_ASSERT(!igraph_matrix_all_e(&expected, &actual));
+
+    if (directed) {
+        /* A zero-weight reciprocal edge must not cancel its positive counterpart. */
+        igraph_destroy(&with_zero);
+        IGRAPH_CHECK(igraph_small(&with_zero, 3, IGRAPH_DIRECTED, 0, 1, 1, 2, 1, 0, -1));
+        VECTOR(weights_with_zero)[2] = 0;
+        IGRAPH_CHECK(igraph_matrix_update(&actual, &seed));
+        IGRAPH_CHECK(igraph_rng_seed(igraph_rng_default(), 42));
+        IGRAPH_CHECK(umap(&with_zero, &actual, true, &weights_with_zero, 0.01, 1, true));
+        IGRAPH_ASSERT(igraph_matrix_all_e(&expected, &actual));
+    }
+
+    igraph_matrix_destroy(&actual);
+    igraph_matrix_destroy(&expected);
+    igraph_matrix_destroy(&seed);
+    igraph_vector_destroy(&weights_with_zero);
+    igraph_vector_destroy(&weights);
+    igraph_destroy(&with_zero);
+    igraph_destroy(&path);
+    return IGRAPH_SUCCESS;
+}
+
 int main(void) {
     igraph_t graph, empty_graph, singleton_graph;
     igraph_vector_t distances, weights;
@@ -330,6 +390,11 @@ int main(void) {
     igraph_destroy(&graph1);
     igraph_vector_int_destroy(&subgraph_sizes);
     igraph_vector_ptr_destroy(&graph_ptr);
+
+    IGRAPH_CHECK(check_zero_weight_edges(IGRAPH_UNDIRECTED, 2));
+    IGRAPH_CHECK(check_zero_weight_edges(IGRAPH_DIRECTED, 2));
+    IGRAPH_CHECK(check_zero_weight_edges(IGRAPH_UNDIRECTED, 3));
+    IGRAPH_CHECK(check_zero_weight_edges(IGRAPH_DIRECTED, 3));
 
     VERIFY_FINALLY_STACK();
 
