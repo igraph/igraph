@@ -171,7 +171,7 @@ static void test_last_level_moves_are_kept(void) {
         igraph_vector_int_init_array(&membership, start, 11);
         igraph_rng_seed(igraph_rng_default(), 1556328619);
         igraph_community_leiden_simple(&graph, &weights, IGRAPH_LEIDEN_OBJECTIVE_ER,
-                                       1.2087812986446955, 0.01, true, budgets[i],
+                                       1.1080495237576375, 0.01, true, budgets[i],
                                        &membership, &nb_clusters, NULL);
         check_clusters_connected(&graph, &membership, nb_clusters);
         igraph_vector_int_destroy(&membership);
