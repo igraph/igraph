@@ -324,8 +324,10 @@ igraph_int_t PottsModel::HeatBathParallelLookupZeroTemp(double gamma, double pro
                     cyclic = false;
                 }
                 *P_SPIN = old_spin;
-                color_field[old_spin]--;
-                color_field[new_spin]++;
+                // Each vertex contributes 1 with the simple update rule (operation_mode 0),
+                // and its strength with the configuration model (operation_mode 1).
+                color_field[old_spin] -= (operation_mode == 0 ? 1.0 : node->Get_Weight());
+                color_field[new_spin] += (operation_mode == 0 ? 1.0 : node->Get_Weight());
 
                 //Qmatrix update
                 //iteration over all neighbours
@@ -584,8 +586,10 @@ igraph_int_t PottsModel::HeatBathParallelLookup(double gamma, double prob, doubl
                     cyclic = false;
                 }
                 *P_SPIN = old_spin;
-                color_field[old_spin] -= delta;
-                color_field[new_spin] += delta;
+                // Each vertex contributes 1 with the simple update rule (operation_mode 0),
+                // and its strength with the configuration model (operation_mode 1).
+                color_field[old_spin] -= (operation_mode == 0 ? 1.0 : node->Get_Weight());
+                color_field[new_spin] += (operation_mode == 0 ? 1.0 : node->Get_Weight());
 
                 //Qmatrix update
                 //iteration over all neighbours
@@ -910,7 +914,8 @@ igraph_error_t PottsModel::FindCommunityFromStart(
             aff_s = kis - gamma / total_degree_sum * (Ks - degree) * degree;
             delta_aff_rem = aff_s - aff_r;
             // we should not remove the nodes, we have just added
-            if (delta_aff_rem < max_delta_aff) {
+            // The start node is never removed, so that the result is its community.
+            if (node != start_node && delta_aff_rem < max_delta_aff) {
                 max_delta_aff = delta_aff_rem ;
                 max_aff_node = node;
                 remove = true;
@@ -1072,8 +1077,12 @@ igraph_error_t PottsModel::WriteClusters(igraph_real_t *modularity,
 }
 
 //#################################################################################################
-PottsModelN::PottsModelN(network *n, igraph_int_t num_communities, bool directed) :
-    net(n), q(num_communities), num_nodes(net->node_list.Size()), is_directed(directed)
+PottsModelN::PottsModelN(network *n, igraph_int_t num_communities, bool directed,
+                         const igraph_vector_t *strength_pos_out, const igraph_vector_t *strength_pos_in,
+                         const igraph_vector_t *strength_neg_out, const igraph_vector_t *strength_neg_in) :
+    net(n), q(num_communities), num_nodes(net->node_list.Size()), is_directed(directed),
+    strength_pos_out(strength_pos_out), strength_pos_in(strength_pos_in),
+    strength_neg_out(strength_neg_out), strength_neg_in(strength_neg_in)
 { }
 //#######################################################
 //Destructor of PottsModel
@@ -1098,9 +1107,6 @@ PottsModelN::~PottsModelN() {
 
 void PottsModelN::assign_initial_conf(bool init_spins) {
     igraph_int_t s;
-    DLList_Iter<NLink*> l_iter;
-    const NNode *n_cur;
-    const NLink *l_cur;
 
     if (init_spins) {
         // Free the arrays before (re-)allocating them
@@ -1189,39 +1195,10 @@ void PottsModelN::assign_initial_conf(bool init_spins) {
         printf("Spin %" IGRAPH_PRId " assigned to node %" IGRAPH_PRId ".\n", s, v);
 #endif
 
-        n_cur               =  net->node_list.Get(v);
-
-        l_cur               = l_iter.First(n_cur->Get_Links());
-
-        sum_weight_pos_in   = 0.0;
-        sum_weight_pos_out  = 0.0;
-        sum_weight_neg_in   = 0.0;
-        sum_weight_neg_out  = 0.0;
-
-        while (!l_iter.End()) {
-            double w = l_cur->Get_Weight();
-            if (l_cur->Get_Start() == n_cur) //From this to other, so outgoing link
-                if (w > 0) {
-                    sum_weight_pos_out += w;    //Increase positive outgoing weight
-                } else {
-                    sum_weight_neg_out -= w;    //Increase negative outgoing weight
-                } else if (w > 0) {
-                sum_weight_pos_in += w;    //Increase positive incoming weight
-            } else {
-                sum_weight_neg_in -= w;    //Increase negative incoming weight
-            }
-
-            l_cur = l_iter.Next();
-        }
-
-        if (!is_directed) {
-            double sum_weight_pos       = sum_weight_pos_out + sum_weight_pos_in;
-            sum_weight_pos_out   = sum_weight_pos;
-            sum_weight_pos_in    = sum_weight_pos;
-            double sum_weight_neg = sum_weight_neg_out + sum_weight_neg_in;
-            sum_weight_neg_out   = sum_weight_neg;
-            sum_weight_neg_in    = sum_weight_neg;
-        }
+        sum_weight_pos_in   = VECTOR(*strength_pos_in)[v];
+        sum_weight_pos_out  = VECTOR(*strength_pos_out)[v];
+        sum_weight_neg_in   = VECTOR(*strength_neg_in)[v];
+        sum_weight_neg_out  = VECTOR(*strength_neg_out)[v];
 
         if (init_spins) {
             //Set the degrees correctly
@@ -1291,11 +1268,11 @@ double PottsModelN::HeatBathLookup(double gamma, double lambda, double t, unsign
     double m_pt = m_p;
     double m_nt = m_n;
 
-    if (m_pt < 0.001) {
+    if (m_pt == 0) { /* avoid division by zero; the corresponding terms are zero anyway */
         m_pt = 1;
     }
 
-    if (m_nt < 0.001) {
+    if (m_nt == 0) { /* avoid division by zero; the corresponding terms are zero anyway */
         m_nt = 1;
     }
 
