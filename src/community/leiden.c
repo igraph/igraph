@@ -1312,26 +1312,18 @@ igraph_error_t igraph_community_leiden(
  *      for undirected graphs and as
  *      <code>Q = 1/m sum_ij (A_ij - γ p) δ(c_i, c_j)</code>
  *      for directed graphs. \c p is the weighted density, i.e. the average
- *      link strength between all vertex pairs (whether adjacent or not),
- *      allowing self-loops. It is calculated in the same way as in
- *      \ref igraph_density() with <code>loops = true</code>.
+ *      link strength between all vertex pairs (whether adjacent or not).
  *      Edge weights must not be negative. Edge directions have no impact on
  *      the result.
  *    \endclist
  *    In the above formulas, \c A is the adjacency matrix, \c m is the total
- *    edge weight, \c k are the (out- and in-) weighted degrees, \c γ is the
- *    resolution parameter, and <code>δ(c_i, c_j)</code> is 1 if vertices \c i
- *    and \c j are in the same community and 0 otherwise. Of the available
- *    objective functions only \c IGRAPH_LEIDEN_OBJECTIVE_MODULARITY is
- *    sensitive to reversing directed edges. With both
- *    \c IGRAPH_LEIDEN_OBJECTIVE_MODULARITY and \c IGRAPH_LEIDEN_OBJECTIVE_CPM,
- *    undirected graphs are equivalent to a directed graph obtained by
- *    replacing each undirected edge (including self-loops) by a pair of
- *    reciprocal directed ones. With \c IGRAPH_LEIDEN_OBJECTIVE_ER, the
- *    equivalence holds only if also scaling γ by <code>n / (n+1)</code>
- *    when converting to a directed graph, where \c n is the vertex count.
- *    This factor is due to the differing calculation of the density \c p in
- *    the two cases and is negligible for large graphs.
+ *    edge weight, \c k are the (out- and in-) degrees, \c γ is the resolution
+ *    parameter, and <code>δ(c_i, c_j)</code> is 1 if vertices \c i and \c j
+ *    are in the same community and 0 otherwise. Edge directions are only
+ *    relevant with \c IGRAPH_LEIDEN_OBJECTIVE_MODULARITY. The other two
+ *    objective functions are equivalent between directed and undirected graphs:
+ *    the formal difference is due to each edge being included twice in
+ *    undirected (symmetric) adjacency matrices.
  * \param resolution The resolution parameter, which is represented by γ in
  *    the objective functions detailed above.
  * \param beta The randomness used in the refinement step when merging. A small
@@ -1477,7 +1469,8 @@ igraph_error_t igraph_community_leiden_simple(
 
         {
             igraph_real_t p;
-            /* Note: Loops are assumed allowed, just like in the MODULARITY case. */
+            /* Note: Loops must be allowed, as the aggregation step of the
+             * algorithm effectively creates them. */
             IGRAPH_CHECK(igraph_density(graph, weights, &p, /* loops */ true));
             resolution *= p;
         }
