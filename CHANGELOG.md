@@ -12,6 +12,7 @@
 ### Changed
 
 - `igraph_transitive_closure()` now copies graph and vertex attributes to the result. Edge attributes are not copied, as the edges of the closure do not correspond to edges of the original graph (#2932).
+- In `igraph_community_leiden_simple()`, the `IGRAPH_LEIDEN_OBJECTIVE_ER` objective function now uses a definition consistent with `IGRAPH_LEIDEN_OBJECTIVE_MODULARITY` for undirected graphs. The definition for directed graphs was already consistent. To exactly reproduce the behaviour of igraph 1.0.x with the `IGRAPH_LEIDEN_OBJECTIVE_ER` objective function for undirected graphs, set `resolution` to a value that is smaller by a factor of `n / (n+1)` than what you used in 1.0.x, where `n` is the vertex count. Note that igraph 1.0.x computed `p` using `igraph_density(..., loops=true)`, but did not document that self-loops were assumed possible. The definition that is used now is fully documented.
 
 ### Fixed
 

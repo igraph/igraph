@@ -1293,37 +1293,59 @@ igraph_error_t igraph_community_leiden(
  *    \clist
  *    \cli IGRAPH_LEIDEN_OBJECTIVE_MODULARITY
  *      Use the generalized modularity, defined as
+ *      </para><para>
  *      <code>Q = 1/(2m) sum_ij (A_ij - γ k_i k_j / (2m)) δ(c_i, c_j)</code>
+ *      </para><para>
  *      for undirected graphs and as
+ *      </para><para>
  *      <code>Q = 1/m sum_ij (A_ij - γ k^out_i k^in_j / m) δ(c_i, c_j)</code>
- *      for directed graphs. This effectively uses a multigraph configuration
- *      model as the null model. Edge weights must not be negative.
+ *      </para><para>
+ *      for directed graphs, the same definition used by
+ *      \ref igraph_modularity(). This effectively uses a multigraph
+ *      configuration model as the null model. Edge weights must not be
+ *      negative.
  *    \cli IGRAPH_LEIDEN_OBJECTIVE_CPM
  *      Use the constant Potts model, whose objective function is defined as
+ *      </para><para>
  *      <code>Q = 1/(2m) sum_ij (A_ij - γ) δ(c_i, c_j)</code>
+ *      </para><para>
  *      for undirected graphs and as
+ *      </para><para>
  *      <code>Q = 1/m sum_ij (A_ij - γ) δ(c_i, c_j)</code>
+ *      </para><para>
  *      for directed graphs. Edge weights are allowed to be negative.
  *      Edge directions have no impact on the result.
  *    \cli IGRAPH_LEIDEN_OBJECTIVE_ER
  *      Use an objective function based on the multigraph Erdős-Rényi G(n,p)
  *      null model, defined as
+ *      </para><para>
  *      <code>Q = 1/(2m) sum_ij (A_ij - γ p) δ(c_i, c_j)</code>
+ *      </para><para>
  *      for undirected graphs and as
+ *      </para><para>
  *      <code>Q = 1/m sum_ij (A_ij - γ p) δ(c_i, c_j)</code>
- *      for directed graphs. \c p is the weighted density, i.e. the average
- *      link strength between all vertex pairs (whether adjacent or not).
- *      Edge weights must not be negative. Edge directions have no impact on
- *      the result.
+ *      </para><para>
+ *      for directed graphs. \c p is computed as
+ *      <code>p = &lt;k&gt;^2 / (2m) = 2m / n^2</code>
+ *      in the undirected case and as
+ *      <code>p = &lt;k&gt;^2 / m = m / n^2</code>
+ *      in the directed case. These expressions can be obtained by replacing
+ *      all degrees \c k_i by the weighted mean degree <code>&lt;k&gt;</code>
+ *      in the standard definition of modularity. \c p approximates the
+ *      weighted density of the graph as computed by \ref igraph_density(),
+ *      with exact equality achieved in the large graph limit for all graph
+ *      types (undirected and directed, with or without loops). Edge weights
+ *      must not be negative. Edge directions have no impact on the result.
  *    \endclist
- *    In the above formulas, \c A is the adjacency matrix, \c m is the total
- *    edge weight, \c k are the (out- and in-) degrees, \c γ is the resolution
- *    parameter, and <code>δ(c_i, c_j)</code> is 1 if vertices \c i and \c j
- *    are in the same community and 0 otherwise. Edge directions are only
- *    relevant with \c IGRAPH_LEIDEN_OBJECTIVE_MODULARITY. The other two
- *    objective functions are equivalent between directed and undirected graphs:
- *    the formal difference is due to each edge being included twice in
- *    undirected (symmetric) adjacency matrices.
+ *    In the above formulas, \c A is the adjacency matrix, \c n is the vertex
+ *    count, \c m is the total edge weight, \c k are the weighted (out- and in-)
+ *    degrees, \c γ is the resolution parameter, and <code>δ(c_i, c_j)</code>
+ *    is 1 if vertices \c i and \c j are in the same community and 0 otherwise.
+ *    Edge directions are only relevant with \c IGRAPH_LEIDEN_OBJECTIVE_MODULARITY,
+ *    the other two objective functions being invariant to the reversal of individual
+ *    directed edges. With all three objective functions, undirected graphs are
+ *    equivalent to a directed graph obtained by replacing each undirected edge
+ *    (including self-loops) by a reciprocal pair of directed edges.
  * \param resolution The resolution parameter, which is represented by γ in
  *    the objective functions detailed above.
  * \param beta The randomness used in the refinement step when merging. A small
@@ -1467,13 +1489,8 @@ igraph_error_t igraph_community_leiden_simple(
             igraph_vector_fill(&vertex_in_weights, 1);
         }
 
-        {
-            igraph_real_t p;
-            /* Note: Loops must be allowed, as the aggregation step of the
-             * algorithm effectively creates them. */
-            IGRAPH_CHECK(igraph_density(graph, weights, &p, /* loops */ true));
-            resolution *= p;
-        }
+        /* p is computed as <k>^2 / (2m) = 2m / n^2 or <k>^2 / m = m / n^2 (directed) */
+        resolution *= (directed ? 1 : 2) * igraph_vector_sum(weights) / vcount / vcount;
 
         break;
 
