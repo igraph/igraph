@@ -126,6 +126,46 @@ void check_graph_twoclusters_weights(
 }
 
 
+static igraph_error_t check_weight_scale_invariance(void) {
+    const igraph_int_t degrees[] = {3, 4, 5, 8};
+    const int exponents[] = {-1070, -400, -40, 40, 400, 1000};
+    igraph_t graph;
+    igraph_vector_t distances, expected, actual;
+
+    IGRAPH_CHECK(igraph_vector_init(&distances, 0));
+    IGRAPH_CHECK(igraph_vector_init(&expected, 0));
+    IGRAPH_CHECK(igraph_vector_init(&actual, 0));
+
+    for (size_t i = 0; i < sizeof(degrees) / sizeof(degrees[0]); i++) {
+        igraph_int_t degree = degrees[i];
+        IGRAPH_CHECK(igraph_empty(&graph, degree + 1, IGRAPH_DIRECTED));
+        for (igraph_int_t v = 1; v <= degree; v++) {
+            IGRAPH_CHECK(igraph_add_edge(&graph, 0, v));
+        }
+        IGRAPH_CHECK(igraph_vector_resize(&distances, degree));
+        for (igraph_int_t j = 0; j < degree; j++) {
+            VECTOR(distances)[j] = j + 1;
+        }
+        IGRAPH_CHECK(igraph_layout_umap_compute_weights(&graph, &distances, &expected));
+
+        /* Scaling by a power of two preserves the relative gaps exactly,
+         * including when the input distances are subnormal. */
+        for (size_t k = 0; k < sizeof(exponents) / sizeof(exponents[0]); k++) {
+            for (igraph_int_t j = 0; j < degree; j++) {
+                VECTOR(distances)[j] = ldexp(j + 1, exponents[k]);
+            }
+            IGRAPH_CHECK(igraph_layout_umap_compute_weights(&graph, &distances, &actual));
+            IGRAPH_ASSERT(igraph_vector_all_almost_e(&expected, &actual, 1e-12));
+        }
+        igraph_destroy(&graph);
+    }
+
+    igraph_vector_destroy(&actual);
+    igraph_vector_destroy(&expected);
+    igraph_vector_destroy(&distances);
+    return IGRAPH_SUCCESS;
+}
+
 void check_graph_twoclusters(const igraph_matrix_t *layout) {
     /* 4 vertices (0-3), 2 articulation points (4-5), 4 vertices (6-9) */
     igraph_real_t xm, ym, zm, dx, dy, dz, dist, distmax;
@@ -289,6 +329,7 @@ int main(void) {
     printf("Same graph, just compute weights from distances:\n");
     igraph_layout_umap_compute_weights(&graph, &distances, &weights);
     check_graph_twoclusters_weights(&weights, &distances);
+    IGRAPH_CHECK(check_weight_scale_invariance());
 
     printf("Same graph, precomputed weights:\n");
     IGRAPH_ASSERT(igraph_layout_umap(&graph, &layout, 0, &weights, 0.01, 500, 1) == IGRAPH_SUCCESS);
