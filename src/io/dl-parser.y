@@ -101,8 +101,18 @@ static igraph_error_t igraph_i_dl_check_vid(igraph_int_t dl_vid);
 
 %%
 
-input: DL NEQ integer NEWLINE rest trail eof {
-  context->n=$3;
+input: DL newline vcount rest trail eof {}
+     | DL newline restn trail eof {}
+;
+
+/* The vertex count may also come after the format specification. */
+restn:   FORMATFULLMATRIX newline vcount fullmatrix { context->type=IGRAPH_DL_MATRIX; }
+      |  FORMATEDGELIST1 newline vcount edgelist1rest { context->type=IGRAPH_DL_EDGELIST1; }
+      |  FORMATNODELIST1 newline vcount nodelist1rest { context->type=IGRAPH_DL_NODELIST1; }
+;
+
+vcount: NEQ integer newline {
+  context->n=$2;
   if (context->n < 0) {
     IGRAPH_YY_ERRORF("Invalid vertex count in DL file (%" IGRAPH_PRId ").", IGRAPH_EINVAL, context->n);
   }
@@ -253,7 +263,7 @@ elabel: LABEL {
 
 nodelist1: FORMATNODELIST1 newline nodelist1rest {} ;
 
-nodelist1rest:   DATA nodelist1data {}
+nodelist1rest:   DATA newline nodelist1data {}
              | LABELS newline labels newline DATA newline nodelist1data {}
              | LABELSEMBEDDED newline DATA newline labelednodelist1data {}
              | LABELS newline labels newline LABELSEMBEDDED newline DATA newline labelednodelist1data {}

@@ -543,6 +543,7 @@ add_legacy_tests(
   foreign_empty
   gml
   igraph_read_graph_graphdb
+  igraph_read_graph_dl
   igraph_read_graph_graphml
   igraph_write_graph_leda
   igraph_write_graph_dimacs_flow
