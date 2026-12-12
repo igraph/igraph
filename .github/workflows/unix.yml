@@ -1,0 +1,22 @@
+name: Unix
+
+on:
+  push:
+    branches:
+      - '**'
+  pull_request:
+
+permissions:
+  contents: read
+
+# Each job calls unix-build.yml, which takes the same options as the .azure/build.yml template.
+jobs:
+  # macos-latest is an Apple Silicon (arm64) runner. External BLAS and LAPACK means Accelerate.
+  macos:
+    uses: ./.github/workflows/unix-build.yml
+    with:
+      name: macos
+      os: macos-latest
+      install_deps: brew install ninja ccache
+      int_blas: false
+      int_lapack: false
