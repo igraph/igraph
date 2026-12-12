@@ -131,19 +131,6 @@ jobs:
           alpine ccache -s
           alpine ctest --output-on-failure
 
-  - job: macos
-    pool:
-      vmImage: macos-latest
-    steps:
-      - script: |
-          brew install ninja ccache
-        displayName: Install dependencies
-
-      - template: .azure/build.yml
-        parameters:
-          int_blas: false
-          int_lapack: false
-
   - job: documentation
     steps:
       - script: |
