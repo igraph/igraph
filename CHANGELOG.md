@@ -94,6 +94,7 @@
 - `igraph_blas_dgemm()` with nonzero `beta` checked the number of columns of `c` against the number of columns of the first factor instead of the second. It rejected valid input, and accepted a `c` with too few columns, writing past its end. It also passed an invalid leading dimension of 0 to BLAS when one of the matrices had no rows, which aborted the process with the internal BLAS.
 - `igraph_community_label_propagation()` accepted initial labels equal to the vertex count, which could lead to out-of-bounds memory access.
 - `igraph_lcf()` and `igraph_lcf_small()` crashed when given a negative vertex count, or zero vertices together with a non-empty list of shifts. They now return an error.
+- `igraph_eccentricity()` leaked memory when called with weights and with a vertex selector created by `igraph_vs_adj()` or `igraph_vs_nonadj()`.
 
 ### Other
 
