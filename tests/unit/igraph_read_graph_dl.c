@@ -1,0 +1,89 @@
+/*
+   igraph library.
+   Copyright (C) 2026  The igraph development team <igraph@igraph.org>
+
+   This program is free software; you can redistribute it and/or modify
+   it under the terms of the GNU General Public License as published by
+   the Free Software Foundation; either version 2 of the License, or
+   (at your option) any later version.
+
+   This program is distributed in the hope that it will be useful,
+   but WITHOUT ANY WARRANTY; without even the implied warranty of
+   MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+   GNU General Public License for more details.
+
+   You should have received a copy of the GNU General Public License
+   along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+#include <igraph.h>
+#include <unistd.h>
+#include "test_utilities.h"
+
+#define FILENAME "igraph_read_graph_dl.tmp"
+
+/* Writes 'contents' to a file and reads it back as a DL file. */
+static igraph_error_t read_dl_string(igraph_t *graph, const char *contents) {
+    FILE *file = fopen(FILENAME, "wb");
+    IGRAPH_ASSERT(file != NULL);
+    IGRAPH_ASSERT(fputs(contents, file) >= 0);
+    fclose(file);
+
+    file = fopen(FILENAME, "rb");
+    IGRAPH_ASSERT(file != NULL);
+    igraph_error_t err = igraph_read_graph_dl(graph, file, IGRAPH_DIRECTED);
+    fclose(file);
+    unlink(FILENAME);
+
+    return err;
+}
+
+static void print_dl_string(const char *contents) {
+    igraph_t graph;
+
+    read_dl_string(&graph, contents);
+    print_graph(&graph);
+    if (igraph_cattribute_has_attr(&graph, IGRAPH_ATTRIBUTE_VERTEX, "name")) {
+        for (igraph_int_t v = 0; v < igraph_vcount(&graph); v++) {
+            printf("%s ", VAS(&graph, "name", v));
+        }
+        printf("\n");
+    }
+    if (igraph_cattribute_has_attr(&graph, IGRAPH_ATTRIBUTE_EDGE, "weight")) {
+        for (igraph_int_t e = 0; e < igraph_ecount(&graph); e++) {
+            print_real(stdout, EAN(&graph, "weight", e), "%g");
+            printf(" ");
+        }
+        printf("\n");
+    }
+    printf("\n");
+    igraph_destroy(&graph);
+}
+
+int main(void) {
+    igraph_t graph;
+
+    igraph_set_attribute_table(&igraph_cattribute_table);
+
+    printf("Vertex count after format, no newline at end of file:\n");
+    print_dl_string("dl\nformat = edgelist1\nn = 3\ndata:\n1 2\n2 3");
+
+    printf("DL alone on first line, DIAGONAL PRESENT:\n");
+    print_dl_string("DL\r\nN=3\r\nFORMAT = FULLMATRIX DIAGONAL PRESENT\r\nDATA:\r\n0 1 0\r\n0 0 1\r\n1 0 0\r\n");
+
+    printf("Embedded labels and weights, vertex count after format:\n");
+    print_dl_string("dl\nformat = edgelist1\nn = 3\nlabels embedded:\ndata:\nfoo bar 0.5\nbar baz 2\n");
+
+    /* Vertex count missing */
+    CHECK_ERROR(read_dl_string(&graph, "dl\nformat = edgelist1\ndata:\n1 2\n"), IGRAPH_PARSEERROR);
+
+    /* Vertex count given twice */
+    CHECK_ERROR(read_dl_string(&graph, "dl n=3\nformat = edgelist1\nn=3\ndata:\n1 2\n"), IGRAPH_PARSEERROR);
+
+    /* DIAGONAL ABSENT means that diagonal entries are left out of the data, which is not supported */
+    CHECK_ERROR(read_dl_string(&graph, "dl n=2\nformat = fullmatrix diagonal absent\ndata:\n1\n1\n"), IGRAPH_PARSEERROR);
+
+    VERIFY_FINALLY_STACK();
+
+    return 0;
+}
