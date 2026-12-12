@@ -15,6 +15,7 @@
 
 ### Fixed
 
+- `igraph_community_infomap()` now returns `IGRAPH_INTERRUPTED` when interrupted. Previously, an interruption was reported as a generic failure (`IGRAPH_FAILURE`).
 - igraph's build system no longer selects BLAS and LAPACK libraries that use 64-bit integers (ILP64), such as `openblas64`, `flexiblas64` or the ILP64 interface of Intel MKL, when `BLA_VENDOR` is used with CMake 3.22 or later. igraph does not support these libraries, and linking to them caused crashes or incorrect results. Setting `BLA_SIZEOF_INTEGER` to a value other than 4 is now an error. The documentation now states that BLAS, LAPACK and ARPACK must use 32-bit integers.
 - Turn off CMake test preparation targets, introduced with CMake 4.4 and enabled by default with CMake 4.5. This eliminates warnings that CMake would otherwise produce for each test when using the Makefiles generator, due to igraph using `:` in test names.
 - `igraph_maximum_bipartite_matching()` returned an incorrect, too large `matching_weight` for weighted graphs when a matched pair of vertices was connected by several edges of the same weight. The matching itself was correct. Note that when `eps` is positive, edges whose weights differ by at most `eps` count as having the same weight.
@@ -96,6 +97,7 @@
 - Proofread the documentation and error/warning message texts, correcting spelling, grammar, and formatting, using AI assistance.
 - nanoflann was updated to version 2.0.2
 - nanoflann is now configured not to link against the threads library, which eliminates linking issues on some platforms. igraph does not use nanoflann's multiprocessing features, so the threads library was not needed for this purpose.
+- Infomap was updated to version 2.16.1. The vendored copy is now unmodified upstream source.
 - Performance improvement for `igraph_count_reachable()`. Thanks to Jonathan Berg @jberg5 for contributing this in #2926!
 - Performance improvement for `igraph_simple_cycles()` and `igraph_simple_cycles_callback()` on large graphs where the search starts from many vertices, such as sparse graphs or graphs with many small cycles. The bookkeeping done for each start vertex no longer scales with the size of the whole graph (PR #2947).
 - `igraph_matrix_is_symmetric()` is now about 1.7 to 3 times faster on large matrices (a thousand rows or more), depending on the CPU and compiler, and up to 6 times faster when the size is a power of two. This was achieved through cache blocking. Performance on small matrices is unchanged. This also speeds up `igraph_adjacency()` with `IGRAPH_ADJ_UNDIRECTED`.
