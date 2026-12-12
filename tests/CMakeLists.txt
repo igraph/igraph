@@ -443,6 +443,7 @@ add_legacy_tests(
   igraph_layout_star
   igraph_layout_sugiyama
   igraph_layout_umap
+  lattice_layout
 )
 add_legacy_tests(
   FOLDER tests/regression NAMES
