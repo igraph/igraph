@@ -12,7 +12,7 @@
 
 #include <limits.h>
 
-#include <igraph_random.h>
+#include "igraph_random.h"
 
 
 /*
