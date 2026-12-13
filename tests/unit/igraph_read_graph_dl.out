@@ -22,6 +22,16 @@ edges: {
 0 1
 1 2
 }
-foo bar baz 
+"foo" "bar" "baz" 
 0.5 2 
+
+Labels with surrounding whitespace:
+directed: true
+vcount: 3
+edges: {
+0 1
+1 2
+2 0
+}
+"A" "B" "C" 
 
