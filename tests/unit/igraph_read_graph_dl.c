@@ -98,6 +98,25 @@ int main(void) {
     /* Too few matrix rows */
     CHECK_ERROR(read_dl_string(&graph, "dl n=3\ndata:\n0 1 0\n0 0 1\n"), IGRAPH_PARSEERROR);
 
+    /* Data uses more vertices than declared */
+    EXPECT_WARNING(read_dl_string(&graph, "dl n=2\nformat = edgelist1\ndata:\n1 2\n2 3\n"),
+                   "More vertices than specified in `DL' file.");
+    IGRAPH_ASSERT(igraph_vcount(&graph) == 3);
+    igraph_destroy(&graph);
+
+    /* Node list: data on the line after DATA:, vertex with no neighbors beyond declared count */
+    EXPECT_WARNING(read_dl_string(&graph, "dl\nformat = nodelist1\nn = 2\ndata:\n1 2\n3\n"),
+                   "More vertices than specified in `DL' file.");
+    IGRAPH_ASSERT(igraph_vcount(&graph) == 3);
+    IGRAPH_ASSERT(igraph_ecount(&graph) == 1);
+    igraph_destroy(&graph);
+
+    /* Embedded label that is not in the labels: list */
+    CHECK_ERROR(read_dl_string(&graph, "dl n=3\nformat = edgelist1\nlabels:\nx,y,z\nlabels embedded:\ndata:\nz x\ny q\n"), IGRAPH_PARSEERROR);
+
+    /* Label count does not match vertex count */
+    CHECK_ERROR(read_dl_string(&graph, "dl n=2\nlabels:\na b c\ndata:\n0 1\n1 0\n"), IGRAPH_PARSEERROR);
+
     VERIFY_FINALLY_STACK();
 
     return 0;

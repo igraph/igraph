@@ -81,6 +81,8 @@ igraph_error_t igraph_read_graph_dl(igraph_t *graph, FILE *instream,
     context.n = -1;
     context.from = 0;
     context.to = 0;
+    context.max_from = 0;
+    context.declared_labels = 0;
     context.errmsg[0] = '\0';
     context.igraph_errno = IGRAPH_SUCCESS;
 
@@ -140,13 +142,16 @@ igraph_error_t igraph_read_graph_dl(igraph_t *graph, FILE *instream,
         }
     }
 
-    /* Check number of vertices */
-    if (n2 > 0) {
-        n = igraph_vector_int_max(&context.edges);
-    } else {
-        n = 0;
+    /* Check number of vertices. With embedded labels, each distinct label is a vertex. */
+    n = n2 > 0 ? igraph_vector_int_max(&context.edges) + 1 : 0;
+    if (igraph_trie_size(&context.trie) > n) {
+        n = igraph_trie_size(&context.trie);
     }
-    if (n >= context.n) {
+    /* A vertex in a node list may have no neighbors. */
+    if (context.max_from > n) {
+        n = context.max_from;
+    }
+    if (n > context.n) {
         IGRAPH_WARNING("More vertices than specified in `DL' file.");
         context.n = n;
     }
@@ -158,6 +163,11 @@ igraph_error_t igraph_read_graph_dl(igraph_t *graph, FILE *instream,
         namevec = (const igraph_strvector_t*) &context.labels;
     } else if (igraph_trie_size(&context.trie) != 0) {
         namevec = igraph_i_trie_borrow_keys(&context.trie);
+    }
+    if (namevec && igraph_strvector_size(namevec) != context.n) {
+        IGRAPH_ERRORF("The number of vertex labels (%" IGRAPH_PRId ") does not match "
+                      "the number of vertices (%" IGRAPH_PRId ") in DL file.",
+                      IGRAPH_PARSEERROR, igraph_strvector_size(namevec), context.n);
     }
     if (namevec) {
         IGRAPH_CHECK(igraph_attribute_record_list_init(&name, 1));

@@ -252,9 +252,15 @@ elabel: LABEL {
       IGRAPH_YY_CHECK(igraph_trie_get(&context->trie, igraph_strvector_get(&context->labels, i), &id));
     }
     igraph_strvector_clear(&context->labels);
+    context->declared_labels = igraph_trie_size(&context->trie);
   }
   IGRAPH_YY_CHECK(igraph_trie_get_len(&context->trie, igraph_dl_yyget_text(scanner),
                                    igraph_dl_yyget_leng(scanner), &trie_id));
+  /* With a labels: list, an embedded label that is not in the list is likely a mistake. */
+  if (context->declared_labels > 0 && trie_id >= context->declared_labels) {
+    IGRAPH_YY_ERRORF("Label '%s' in DL file is not in the list of labels.", IGRAPH_PARSEERROR,
+                     igraph_dl_yyget_text(scanner));
+  }
   IGRAPH_ASSERT(0 <= trie_id && trie_id < IGRAPH_DL_MAX_VERTEX_COUNT);
   $$ = trie_id;
  };
@@ -281,6 +287,9 @@ from: NUM {
                   igraph_dl_yyget_leng(scanner),
                   &context->from));
   IGRAPH_YY_CHECK(igraph_i_dl_check_vid(context->from));
+  if (context->from > context->max_from) {
+    context->max_from = context->from;
+  }
 } ;
 
 tolist: {} | tolist integer {
