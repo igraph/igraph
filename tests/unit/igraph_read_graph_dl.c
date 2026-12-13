@@ -45,7 +45,7 @@ static void print_dl_string(const char *contents) {
     print_graph(&graph);
     if (igraph_cattribute_has_attr(&graph, IGRAPH_ATTRIBUTE_VERTEX, "name")) {
         for (igraph_int_t v = 0; v < igraph_vcount(&graph); v++) {
-            printf("%s ", VAS(&graph, "name", v));
+            printf("\"%s\" ", VAS(&graph, "name", v));
         }
         printf("\n");
     }
@@ -73,6 +73,9 @@ int main(void) {
 
     printf("Embedded labels and weights, vertex count after format:\n");
     print_dl_string("dl\nformat = edgelist1\nn = 3\nlabels embedded:\ndata:\nfoo bar 0.5\nbar baz 2\n");
+
+    printf("Labels with surrounding whitespace:\n");
+    print_dl_string("dl n=3\nformat = fullmatrix\nlabels:\nA , B\t\nC \ndata:\n0 1 0\n0 0 1\n1 0 0\n");
 
     /* Vertex count missing */
     CHECK_ERROR(read_dl_string(&graph, "dl\nformat = edgelist1\ndata:\n1 2\n"), IGRAPH_PARSEERROR);

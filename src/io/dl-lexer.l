@@ -106,8 +106,8 @@ format{whitespace}*[=]{whitespace}*edgelist1{whitespace}* {
 format{whitespace}*[=]{whitespace}*nodelist1{whitespace}* {
   yyextra->mode=2; return FORMATNODELIST1; }
 
-<LABELM>[, ]                               { /* eaten up */ }
-<LABELM>[^, \t\n\r\f\v\0]+{whitespace}*    { return LABEL; }
+<LABELM>[,]|{whitespace}                  { /* eaten up */ }
+<LABELM>[^, \t\n\r\f\v\0]+                { return LABEL; }
 
 <FULLMATRIX>{digit}{whitespace}*          { return DIGIT; }
 <FULLMATRIX>[^ \t\n\r\v\f\0,]+            { return LABEL; }
