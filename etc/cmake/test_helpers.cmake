@@ -28,14 +28,10 @@ function(add_legacy_test FOLDER NAME NAMESPACE)
   )
 
   # Some tests depend on internal igraph headers so we also have to add src/
-  # to the include path even though it's not part of the public API
+  # to the include path even though it's not part of the public API.
+  # The build directory comes first, as for the igraph target itself.
   target_include_directories(
-    ${TARGET_NAME} PRIVATE ${CMAKE_SOURCE_DIR}/src ${CMAKE_BINARY_DIR}/src
-  )
-
-  # Some tests include cs.h from CXSparse
-  target_include_directories(
-    ${TARGET_NAME} PRIVATE ${CMAKE_SOURCE_DIR}/vendor/cs
+    ${TARGET_NAME} PRIVATE ${CMAKE_BINARY_DIR}/src ${CMAKE_SOURCE_DIR}/src
   )
 
   if (MSVC)
