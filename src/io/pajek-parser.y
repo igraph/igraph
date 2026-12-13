@@ -357,8 +357,8 @@ vpword: VP_FONT parstrval {
 
 edgeblock: /* empty */ | edgeblock arcs | edgeblock edges | edgeblock arcslist | edgeblock edgeslist | edgeblock adjmatrix;
 
-arcs:   ARCSLINE NEWLINE arcsdefs        { context->directed=true; }
-      | ARCSLINE number NEWLINE arcsdefs { context->directed=true; };
+arcs:   ARCSLINE NEWLINE arcsdefs        { context->has_arcs_header = true; }
+      | ARCSLINE number NEWLINE arcsdefs { context->has_arcs_header = true; };
 
 arcsdefs: /* empty */ | arcsdefs arcsline;
 
@@ -368,8 +368,8 @@ arcsline: vertex vertex { context->actedge++; } weight edgeparams NEWLINE  {
   IGRAPH_YY_CHECK(igraph_vector_int_push_back(context->vector, $2-1)); }
 ;
 
-edges:   EDGESLINE NEWLINE edgesdefs { context->directed=0; }
-       | EDGESLINE number NEWLINE edgesdefs { context->directed=0; }
+edges:   EDGESLINE NEWLINE edgesdefs { context->has_edges_header = true; }
+       | EDGESLINE number NEWLINE edgesdefs { context->has_edges_header = true; }
 
 edgesdefs: /* empty */ | edgesdefs edgesline;
 
@@ -464,7 +464,7 @@ epword: EP_A parstrval {
      }
 ;
 
-arcslist: ARCSLISTLINE NEWLINE arcslistlines { context->directed=true; };
+arcslist: ARCSLISTLINE NEWLINE arcslistlines { context->has_arcs_header = true; };
 
 arcslistlines: /* empty */ | arcslistlines arclistline;
 
@@ -480,7 +480,7 @@ arclistto: vertex {
   IGRAPH_YY_CHECK(igraph_vector_int_push_back(context->vector, $1-1));
 };
 
-edgeslist: EDGESLISTLINE NEWLINE edgelistlines { context->directed=0; };
+edgeslist: EDGESLISTLINE NEWLINE edgelistlines { context->has_edges_header = true; };
 
 edgelistlines: /* empty */ | edgelistlines edgelistline;
 
@@ -502,7 +502,11 @@ adjmatrix: matrixline NEWLINE adjmatrixlines;
 
 matrixline: MATRIXLINE { context->actfrom=0;
                          context->actto=0;
-                         context->directed=(context->vcount2==0);
+                         if (context->vcount2 == 0) {
+                             context->has_arcs_header = true;
+                         } else {
+                             context->has_edges_header = true;
+                         }
                        };
 
 adjmatrixlines: /* empty */ | adjmatrixlines adjmatrixline;
