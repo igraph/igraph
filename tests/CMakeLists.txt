@@ -1027,6 +1027,7 @@ add_benchmarks(
   igraph_betweenness
   igraph_betweenness_weighted
   igraph_cliques
+  igraph_weighted_cliques
   igraph_closeness_weighted
   coloring
   igraph_decompose
@@ -1041,6 +1042,10 @@ add_benchmarks(
   igraph_layout_umap
   igraph_matrix_transpose
   igraph_maximal_cliques
+  igraph_weighted_cliques
+  igraph_independent_vertex_sets
+  igraph_maximal_independent_vertex_sets
+  igraph_largest_independent_vertex_sets
   igraph_nearest_neighbor_graph
   igraph_neighborhood
   igraph_pagerank
