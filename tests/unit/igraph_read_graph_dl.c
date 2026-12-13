@@ -117,6 +117,9 @@ int main(void) {
     /* Label count does not match vertex count */
     CHECK_ERROR(read_dl_string(&graph, "dl n=2\nlabels:\na b c\ndata:\n0 1\n1 0\n"), IGRAPH_PARSEERROR);
 
+    /* Invalid character; this used to silently end the input */
+    CHECK_ERROR(read_dl_string(&graph, "dl n=3\nformat = edgelist1\ndata:\n1 2\n,\n2 3\n"), IGRAPH_PARSEERROR);
+
     VERIFY_FINALLY_STACK();
 
     return 0;
