@@ -550,7 +550,7 @@ igraph_error_t igraph_full_bipartite(igraph_t *graph,
  * Time complexity: O(|V|+|E|), linear in the number of vertices and
  * edges.
  *
- * \example examples/simple/igraph_bipartite_create.c
+ * \example examples/simple/igraph_create_bipartite.c
  */
 
 igraph_error_t igraph_create_bipartite(igraph_t *graph, const igraph_vector_bool_t *types,
