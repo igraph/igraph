@@ -50,7 +50,9 @@ typedef struct {
     igraph_error_t igraph_errno;
     igraph_vector_int_t *vector;
     igraph_bitset_t *seen;
-    igraph_bool_t directed;
+    igraph_bool_t directed; /* from the section headers, used only if no section has data */
+    igraph_bool_t has_arcs; /* an arc section or one-mode matrix contained data */
+    igraph_bool_t has_edges; /* an edge section or two-mode matrix contained data */
     igraph_int_t vcount, vcount2;
     igraph_int_t actfrom;
     igraph_int_t actto;

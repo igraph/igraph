@@ -63,6 +63,14 @@ void igraph_pajek_yylex_destroy_wrapper (void *scanner ) {
  * vertices of the same type.
  *
  * </para><para>
+ * The graph is directed if the file contains arcs, i.e. at least one line in an
+ * <code>*Arcs</code> or <code>*Arcslist</code> section or a nonzero entry in a
+ * one-mode <code>*Matrix</code> section. Empty sections are ignored, as Pajek
+ * writes both an <code>*Arcs</code> and an <code>*Edges</code> header even when
+ * one of them is empty. If no section contains data, the last section header
+ * decides.
+ *
+ * </para><para>
  * The list of the current limitations:
  * \olist
  * \oli Only <filename>.net</filename> files are supported, Pajek
@@ -70,6 +78,8 @@ void igraph_pajek_yylex_destroy_wrapper (void *scanner ) {
  * \oli Temporal networks (i.e. with time events) are not supported.
  * \oli Graphs with both directed and non-directed edges are not
  * supported, as they cannot be represented in <command>igraph</command>.
+ * Such files are read as directed graphs, with a warning, and each
+ * undirected edge is converted to a single directed arc.
  * \oli Only Pajek networks are supported; permutations, hierarchies,
  * clusters and vectors are not.
  * \oli Multi-relational networks (i.e. networks with multiple edge
@@ -164,6 +174,8 @@ igraph_error_t igraph_read_graph_pajek(igraph_t *graph, FILE *instream) {
     IGRAPH_BITSET_INIT_FINALLY(&seen, 0);
 
     context.directed = false; /* assume undirected until an element implying directedness is encountered */
+    context.has_arcs = false;
+    context.has_edges = false;
     context.vector = &edges;
     context.seen = &seen;
     context.vcount = -1;
@@ -221,8 +233,17 @@ igraph_error_t igraph_read_graph_pajek(igraph_t *graph, FILE *instream) {
         IGRAPH_CHECK(igraph_attribute_record_resize(rec, context.actedge));
     }
 
+    /* Pajek writes both an *Arcs and an *Edges header even when one of the
+     * sections is empty, so directedness is decided by the sections that
+     * contain data. Only if none does, the last section header decides. */
+    if (context.has_arcs && context.has_edges) {
+        IGRAPH_WARNING("Pajek file contains both directed and undirected edges, which igraph does not support. "
+                       "Reading the graph as directed, with each undirected edge converted to a single directed arc.");
+    }
+    const igraph_bool_t directed = (context.has_arcs || context.has_edges) ? context.has_arcs : context.directed;
+
     /* Create graph */
-    IGRAPH_CHECK(igraph_empty(graph, 0, context.directed));
+    IGRAPH_CHECK(igraph_empty(graph, 0, directed));
     IGRAPH_FINALLY(igraph_destroy, graph);
     IGRAPH_CHECK(igraph_add_vertices(graph, context.vcount, &vattrs));
     IGRAPH_CHECK(igraph_add_edges(graph, &edges, &eattrs));
