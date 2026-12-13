@@ -17,10 +17,9 @@
  */
 
 #include <igraph.h>
-#include <unistd.h>
 #include "test_utilities.h"
 
-#define FILENAME "igraph_read_graph_dl.tmp"
+#define FILENAME TEST_TMP_FILE("dl.tmp")
 
 /* Writes 'contents' to a file and reads it back as a DL file. */
 static igraph_error_t read_dl_string(igraph_t *graph, const char *contents) {
@@ -33,7 +32,7 @@ static igraph_error_t read_dl_string(igraph_t *graph, const char *contents) {
     IGRAPH_ASSERT(file != NULL);
     igraph_error_t err = igraph_read_graph_dl(graph, file, IGRAPH_DIRECTED);
     fclose(file);
-    unlink(FILENAME);
+    remove(FILENAME);
 
     return err;
 }

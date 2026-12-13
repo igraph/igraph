@@ -17,7 +17,6 @@
  */
 
 #include <igraph.h>
-#include <unistd.h>
 #include "test_utilities.h"
 
 int main(void) {
@@ -40,7 +39,7 @@ int main(void) {
     SETVAS(&g_in, "vertex_attr", 2, "vertex_name2");
     SETVAS(&g_in, "vertex_attr", 3, "vertex_name3");
 
-    char filename[] = "ncol.tmp";
+    const char *filename = TEST_TMP_FILE("ncol.tmp");
     file = fopen(filename, "w");
     IGRAPH_ASSERT(file != NULL); /* make sure that the file was created successfully */
 
@@ -63,7 +62,7 @@ int main(void) {
     print_attributes(&g_out);
 
     fclose(file);
-    unlink(filename);
+    remove(filename);
     igraph_destroy(&g_in);
     igraph_destroy(&g_out);
 

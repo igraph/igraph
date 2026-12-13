@@ -20,7 +20,6 @@
 */
 #include <igraph.h>
 #include <stdio.h>
-#include <unistd.h>     /* unlink */
 
 #include "test_utilities.h"
 
@@ -118,16 +117,14 @@ int main(void) {
     fclose(ifile);
 
     /* Write it back */
-    ofile = fopen("test2.graphml", "w");
-    /* If we can't create the test file, just skip the test */
-    if (ofile) {
-        if ((result = igraph_write_graph_graphml(&g, ofile, /*prefixattr=*/ true))) {
-            printf("Received unexpected return code: %d\n", result);
-            return 1;
-        }
-        fclose(ofile);
-        unlink("test2.graphml");
+    ofile = fopen(TEST_TMP_FILE("test2.graphml"), "w");
+    IGRAPH_ASSERT(ofile != NULL);
+    if ((result = igraph_write_graph_graphml(&g, ofile, /*prefixattr=*/ true))) {
+        printf("Received unexpected return code: %d\n", result);
+        return 1;
     }
+    fclose(ofile);
+    remove(TEST_TMP_FILE("test2.graphml"));
     dump_graph("Directed graph:\n", &g);
     dump_vertex_attribute_bool("gender", &g);
     dump_vertex_attribute_string("color", &g);

@@ -130,6 +130,16 @@ void matrix_init_real_row_major(igraph_matrix_t *mat, igraph_int_t nrow, igraph_
 void matrix_chop(igraph_matrix_t *mat, igraph_real_t cutoff);
 void vector_chop(igraph_vector_t *vec, igraph_real_t cutoff);
 
+/* The name of a temporary file to be used by a test; 'name' must be a string
+ * literal. When the test is built by igraph's CMake build system, the file is
+ * placed in the build directory and its name gets a test-specific prefix, which
+ * prevents collisions between tests. Otherwise 'name' is used as is, i.e. the
+ * file is placed in the current working directory. */
+#ifndef IGRAPH_TEST_TMP_PREFIX
+#define IGRAPH_TEST_TMP_PREFIX ""
+#endif
+#define TEST_TMP_FILE(name) IGRAPH_TEST_TMP_PREFIX name
+
 #define VERIFY_FINALLY_STACK() \
     do { if (!IGRAPH_FINALLY_STACK_EMPTY) { \
         IGRAPH_FATALF( \

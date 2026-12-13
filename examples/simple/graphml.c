@@ -21,7 +21,6 @@
 
 #include <igraph.h>
 #include <stdio.h>
-#include <unistd.h> /* unlink */
 
 int main(void) {
     igraph_t graph;
@@ -74,7 +73,7 @@ int main(void) {
         fclose(outfile);
 
         /* Clean up after ourselves */
-        unlink(outfilename);
+        remove(outfilename);
     } else {
         fprintf(stderr, "Could not write output file '%s'.", outfilename);
     }
