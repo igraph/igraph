@@ -60,6 +60,8 @@ static igraph_error_t igraph_i_dl_add_edge_w(igraph_int_t from, igraph_int_t to,
                            igraph_real_t weight,
                            igraph_i_dl_parsedata_t *context);
 static igraph_error_t igraph_i_dl_check_vid(igraph_int_t dl_vid);
+static igraph_error_t igraph_i_dl_end_matrix_row(igraph_i_dl_parsedata_t *context);
+static igraph_error_t igraph_i_dl_check_row_label(const igraph_i_dl_parsedata_t *context, const char *label);
 
 #define scanner context->scanner
 
@@ -147,8 +149,7 @@ labels:       {} /* nothing, empty matrix */
 ;
 
 fullmatrixdata: {} | fullmatrixdata zerooneseq NEWLINE {
-  context->from += 1;
-  context->to = 0;
+  IGRAPH_YY_CHECK(igraph_i_dl_end_matrix_row(context));
  } ;
 
 zerooneseq: | zerooneseq zeroone { } ;
@@ -178,16 +179,15 @@ label: LABEL { IGRAPH_YY_CHECK(igraph_i_dl_add_str(igraph_dl_yyget_text(scanner)
                                                    igraph_dl_yyget_leng(scanner),
                                                    context)); };
 
-labeledmatrixlines: labeledmatrixline {
-                 context->from += 1;
-                 context->to = 0;
-               }
-             | labeledmatrixlines labeledmatrixline {
-                 context->from += 1;
-                 context->to = 0;
-               };
+labeledmatrixlines: labeledmatrixline | labeledmatrixlines labeledmatrixline ;
 
-labeledmatrixline: LABEL zerooneseq NEWLINE { } ;
+labeledmatrixline: rowlabel zerooneseq NEWLINE {
+                 IGRAPH_YY_CHECK(igraph_i_dl_end_matrix_row(context));
+               } ;
+
+rowlabel: LABEL {
+  IGRAPH_YY_CHECK(igraph_i_dl_check_row_label(context, igraph_dl_yyget_text(scanner)));
+} ;
 
 /*-----------------------------------------------------------*/
 
@@ -347,6 +347,36 @@ static igraph_error_t igraph_i_dl_add_edge_w(igraph_int_t from, igraph_int_t to,
   IGRAPH_CHECK(igraph_i_dl_add_edge(from, to, context));
   IGRAPH_CHECK(igraph_vector_push_back(&context->weights, weight));
   return IGRAPH_SUCCESS;
+}
+
+/* Called at the end of each row of an adjacency matrix. Checks the number of
+ * entries in the row, and that the matrix does not have too many rows. */
+static igraph_error_t igraph_i_dl_end_matrix_row(igraph_i_dl_parsedata_t *context) {
+    if (context->from >= context->n) {
+        IGRAPH_ERRORF("The adjacency matrix in the DL file has more than %" IGRAPH_PRId " rows.",
+                      IGRAPH_PARSEERROR, context->n);
+    }
+    if (context->to != context->n) {
+        IGRAPH_ERRORF("Row %" IGRAPH_PRId " of the adjacency matrix in the DL file has "
+                      "%" IGRAPH_PRId " entries instead of %" IGRAPH_PRId ".",
+                      IGRAPH_PARSEERROR, context->from + 1, context->to, context->n);
+    }
+    context->from += 1;
+    context->to = 0;
+    return IGRAPH_SUCCESS;
+}
+
+/* Checks that the row label of a labeled adjacency matrix matches the
+ * column label of the same index, ignoring case, as rows are taken in order. */
+static igraph_error_t igraph_i_dl_check_row_label(const igraph_i_dl_parsedata_t *context, const char *label) {
+    if (context->from < igraph_strvector_size(&context->labels)) {
+        const char *expected = igraph_strvector_get(&context->labels, context->from);
+        if (strcasecmp(label, expected) != 0) {
+            IGRAPH_ERRORF("Row label '%s' does not match column label '%s' in DL file.",
+                          IGRAPH_PARSEERROR, label, expected);
+        }
+    }
+    return IGRAPH_SUCCESS;
 }
 
 /* Raise an error if the vertex index is invalid in the DL file.

@@ -83,6 +83,18 @@ int main(void) {
     /* DIAGONAL ABSENT means that diagonal entries are left out of the data, which is not supported */
     CHECK_ERROR(read_dl_string(&graph, "dl n=2\nformat = fullmatrix diagonal absent\ndata:\n1\n1\n"), IGRAPH_PARSEERROR);
 
+    /* Matrix row too short */
+    CHECK_ERROR(read_dl_string(&graph, "dl n=3\ndata:\n0 1 0\n0 1\n1 0 0\n"), IGRAPH_PARSEERROR);
+
+    /* Matrix row too long */
+    CHECK_ERROR(read_dl_string(&graph, "dl n=2\ndata:\n0 1 0\n1 0\n"), IGRAPH_PARSEERROR);
+
+    /* Row labels must match column labels, as rows are taken in order */
+    CHECK_ERROR(read_dl_string(&graph, "dl n=2\nlabels embedded\ndata:\na b\nb 0 1\na 1 0\n"), IGRAPH_PARSEERROR);
+
+    /* Too few matrix rows */
+    CHECK_ERROR(read_dl_string(&graph, "dl n=3\ndata:\n0 1 0\n0 0 1\n"), IGRAPH_PARSEERROR);
+
     VERIFY_FINALLY_STACK();
 
     return 0;

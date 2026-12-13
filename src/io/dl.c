@@ -123,6 +123,13 @@ igraph_error_t igraph_read_graph_dl(igraph_t *graph, FILE *instream,
         IGRAPH_FATALF("Parser returned unexpected error code (%d) when reading DL file.", err);
     }
 
+    /* Check the number of matrix rows. This is done after parsing so that
+     * syntax errors are reported first. */
+    if (context.type == IGRAPH_DL_MATRIX && context.from != context.n) {
+        IGRAPH_ERRORF("The adjacency matrix in the DL file has %" IGRAPH_PRId " rows instead of %" IGRAPH_PRId ".",
+                      IGRAPH_PARSEERROR, context.from, context.n);
+    }
+
     /* Extend the weight vector, if needed */
     n = igraph_vector_size(&context.weights);
     n2 = igraph_vector_int_size(&context.edges) / 2;
