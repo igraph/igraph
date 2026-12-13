@@ -922,7 +922,7 @@ igraph_error_t igraph_independence_number(const igraph_t *graph, igraph_int_t *n
     clqdata.max_results = IGRAPH_INTEGER_MAX;
 
     IGRAPH_CHECK(igraph_adjlist_init(
-        graph, &clqdata.adj_list, IGRAPH_ALL, IGRAPH_LOOPS_TWICE, IGRAPH_MULTIPLE
+        graph, &clqdata.adj_list, IGRAPH_ALL, IGRAPH_NO_LOOPS, IGRAPH_NO_MULTIPLE
     ));
     IGRAPH_FINALLY(igraph_adjlist_destroy, &clqdata.adj_list);
 
