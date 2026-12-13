@@ -138,4 +138,4 @@ format{whitespace}*[=]{whitespace}*nodelist1{whitespace}* {
                           }
                         }
 
-<*>. { return 0; }
+<*>. { return ERROR; }

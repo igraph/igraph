@@ -92,14 +92,14 @@ static igraph_error_t igraph_i_dl_check_row_label(const igraph_i_dl_parsedata_t 
 %token DATA             "data:"
 %token LABELS           "labels:"
 %token LABELSEMBEDDED   "labels embedded:"
-%token FORMATFULLMATRIX
-%token FORMATEDGELIST1
-%token FORMATNODELIST1
+%token FORMATFULLMATRIX "format = fullmatrix"
+%token FORMATEDGELIST1  "format = edgelist1"
+%token FORMATNODELIST1  "format = nodelist1"
 %token DIGIT            "binary digit"
 %token LABEL            "label"
-%token EOFF
+%token EOFF             "end of input"
 %token END 0            "end of file" /* friendly name for $end */
-%token ERROR
+%token ERROR            "invalid character"
 
 %%
 
