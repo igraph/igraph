@@ -218,24 +218,26 @@ static igraph_error_t leiden_fastmove_vertices(
          * the processing order, and thus the distribution of results, depend on
          * the vertex ordering of the graph. vertex_order is no longer needed for its
          * original purpose and is reused as a buffer here. Since each neighbour is
-         * added at most once, its capacity of n is sufficient. */
+         * added at most once, its size of n is sufficient. */
         if (best_cluster != current_cluster) {
             *changed = true;
             VECTOR(*membership)[v] = best_cluster;
 
-            igraph_vector_int_clear(&vertex_order);
+            igraph_int_t nb_unstable = 0;
             for (igraph_int_t i = 0; i < degree; i++) {
                 igraph_int_t e = VECTOR(*edges)[i];
                 igraph_int_t u = IGRAPH_OTHER(graph, e, v);
                 if (IGRAPH_BIT_TEST(vertex_is_stable, u) && VECTOR(*membership)[u] != best_cluster) {
-                    igraph_vector_int_push_back(&vertex_order, u); /* reserved */
+                    VECTOR(vertex_order)[nb_unstable++] = u;
                     IGRAPH_BIT_CLEAR(vertex_is_stable, u);
                 }
             }
-            igraph_vector_int_shuffle(&vertex_order);
-            const igraph_int_t nb_unstable = igraph_vector_int_size(&vertex_order);
-            for (igraph_int_t i = 0; i < nb_unstable; i++) {
-                IGRAPH_CHECK(igraph_dqueue_int_push(&unstable_vertices, VECTOR(vertex_order)[i]));
+            /* Fisher-Yates shuffle, interleaved with adding to the queue. */
+            for (igraph_int_t i = nb_unstable; i > 0; i--) {
+                igraph_int_t k = RNG_INTEGER(0, i - 1);
+                igraph_int_t u = VECTOR(vertex_order)[k];
+                VECTOR(vertex_order)[k] = VECTOR(vertex_order)[i - 1];
+                IGRAPH_CHECK(igraph_dqueue_int_push(&unstable_vertices, u));
             }
         }
 
