@@ -24,6 +24,33 @@
 
 #include "test_utilities.h"
 
+#define FILENAME TEST_TMP_FILE("directedness.net")
+
+/* Writes 'contents' to a file and reads it back as a Pajek file. */
+static igraph_error_t read_pajek_string(igraph_t *graph, const char *contents) {
+    FILE *file = fopen(FILENAME, "wb");
+    IGRAPH_ASSERT(file != NULL);
+    IGRAPH_ASSERT(fputs(contents, file) >= 0);
+    fclose(file);
+
+    file = fopen(FILENAME, "rb");
+    IGRAPH_ASSERT(file != NULL);
+    igraph_error_t err = igraph_read_graph_pajek(graph, file);
+    fclose(file);
+    remove(FILENAME);
+
+    return err;
+}
+
+/* Checks the directedness and edge count of the graph read from 'contents'. */
+static void check_directedness(const char *contents, igraph_bool_t directed, igraph_int_t ecount) {
+    igraph_t g;
+    read_pajek_string(&g, contents);
+    IGRAPH_ASSERT(igraph_is_directed(&g) == directed);
+    IGRAPH_ASSERT(igraph_ecount(&g) == ecount);
+    igraph_destroy(&g);
+}
+
 int main(void) {
     igraph_t g;
     igraph_bool_t simple;
@@ -98,6 +125,35 @@ int main(void) {
     IGRAPH_ASSERT(simple);
 
     igraph_destroy(&g);
+
+    /* Directedness is decided by the sections that contain data. Pajek writes
+     * both an *Arcs and an *Edges header, leaving one of them empty. */
+    check_directedness("*Vertices 3\n*Arcs\n1 2\n2 3\n*Edges\n", IGRAPH_DIRECTED, 2);
+    check_directedness("*Vertices 3\n*Arcs\n*Edges\n1 2\n", IGRAPH_UNDIRECTED, 1);
+    check_directedness("*Vertices 3\n*Edges\n1 2\n*Arcs\n", IGRAPH_UNDIRECTED, 1);
+    check_directedness("*Vertices 3\n*Arcslist\n1 2 3\n*Edgeslist\n", IGRAPH_DIRECTED, 2);
+
+    /* Without data, the graph is directed only if all section headers are for arcs. */
+    check_directedness("*Vertices 3\n*Arcs\n", IGRAPH_DIRECTED, 0);
+    check_directedness("*Vertices 3\n*Edges\n", IGRAPH_UNDIRECTED, 0);
+    check_directedness("*Vertices 3\n*Arcs\n*Edges\n", IGRAPH_UNDIRECTED, 0);
+    check_directedness("*Vertices 3\n*Edges\n*Arcs\n", IGRAPH_UNDIRECTED, 0);
+
+    /* Mixed directed/undirected files are read as directed, with a warning. */
+    {
+        const char *mixed[] = {
+            "*Vertices 3\n*Arcs\n1 2\n*Edges\n2 3\n",
+            "*Vertices 3\n*Edges\n2 3\n*Arcs\n1 2\n"
+        };
+        for (igraph_int_t i = 0; i < 2; i++) {
+            EXPECT_WARNING(read_pajek_string(&g, mixed[i]),
+                           "Pajek file contains both directed and undirected edges, which igraph does not support. "
+                           "Reading the graph as directed, with each undirected edge converted to a single directed arc.");
+            IGRAPH_ASSERT(igraph_is_directed(&g));
+            IGRAPH_ASSERT(igraph_ecount(&g) == 2);
+            igraph_destroy(&g);
+        }
+    }
 
     VERIFY_FINALLY_STACK();
 
