@@ -524,7 +524,7 @@ static igraph_error_t igraph_i_separators_store(igraph_vector_int_list_t *separa
  * Time complexity: O(n|V|^3), |V| is the number of vertices, n is the
  * number of separators.
  *
- * \example examples/simple/igraph_minimal_separators.c
+ * \example examples/simple/igraph_all_minimal_st_separators.c
  */
 
 igraph_error_t igraph_all_minimal_st_separators(

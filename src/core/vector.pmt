@@ -2667,7 +2667,7 @@ void FUNCTION(igraph_vector, rotate_left)(TYPE(igraph_vector) *v, igraph_int_t n
  *   of Computer Programming. \eme Addison-Wesley, 3rd edition, 1998, page 145.
  * \endclist
  *
- * \example examples/simple/igraph_fisher_yates_shuffle.c
+ * \example examples/simple/igraph_vector_shuffle.c
  */
 
 void FUNCTION(igraph_vector, shuffle)(TYPE(igraph_vector) *v) {
