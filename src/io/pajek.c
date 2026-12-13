@@ -54,21 +54,13 @@ void igraph_pajek_yylex_destroy_wrapper (void *scanner ) {
  * Only a subset of the Pajek format is implemented. This is partially
  * because there is no formal specification for this format, but also because
  * <command>igraph</command> does not support some Pajek features, like
- * mixed graphs.
+ * mixed directed/undirected graphs.
  *
  * </para><para>
  * Starting from version 0.6.1 igraph reads bipartite (two-mode)
  * graphs from Pajek files and adds the \c type Boolean vertex attribute for
  * them. Warnings are given for invalid edges, i.e. edges connecting
  * vertices of the same type.
- *
- * </para><para>
- * The graph is directed if the file contains arcs, i.e. at least one line in an
- * <code>*Arcs</code> or <code>*Arcslist</code> section or a nonzero entry in a
- * one-mode <code>*Matrix</code> section. Empty sections are ignored, as Pajek
- * writes both an <code>*Arcs</code> and an <code>*Edges</code> header even when
- * one of them is empty. If no section contains data, the last section header
- * decides.
  *
  * </para><para>
  * The list of the current limitations:
@@ -173,9 +165,10 @@ igraph_error_t igraph_read_graph_pajek(igraph_t *graph, FILE *instream) {
 
     IGRAPH_BITSET_INIT_FINALLY(&seen, 0);
 
-    context.directed = false; /* assume undirected until an element implying directedness is encountered */
     context.has_arcs = false;
     context.has_edges = false;
+    context.has_arcs_header = false;
+    context.has_edges_header = false;
     context.vector = &edges;
     context.seen = &seen;
     context.vcount = -1;
@@ -235,12 +228,15 @@ igraph_error_t igraph_read_graph_pajek(igraph_t *graph, FILE *instream) {
 
     /* Pajek writes both an *Arcs and an *Edges header even when one of the
      * sections is empty, so directedness is decided by the sections that
-     * contain data. Only if none does, the last section header decides. */
+     * contain data. If none does, the graph is directed only if all section
+     * headers are for arcs. The order of the sections is not meaningful. */
     if (context.has_arcs && context.has_edges) {
         IGRAPH_WARNING("Pajek file contains both directed and undirected edges, which igraph does not support. "
                        "Reading the graph as directed, with each undirected edge converted to a single directed arc.");
     }
-    const igraph_bool_t directed = (context.has_arcs || context.has_edges) ? context.has_arcs : context.directed;
+    const igraph_bool_t directed = (context.has_arcs || context.has_edges)
+                                   ? context.has_arcs
+                                   : (context.has_arcs_header && !context.has_edges_header);
 
     /* Create graph */
     IGRAPH_CHECK(igraph_empty(graph, 0, directed));
