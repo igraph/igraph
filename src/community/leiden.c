@@ -157,7 +157,12 @@ static igraph_error_t leiden_fastmove_vertices(
             }
         }
 
-        /* Calculate maximum diff */
+        /* Calculate maximum diff. Ties between equally good clusters are broken
+         * uniformly at random by reservoir sampling. Choosing e.g. the first one
+         * in the order of the incidence list would make the distribution of results
+         * depend on the vertex ordering of the graph. If the current cluster is
+         * among the best ones, the vertex stays. */
+        igraph_int_t tie_count = 0; /* 0 means that the current cluster is the best */
         best_cluster = current_cluster;
         max_diff = VECTOR(edge_weights_per_cluster)[current_cluster];
         if (directed) {
@@ -182,6 +187,14 @@ static igraph_error_t leiden_fastmove_vertices(
             if (diff > max_diff) {
                 best_cluster = c;
                 max_diff = diff;
+                tie_count = 1;
+            } else if (diff == max_diff && tie_count > 0) {
+                /* The tie_count-th equally good cluster replaces the current choice
+                 * with probability 1/tie_count. */
+                tie_count++;
+                if (RNG_INTEGER(0, tie_count - 1) == 0) {
+                    best_cluster = c;
+                }
             }
             VECTOR(edge_weights_per_cluster)[c] = 0.0;
             IGRAPH_BIT_CLEAR(neighbor_cluster_added, c);
@@ -200,18 +213,29 @@ static igraph_error_t leiden_fastmove_vertices(
         /* Mark vertex as stable */
         IGRAPH_BIT_SET(vertex_is_stable, v);
 
-        /* Add stable neighbours that are not part of the new cluster to the queue */
+        /* Add stable neighbours that are not part of the new cluster to the queue,
+         * in random order. Adding them in the order of the incidence list would make
+         * the processing order, and thus the distribution of results, depend on
+         * the vertex ordering of the graph. vertex_order is no longer needed for its
+         * original purpose and is reused as a buffer here. Since each neighbour is
+         * added at most once, its capacity of n is sufficient. */
         if (best_cluster != current_cluster) {
             *changed = true;
             VECTOR(*membership)[v] = best_cluster;
 
+            igraph_vector_int_clear(&vertex_order);
             for (igraph_int_t i = 0; i < degree; i++) {
                 igraph_int_t e = VECTOR(*edges)[i];
                 igraph_int_t u = IGRAPH_OTHER(graph, e, v);
                 if (IGRAPH_BIT_TEST(vertex_is_stable, u) && VECTOR(*membership)[u] != best_cluster) {
-                    IGRAPH_CHECK(igraph_dqueue_int_push(&unstable_vertices, u));
+                    igraph_vector_int_push_back(&vertex_order, u); /* reserved */
                     IGRAPH_BIT_CLEAR(vertex_is_stable, u);
                 }
+            }
+            igraph_vector_int_shuffle(&vertex_order);
+            const igraph_int_t nb_unstable = igraph_vector_int_size(&vertex_order);
+            for (igraph_int_t i = 0; i < nb_unstable; i++) {
+                IGRAPH_CHECK(igraph_dqueue_int_push(&unstable_vertices, VECTOR(vertex_order)[i]));
             }
         }
 
