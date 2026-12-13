@@ -32,6 +32,7 @@
 #include "core/interruption.h"
 #include "spatial/spatial_internal.h"
 
+#include <cmath> /* std::isnan */
 #include <vector>
 
 template <typename Metric, igraph_int_t Dimension>
@@ -148,7 +149,7 @@ igraph_error_t igraph_nearest_neighbor_graph(igraph_t *graph,
 
     const igraph_int_t dimension = igraph_matrix_ncol(points);
 
-    if (isnan(cutoff)) {
+    if (std::isnan(cutoff)) {
         IGRAPH_ERROR("The cutoff must not be NaN.", IGRAPH_EINVAL);
     }
 
