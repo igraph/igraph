@@ -363,6 +363,7 @@ arcs:   ARCSLINE NEWLINE arcsdefs        { context->directed=true; }
 arcsdefs: /* empty */ | arcsdefs arcsline;
 
 arcsline: vertex vertex { context->actedge++; } weight edgeparams NEWLINE  {
+  context->has_arcs = true;
   IGRAPH_YY_CHECK(igraph_vector_int_push_back(context->vector, $1-1));
   IGRAPH_YY_CHECK(igraph_vector_int_push_back(context->vector, $2-1)); }
 ;
@@ -373,6 +374,7 @@ edges:   EDGESLINE NEWLINE edgesdefs { context->directed=0; }
 edgesdefs: /* empty */ | edgesdefs edgesline;
 
 edgesline: vertex vertex { context->actedge++; } weight edgeparams NEWLINE {
+  context->has_edges = true;
   IGRAPH_YY_CHECK(igraph_vector_int_push_back(context->vector, $1-1));
   IGRAPH_YY_CHECK(igraph_vector_int_push_back(context->vector, $2-1)); }
 ;
@@ -473,6 +475,7 @@ arctolist: /* empty */ | arctolist arclistto;
 arclistfrom: vertex { context->actfrom=$1-1; };
 
 arclistto: vertex {
+  context->has_arcs = true;
   IGRAPH_YY_CHECK(igraph_vector_int_push_back(context->vector, context->actfrom));
   IGRAPH_YY_CHECK(igraph_vector_int_push_back(context->vector, $1-1));
 };
@@ -488,6 +491,7 @@ edgetolist: /* empty */ | edgetolist edgelistto;
 edgelistfrom: vertex { context->actfrom=$1-1; };
 
 edgelistto: vertex {
+  context->has_edges = true;
   IGRAPH_YY_CHECK(igraph_vector_int_push_back(context->vector, context->actfrom));
   IGRAPH_YY_CHECK(igraph_vector_int_push_back(context->vector, $1-1));
 };
@@ -510,11 +514,13 @@ adjmatrixnumbers: /* empty */ | adjmatrixentry adjmatrixnumbers;
 adjmatrixentry: number {
   if ($1 != 0) {
     if (context->vcount2==0) {
+      context->has_arcs = true;
       context->actedge++;
       IGRAPH_YY_CHECK(add_numeric_edge_attribute("weight", $1, context));
       IGRAPH_YY_CHECK(igraph_vector_int_push_back(context->vector, context->actfrom));
       IGRAPH_YY_CHECK(igraph_vector_int_push_back(context->vector, context->actto));
     } else if (context->vcount2 + context->actto < context->vcount) {
+      context->has_edges = true;
       context->actedge++;
       IGRAPH_YY_CHECK(add_numeric_edge_attribute("weight", $1, context));
       IGRAPH_YY_CHECK(igraph_vector_int_push_back(context->vector, context->actfrom));
