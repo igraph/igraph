@@ -26,7 +26,7 @@
 
 /* Required for MSVC intrinsics such as __popcnt and __popcnt64 */
 #ifdef _MSC_VER
-    #include "intrin.h"
+    #include <intrin.h>
 #endif
 
 IGRAPH_BEGIN_C_DECLS
