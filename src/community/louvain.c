@@ -435,10 +435,16 @@ static igraph_error_t igraph_i_community_multilevel_step(
 
             /* debug("Remove %ld all: %lf Inside: %lf\n", ni, -weight_all, -2*weight_inside + weight_loop); */
 
-            /* Find new community to join with the best modification gain */
+            /* Find new community to join with the best modification gain.
+             * Ties between equally good communities are broken uniformly at random.
+             * Choosing e.g. the community with the lowest ID instead would make the
+             * distribution of results depend on the vertex ordering of the graph.
+             * If the current community is among the best ones, the vertex stays. */
             max_q_gain = 0;
             max_weight = weight_inside;
             n = igraph_vector_int_size(&links_community);
+            igraph_int_t tie_count = 0;
+            igraph_bool_t old_is_best = false;
 
             for (igraph_int_t j = 0; j < n; j++) {
                 igraph_int_t c = VECTOR(links_community)[j];
@@ -452,7 +458,25 @@ static igraph_error_t igraph_i_community_multilevel_step(
                     new_id = c;
                     max_q_gain = q_gain;
                     max_weight = w;
+                    tie_count = 1;
+                    old_is_best = (c == old_id);
+                } else if (q_gain == max_q_gain && tie_count > 0) {
+                    /* Reservoir sampling: the tie_count-th equally good community
+                     * replaces the current choice with probability 1/tie_count. */
+                    tie_count++;
+                    if (c == old_id) {
+                        old_is_best = true;
+                    }
+                    if (RNG_INTEGER(0, tie_count - 1) == 0) {
+                        new_id = c;
+                        max_weight = w;
+                    }
                 }
+            }
+
+            if (old_is_best) {
+                new_id = old_id;
+                max_weight = weight_inside;
             }
 
             /* debug("Added vertex %ld to community %ld (gain %lf).\n", ni, new_id, (double) max_q_gain); */
