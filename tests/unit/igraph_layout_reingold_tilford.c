@@ -31,6 +31,7 @@ int main(void) {
     f = fopen("igraph_layout_reingold_tilford.in", "r");
     IGRAPH_ASSERT(f != NULL);
     igraph_read_graph_edgelist(&g, f, /* n = */ 0, IGRAPH_DIRECTED);
+    fclose(f);
     igraph_matrix_init(&coords, 0, 0);
 
     igraph_layout_reingold_tilford(&g, &coords, IGRAPH_IN, /* roots = */ NULL, /* rootlevel = */ NULL);
