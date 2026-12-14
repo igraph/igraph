@@ -26,6 +26,16 @@ void print_result(igraph_t *g, igraph_vector_t *weights, igraph_int_t start_vid,
     printf("result: ");
     print_real(stdout, result, "%g");
     printf(", from %" IGRAPH_PRId " to %" IGRAPH_PRId "\n\n", from, to);
+
+    /* The distance from 'from' to 'to' must be the reported pseudo-diameter. */
+    if (from >= 0) {
+        igraph_matrix_t dist;
+        igraph_matrix_init(&dist, 0, 0);
+        igraph_distances(g, weights, &dist, igraph_vss_1(from), igraph_vss_1(to),
+                         directed ? IGRAPH_OUT : IGRAPH_ALL);
+        IGRAPH_ASSERT(MATRIX(dist, 0, 0) == result);
+        igraph_matrix_destroy(&dist);
+    }
 }
 
 int main(void) {
@@ -123,6 +133,16 @@ int main(void) {
     for (i = 0; i < 5; i ++) {
         print_result(&g, &weights, i, 0, 1);
     }
+    igraph_vector_destroy(&weights);
+    igraph_destroy(&g);
+
+    /* The pseudo-diameter path is 1 -> 2 -> 0. Starting from 0, there is a tie
+     * between the out- and in-eccentricity of 1, which used to make 'from' and
+     * 'to' swapped. */
+    printf("Directed graph where the pseudo-diameter path ends at the start vertex.\n");
+    igraph_vector_init_int(&weights, 4, 1, 1, 1, 1);
+    igraph_small(&g, 3, IGRAPH_DIRECTED, 0,1, 0,2, 1,2, 2,0, -1);
+    print_result(&g, &weights, 0, true, true);
     igraph_vector_destroy(&weights);
     igraph_destroy(&g);
 
