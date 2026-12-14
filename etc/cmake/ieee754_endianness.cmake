@@ -1,6 +1,6 @@
 include(CheckCSourceRuns)
 
-cmake_push_check_state(RESET)
+cmake_push_check_state()
 
 # Check whether IEEE754 doubles are laid out in little-endian order. We do this
 # only when not cross-compiling; during cross-compilation, the host architecture
@@ -18,11 +18,13 @@ in which case you need to make sure that this is the case on your own.\
 ")
 else()
     if(NOT DEFINED CACHE{IEEE754_DOUBLE_ENDIANNESS_MATCHES})
+        # try_run() ignores CMAKE_REQUIRED_DEFINITIONS; pass them so that quirks apply.
         try_run(
             IEEE754_DOUBLE_ENDIANNESS_TEST_EXIT_CODE
             IEEE754_DOUBLE_ENDIANNESS_TEST_COMPILES
             ${CMAKE_BINARY_DIR}
             ${PROJECT_SOURCE_DIR}/etc/cmake/ieee754_endianness_check.c
+            COMPILE_DEFINITIONS ${CMAKE_REQUIRED_DEFINITIONS}
             RUN_OUTPUT_VARIABLE IEEE754_DOUBLE_ENDIANNESS_TEST_RESULT
         )
         # Strip trailing newline, which is necessary on some platforms (such as node.js)
