@@ -290,6 +290,63 @@ int main(void) {
     igraph_vector_destroy(&bet);
     igraph_destroy(&g);
 
+    printf("\nNormalized betweenness\n");
+    printf("==========================================================\n");
+
+    igraph_vector_init(&bet, 0);
+
+    /* The center of a star has normalized betweenness 1. */
+    printf("Undirected star:\n");
+    igraph_star(&g, 5, IGRAPH_STAR_UNDIRECTED, 0);
+    igraph_betweenness(&g, NULL, &bet, igraph_vss_all(), IGRAPH_UNDIRECTED, true);
+    print_vector(&bet);
+    igraph_destroy(&g);
+
+    printf("Mutual directed star:\n");
+    igraph_star(&g, 5, IGRAPH_STAR_MUTUAL, 0);
+    igraph_betweenness(&g, NULL, &bet, igraph_vss_all(), IGRAPH_DIRECTED, true);
+    print_vector(&bet);
+    printf("Mutual directed star, undirected paths:\n");
+    igraph_betweenness(&g, NULL, &bet, igraph_vss_all(), IGRAPH_UNDIRECTED, true);
+    print_vector(&bet);
+    igraph_destroy(&g);
+
+    printf("Undirected path:\n");
+    igraph_ring(&g, 4, IGRAPH_UNDIRECTED, /* mutual */ false, /* circular */ false);
+    igraph_betweenness(&g, NULL, &bet, igraph_vss_all(), IGRAPH_UNDIRECTED, true);
+    print_vector(&bet);
+    printf("Undirected path, cutoff 2:\n");
+    igraph_betweenness_cutoff(&g, NULL, &bet, igraph_vss_all(), IGRAPH_UNDIRECTED, true, 2);
+    print_vector(&bet);
+    igraph_destroy(&g);
+
+    printf("Directed path:\n");
+    igraph_ring(&g, 4, IGRAPH_DIRECTED, /* mutual */ false, /* circular */ false);
+    igraph_betweenness(&g, NULL, &bet, igraph_vss_all(), IGRAPH_DIRECTED, true);
+    print_vector(&bet);
+    igraph_destroy(&g);
+
+    /* There are no vertex pairs to normalize by when n <= 2; scores are zero. */
+    printf("Two vertices:\n");
+    igraph_full(&g, 2, IGRAPH_UNDIRECTED, IGRAPH_NO_LOOPS);
+    igraph_betweenness(&g, NULL, &bet, igraph_vss_all(), IGRAPH_UNDIRECTED, true);
+    print_vector(&bet);
+    igraph_destroy(&g);
+
+    printf("Singleton graph:\n");
+    igraph_empty(&g, 1, IGRAPH_DIRECTED);
+    igraph_betweenness(&g, NULL, &bet, igraph_vss_all(), IGRAPH_DIRECTED, true);
+    print_vector(&bet);
+    igraph_destroy(&g);
+
+    printf("Null graph:\n");
+    igraph_empty(&g, 0, IGRAPH_UNDIRECTED);
+    igraph_betweenness(&g, NULL, &bet, igraph_vss_all(), IGRAPH_UNDIRECTED, true);
+    print_vector(&bet);
+    igraph_destroy(&g);
+
+    igraph_vector_destroy(&bet);
+
     printf("\n37x37 grid graph\n");
     printf("==========================================================\n");
 

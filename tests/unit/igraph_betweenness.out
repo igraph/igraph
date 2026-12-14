@@ -106,6 +106,27 @@ Empty graph
 ==========================================================
 ( 0 0 )
 
+Normalized betweenness
+==========================================================
+Undirected star:
+( 1 0 0 0 0 )
+Mutual directed star:
+( 1 0 0 0 0 )
+Mutual directed star, undirected paths:
+( 1 0 0 0 0 )
+Undirected path:
+( 0 0.666667 0.666667 0 )
+Undirected path, cutoff 2:
+( 0 0.333333 0.333333 0 )
+Directed path:
+( 0 0.333333 0.333333 0 )
+Two vertices:
+( 0 0 )
+Singleton graph:
+( 0 )
+Null graph:
+( )
+
 37x37 grid graph
 ==========================================================
 Max betweenness: 36094.891693

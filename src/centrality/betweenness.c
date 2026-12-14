@@ -481,10 +481,10 @@ static igraph_error_t betweenness_check_weights(
  *        vertices is calculated.
  * \param directed If true, directed paths will be considered
  *        for directed graphs. It is ignored for undirected graphs.
- * \param normalized Whether to normalize betweenness scores by the number of
- *        vertex pairs. In directed graphs, the number of ordered vertex pairs
- *        is used; in undirected graphs, the number of unordered vertex pairs
- *        is used.
+ * \param normalized Whether to normalize the betweenness score of each vertex
+ *        by the number of vertex pairs, excluding the vertex itself. In directed
+ *        graphs, the number of ordered vertex pairs is used; in undirected graphs,
+ *        the number of unordered vertex pairs is used.
  * \return Error code:
  *        \c IGRAPH_ENOMEM, not enough memory for temporary data.
  *        \c IGRAPH_EINVVID, invalid vertex ID passed in \p vids.
@@ -530,10 +530,10 @@ igraph_error_t igraph_betweenness(
  *        vertices is calculated.
  * \param directed If true, directed paths will be considered
  *        for directed graphs. It is ignored for undirected graphs.
- * \param normalized Whether to normalize betweenness scores by the number of
- *        vertex pairs. In directed graphs, the number of ordered vertex pairs
- *        is used; in undirected graphs, the number of unordered vertex pairs
- *        is used.
+ * \param normalized Whether to normalize the betweenness score of each vertex
+ *        by the number of vertex pairs, excluding the vertex itself. In directed
+ *        graphs, the number of ordered vertex pairs is used; in undirected graphs,
+ *        the number of unordered vertex pairs is used.
  * \param cutoff The maximal length of paths that will be considered.
  *        If negative or \ref IGRAPH_UNLIMITED, the exact betweenness will be
  *        calculated, and there will be no upper limit on path lengths.
@@ -693,9 +693,12 @@ igraph_error_t igraph_betweenness_cutoff(
     }
 
     /* The betweenness calculation is always done for all _ordered_ vertex pairs.
-     * We only need to correct for this in undirected graphs when normalized=false. */
+     * When normalizing, divide by the number of ordered pairs of vertices other
+     * than v, (n-1)(n-2). This gives the same result for undirected graphs as
+     * dividing the undirected scores by the number of unordered pairs. When
+     * there are no such pairs (n <= 2), all scores are zero and are left as is. */
     if (normalized) {
-        normalization_factor = 1.0 / (no_of_nodes * (no_of_nodes - 1.0));
+        normalization_factor = no_of_nodes > 2 ? 1.0 / ((no_of_nodes - 1.0) * (no_of_nodes - 2.0)) : 1.0;
     } else {
         normalization_factor = directed ? 1.0 : 0.5;
     }
