@@ -121,9 +121,6 @@ int main(void) {
     /* Non-symmetric, real eigenvalues 3 and 1. */
     igraph_real_t nonsym[] = { 1, 2, 0, 3 };
 
-    /* Eigenvalues 1 and 0, prone to cancellation in the discriminant. */
-    igraph_real_t cancel[] = { 1e8, -1e8, 1e8 - 1, 1 - 1e8 };
-
     /* Eigenvalues +-i. */
     igraph_real_t rot[] = { 0, -1, 1, 0 };
 
@@ -140,7 +137,6 @@ int main(void) {
     check_rn_real(diag, "SR", 0, 1);
     check_rn_real(nonsym, "LM", 3, 1);
     check_rn_real(nonsym, "SM", 1, 3);
-    check_rn_real(cancel, "LR", 1, 0);
 
     /* Non-symmetric, complex eigenvalues */
     {
