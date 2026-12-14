@@ -2,14 +2,8 @@ include(CheckCCompilerFlag)
 
 # Definitions and options set in this file with add_compile_definitions() and
 # add_compile_options() apply to igraph's targets only. They are not seen by CMake's
-# feature checks (check_symbol_exists() etc.).
-
-# mingw-w64 selects its C99-conforming printf/scanf family when a POSIX or GNU
-# feature-test macro is defined, which igraph used to do. Request it explicitly so
-# that numbers such as long double, NaN and infinity are formatted consistently.
-if(MINGW)
-  add_compile_definitions(__USE_MINGW_ANSI_STDIO=1)
-endif()
+# feature checks (check_symbol_exists() etc.). Anything that must also affect the
+# checks belongs in quirks.cmake.
 
 if(MSVC)
   add_compile_options(/FS)

@@ -2,7 +2,7 @@ include(CheckCXXSourceCompiles)
 
 # Check whether the compiler supports the __builtin_add_overflow() and __builtin_mul_overflow()
 # builtins. These are present in recent GCC-compatible compilers.
-cmake_push_check_state(RESET)
+cmake_push_check_state()
 
 check_cxx_source_compiles("
     int main(void) {

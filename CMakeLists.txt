@@ -56,7 +56,11 @@ project(
 # Include some compiler-related helpers and set global compiler options
 include(compilers)
 
-# Detect is certain attributes are supported by the compiler
+# Platform-specific workarounds. These must be set up before any feature checks are run,
+# so that the checks see the same definitions as the build.
+include(quirks)
+
+# Detect if certain attributes are supported by the compiler
 include(attribute_support)
 
 # Set default symbol visibility to hidden

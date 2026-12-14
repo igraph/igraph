@@ -1,7 +1,7 @@
 include(CheckCXXSourceCompiles)
 include(CheckTypeSize)
 
-cmake_push_check_state(RESET)
+cmake_push_check_state()
 
 # Check whether the compiler supports the _BitScanForward64() intrinsic
 check_cxx_source_compiles("
