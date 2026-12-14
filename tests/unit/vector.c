@@ -210,6 +210,15 @@ int main(void) {
     printf(" %" IGRAPH_PRId "", (igraph_int_t)igraph_vector_sum(&v));
     printf(" %" IGRAPH_PRId "\n", (igraph_int_t)igraph_vector_prod(&v));
 
+    /* igraph_vector_sum() processes the vector in blocks of eight elements,
+     * check lengths with and without a remainder. */
+    for (igraph_int_t n = 0; n <= 20; n++) {
+        igraph_vector_t w;
+        igraph_vector_init_range(&w, 1, n + 1);
+        IGRAPH_ASSERT(igraph_vector_sum(&w) == n * (n + 1) / 2);
+        igraph_vector_destroy(&w);
+    }
+
     printf("Test igraph_vector_remove_section\n");
     igraph_vector_remove_section(&v, 2, 4);
     print_vector_format(&v, stdout, "%g");
