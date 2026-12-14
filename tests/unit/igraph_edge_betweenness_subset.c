@@ -307,6 +307,86 @@ int main(void) {
         igraph_vector_int_destroy(&source_vec);
     }
 
+    printf("\nNormalized\n");
+    printf("==========================================================\n");
+
+    {
+        igraph_vector_t res, full;
+        igraph_vector_int_t dup_vec;
+
+        igraph_vector_init(&res, 0);
+        igraph_vector_init(&full, 0);
+
+        /* Path 0-1-2-3, a single source and a single target. */
+        igraph_path_graph(&g, 4, IGRAPH_UNDIRECTED, false);
+        printf("Path, sources {0}, targets {3}\n");
+        igraph_edge_betweenness_subset(&g, NULL, &res,
+                                  igraph_vss_1(0), igraph_vss_1(3), igraph_ess_all(IGRAPH_EDGEORDER_ID),
+                                  IGRAPH_UNDIRECTED, false);
+        print_vector(&res);
+        igraph_edge_betweenness_subset(&g, NULL, &res,
+                                  igraph_vss_1(0), igraph_vss_1(3), igraph_ess_all(IGRAPH_EDGEORDER_ID),
+                                  IGRAPH_UNDIRECTED, true);
+        print_vector(&res);
+
+        /* Disjoint sources and targets, vertices with nonzero scores that are
+         * only sources or only targets. */
+        printf("Path, sources {0, 1}, targets {2, 3}\n");
+        igraph_edge_betweenness_subset(&g, NULL, &res,
+                                  igraph_vss_range(0, 2), igraph_vss_range(2, 4), igraph_ess_all(IGRAPH_EDGEORDER_ID),
+                                  IGRAPH_UNDIRECTED, false);
+        print_vector(&res);
+        igraph_edge_betweenness_subset(&g, NULL, &res,
+                                  igraph_vss_range(0, 2), igraph_vss_range(2, 4), igraph_ess_all(IGRAPH_EDGEORDER_ID),
+                                  IGRAPH_UNDIRECTED, true);
+        print_vector(&res);
+        igraph_destroy(&g);
+
+        /* Star with center 0, overlapping sources and targets. */
+        igraph_star(&g, 5, IGRAPH_STAR_UNDIRECTED, 0);
+        printf("Star, sources {1, 2}, targets {2, 3, 4}\n");
+        igraph_edge_betweenness_subset(&g, NULL, &res,
+                                  igraph_vss_range(1, 3), igraph_vss_range(2, 5), igraph_ess_all(IGRAPH_EDGEORDER_ID),
+                                  IGRAPH_UNDIRECTED, false);
+        print_vector(&res);
+        igraph_edge_betweenness_subset(&g, NULL, &res,
+                                  igraph_vss_range(1, 3), igraph_vss_range(2, 5), igraph_ess_all(IGRAPH_EDGEORDER_ID),
+                                  IGRAPH_UNDIRECTED, true);
+        print_vector(&res);
+        igraph_destroy(&g);
+
+        /* With all vertices as sources and targets, the result equals
+         * normalized edge betweenness. */
+        igraph_rng_seed(igraph_rng_default(), 42);
+        for (igraph_int_t k = 0; k < 2; k++) {
+            const igraph_bool_t directed = k == 1;
+            igraph_erdos_renyi_game_gnm(&g, 20, 40, directed, IGRAPH_SIMPLE_SW, false);
+            igraph_edge_betweenness_subset(&g, NULL, &res,
+                                      igraph_vss_all(), igraph_vss_all(), igraph_ess_all(IGRAPH_EDGEORDER_ID),
+                                      directed, true);
+            igraph_edge_betweenness(&g, NULL, &full, igraph_ess_all(IGRAPH_EDGEORDER_ID), directed, true);
+            IGRAPH_ASSERT(igraph_vector_all_almost_e(&res, &full, 1e-10));
+            igraph_destroy(&g);
+        }
+
+        /* Duplicate sources or targets are rejected. */
+        igraph_path_graph(&g, 4, IGRAPH_UNDIRECTED, false);
+        igraph_vector_int_init_int(&dup_vec, 2, 1, 1);
+        CHECK_ERROR(igraph_edge_betweenness_subset(&g, NULL, &res,
+                                              igraph_vss_vector(&dup_vec), igraph_vss_all(), igraph_ess_all(IGRAPH_EDGEORDER_ID),
+                                              IGRAPH_UNDIRECTED, false),
+                    IGRAPH_EINVAL);
+        CHECK_ERROR(igraph_edge_betweenness_subset(&g, NULL, &res,
+                                              igraph_vss_all(), igraph_vss_vector(&dup_vec), igraph_ess_all(IGRAPH_EDGEORDER_ID),
+                                              IGRAPH_UNDIRECTED, false),
+                    IGRAPH_EINVAL);
+        igraph_vector_int_destroy(&dup_vec);
+        igraph_destroy(&g);
+
+        igraph_vector_destroy(&full);
+        igraph_vector_destroy(&res);
+    }
+
     VERIFY_FINALLY_STACK();
 
     return 0;
