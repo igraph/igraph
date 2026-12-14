@@ -1,22 +1,14 @@
 include(CheckCCompilerFlag)
 
-# Enable POSIX features. This needs to be set here instead of in source files so
-# that it affects CMake-based feature tests.
-#
-# See:
-#  - https://pubs.opengroup.org/onlinepubs/007904875/functions/xsh_chap02_02.html
-#  - https://www.gnu.org/software/libc/manual/html_node/Feature-Test-Macros.html
-add_compile_definitions(_POSIX_C_SOURCE=200809L)
+# Definitions and options set in this file with add_compile_definitions() and
+# add_compile_options() apply to igraph's targets only. They are not seen by CMake's
+# feature checks (check_symbol_exists() etc.).
 
-# On some Apple systems, with some compilers, defining _POSIX_C_SOURCE causes compilation
-# failures when including C++ headers. Defining _DARWIN_C_SOURCE explicitly usually fixes
-# this. Refs: https://trac.macports.org/ticket/60655 and https://trac.macports.org/ticket/73145
-# This is claimed to be due to _POSIX_C_SOURCE disabling APIs that C++ headers rely on
-# on some systems. _DARWIN_C_SOURCE re-enables these APIs, but _GNU_SOURCE alone does not
-# necessarily do so. Using different global defined for C and C++ is problematic with CMake,
-# so instead of restricting _POSIX_C_SOURCE to C, we define _DARWIN_C_SOURCE.
-if(APPLE)
-  add_compile_definitions(_DARWIN_C_SOURCE)
+# mingw-w64 selects its C99-conforming printf/scanf family when a POSIX or GNU
+# feature-test macro is defined, which igraph used to do. Request it explicitly so
+# that numbers such as long double, NaN and infinity are formatted consistently.
+if(MINGW)
+  add_compile_definitions(__USE_MINGW_ANSI_STDIO=1)
 endif()
 
 if(MSVC)
