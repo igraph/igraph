@@ -29,19 +29,19 @@ void run_bench(const igraph_t *graph, const igraph_vector_t *weights, int rep, c
     igraph_vector_int_init(&edges, vcount - 1);
 
     snprintf(msg, sizeof(msg) / sizeof(msg[0]),
-             "%s, vcount=%" IGRAPH_PRId ", ecount=%" IGRAPH_PRId ", unweigthed, %dx",
+             "%s, vcount=%" IGRAPH_PRId ", ecount=%" IGRAPH_PRId ", unweighted, %dx",
              name, vcount, ecount, rep);
     BENCH(msg, REPEAT(igraph_minimum_spanning_tree(graph, &edges, NULL, IGRAPH_MST_UNWEIGHTED), rep));
 
     snprintf(msg, sizeof(msg) / sizeof(msg[0]),
              "%s, vcount=%" IGRAPH_PRId ", ecount=%" IGRAPH_PRId ", Prim, %dx",
              name, vcount, ecount, rep);
-    BENCH(msg, REPEAT(igraph_minimum_spanning_tree(graph, &edges, weights, IGRAPH_MST_UNWEIGHTED), rep));
+    BENCH(msg, REPEAT(igraph_minimum_spanning_tree(graph, &edges, weights, IGRAPH_MST_PRIM), rep));
 
     snprintf(msg, sizeof(msg) / sizeof(msg[0]),
              "%s, vcount=%" IGRAPH_PRId ", ecount=%" IGRAPH_PRId ", Kruskal, %dx",
              name, vcount, ecount, rep);
-    BENCH(msg, REPEAT(igraph_minimum_spanning_tree(graph, &edges, weights, IGRAPH_MST_UNWEIGHTED), rep));
+    BENCH(msg, REPEAT(igraph_minimum_spanning_tree(graph, &edges, weights, IGRAPH_MST_KRUSKAL), rep));
 
     printf("\n");
 
