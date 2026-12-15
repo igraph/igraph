@@ -581,6 +581,8 @@ igraph_error_t igraph_write_graph_pajek(const igraph_t *graph, FILE *outstream) 
 
     /* Write vertices */
     if (write_vertex_attrs) {
+        const igraph_int_t vx_num_count = igraph_vector_int_size(&vx_numa);
+        const igraph_int_t vx_str_count = igraph_vector_int_size(&vx_stra);
         for (igraph_int_t i = 0; i < no_of_nodes; i++) {
             igraph_int_t id = bipartite ? VECTOR(bip_index)[i] : i;
 
@@ -633,7 +635,7 @@ igraph_error_t igraph_write_graph_pajek(const igraph_t *graph, FILE *outstream) 
             }
 
             /* numeric parameters */
-            for (igraph_int_t j = 0; j < igraph_vector_int_size(&vx_numa); j++) {
+            for (igraph_int_t j = 0; j < vx_num_count; j++) {
                 igraph_int_t idx = VECTOR(vx_numa)[j];
                 IGRAPH_CHECK(igraph_i_attribute_get_numeric_vertex_attr(
                                  graph, vnumnames[idx], igraph_vss_1(id), &numv));
@@ -642,7 +644,7 @@ igraph_error_t igraph_write_graph_pajek(const igraph_t *graph, FILE *outstream) 
             }
 
             /* string parameters */
-            for (igraph_int_t j = 0; j < igraph_vector_int_size(&vx_stra); j++) {
+            for (igraph_int_t j = 0; j < vx_str_count; j++) {
                 igraph_int_t idx = VECTOR(vx_stra)[j];
                 IGRAPH_CHECK(igraph_i_attribute_get_string_vertex_attr(
                                  graph, vstrnames[idx], igraph_vss_1(id), &strv));
@@ -700,6 +702,8 @@ igraph_error_t igraph_write_graph_pajek(const igraph_t *graph, FILE *outstream) 
         }
     }
 
+    const igraph_int_t ex_num_count = igraph_vector_int_size(&ex_numa);
+    const igraph_int_t ex_str_count = igraph_vector_int_size(&ex_stra);
     for (igraph_int_t i = 0; !IGRAPH_EIT_END(eit); IGRAPH_EIT_NEXT(eit), i++) {
         igraph_int_t edge = IGRAPH_EIT_GET(eit);
         igraph_int_t from, to;
@@ -720,7 +724,7 @@ igraph_error_t igraph_write_graph_pajek(const igraph_t *graph, FILE *outstream) 
         }
 
         /* numeric parameters */
-        for (igraph_int_t j = 0; j < igraph_vector_int_size(&ex_numa); j++) {
+        for (igraph_int_t j = 0; j < ex_num_count; j++) {
             igraph_int_t idx = VECTOR(ex_numa)[j];
             IGRAPH_CHECK(igraph_i_attribute_get_numeric_edge_attr(
                              graph, enumnames[idx], igraph_ess_1(edge), &numv));
@@ -729,7 +733,7 @@ igraph_error_t igraph_write_graph_pajek(const igraph_t *graph, FILE *outstream) 
         }
 
         /* string parameters */
-        for (igraph_int_t j = 0; j < igraph_vector_int_size(&ex_stra); j++) {
+        for (igraph_int_t j = 0; j < ex_str_count; j++) {
             igraph_int_t idx = VECTOR(ex_stra)[j];
             IGRAPH_CHECK(igraph_i_attribute_get_string_edge_attr(
                              graph, estrnames[idx], igraph_ess_1(edge), &strv));

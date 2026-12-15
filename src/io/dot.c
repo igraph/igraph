@@ -205,6 +205,7 @@ igraph_error_t igraph_write_graph_dot(const igraph_t *graph, FILE* outstream) {
     const char *edgeop = directed ? "->" : "--";
     igraph_strvector_t gnames, vnames, enames;
     igraph_vector_int_t gtypes, vtypes, etypes;
+    igraph_int_t gattr_count, vattr_count, eattr_count;
     igraph_vector_t numv;
     igraph_strvector_t strv;
     igraph_vector_bool_t boolv;
@@ -220,6 +221,9 @@ igraph_error_t igraph_write_graph_dot(const igraph_t *graph, FILE* outstream) {
                  &gnames, &gtypes,
                  &vnames, &vtypes,
                  &enames, &etypes));
+    gattr_count = igraph_vector_int_size(&gtypes);
+    vattr_count = igraph_vector_int_size(&vtypes);
+    eattr_count = igraph_vector_int_size(&etypes);
 
     IGRAPH_VECTOR_INIT_FINALLY(&numv, 0);
     IGRAPH_STRVECTOR_INIT_FINALLY(&strv, 0);
@@ -237,9 +241,9 @@ igraph_error_t igraph_write_graph_dot(const igraph_t *graph, FILE* outstream) {
     }
 
     /* Write the graph attributes */
-    if (igraph_vector_int_size(&gtypes) > 0) {
+    if (gattr_count > 0) {
         CHECK(fprintf(outstream, "  graph [\n"));
-        for (igraph_int_t i = 0; i < igraph_vector_int_size(&gtypes); i++) {
+        for (igraph_int_t i = 0; i < gattr_count; i++) {
             const char *name;
             name = igraph_strvector_get(&gnames, i);
             IGRAPH_CHECK(dot_escape(name, &buf));
@@ -269,10 +273,10 @@ igraph_error_t igraph_write_graph_dot(const igraph_t *graph, FILE* outstream) {
     if (no_of_nodes > 0) {
         dot_warn_attribute_types(&vnames, &vtypes, "vertex");
     }
-    if (igraph_vector_int_size(&vtypes) > 0) {
+    if (vattr_count > 0) {
         for (igraph_int_t i = 0; i < no_of_nodes; i++) {
             CHECK(fprintf(outstream, "  %" IGRAPH_PRId " [\n", i));
-            for (igraph_int_t j = 0; j < igraph_vector_int_size(&vtypes); j++) {
+            for (igraph_int_t j = 0; j < vattr_count; j++) {
                 const char *name;
                 name = igraph_strvector_get(&vnames, j);
                 IGRAPH_CHECK(dot_escape(name, &buf));
@@ -305,12 +309,12 @@ igraph_error_t igraph_write_graph_dot(const igraph_t *graph, FILE* outstream) {
     if (no_of_edges > 0) {
         dot_warn_attribute_types(&enames, &etypes, "edge");
     }
-    if (igraph_vector_int_size(&etypes) > 0) {
+    if (eattr_count > 0) {
         for (igraph_int_t i = 0; i < no_of_edges; i++) {
             igraph_int_t from = IGRAPH_FROM(graph, i);
             igraph_int_t to = IGRAPH_TO(graph, i);
             CHECK(fprintf(outstream, "  %" IGRAPH_PRId " %s %" IGRAPH_PRId " [\n", from, edgeop, to));
-            for (igraph_int_t j = 0; j < igraph_vector_int_size(&etypes); j++) {
+            for (igraph_int_t j = 0; j < eattr_count; j++) {
                 const char *name;
                 name = igraph_strvector_get(&enames, j);
                 IGRAPH_CHECK(dot_escape(name, &buf));

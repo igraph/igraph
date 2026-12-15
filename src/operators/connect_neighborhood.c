@@ -231,7 +231,8 @@ igraph_error_t igraph_graph_power(const igraph_t *graph, igraph_t *res,
 
     for (igraph_int_t i = 0; i < no_of_nodes; i++) {
         igraph_vector_int_t *tmp = igraph_adjlist_get(&al, i);
-        for (igraph_int_t j = 0; j < igraph_vector_int_size(tmp); j++) {
+        const igraph_int_t neighbor_count = igraph_vector_int_size(tmp);
+        for (igraph_int_t j = 0; j < neighbor_count; j++) {
             if (dir || i < VECTOR(*tmp)[j]) {
                 igraph_vector_int_push_back(&edges, i); /* initial space reserved */
                 igraph_vector_int_push_back(&edges, VECTOR(*tmp)[j]); /* initial space reserved */

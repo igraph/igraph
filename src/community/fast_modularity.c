@@ -831,7 +831,8 @@ igraph_error_t igraph_community_fastgreedy(const igraph_t *graph,
                 continue;
             }
             debug("Community #%" IGRAPH_PRId "\n ", i);
-            for (j = 0; j < igraph_vector_ptr_size(&communities.e[i].neis); j++) {
+            const igraph_int_t neis_count = igraph_vector_ptr_size(&communities.e[i].neis);
+            for (j = 0; j < neis_count; j++) {
                 p1 = (igraph_i_fastgreedy_commpair*)VECTOR(communities.e[i].neis)[j];
                 debug(" (%" IGRAPH_PRId ",%" IGRAPH_PRId ",%.4f)", p1->first, p1->second, *p1->dq);
             }

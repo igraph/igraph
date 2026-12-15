@@ -418,7 +418,8 @@ static igraph_error_t igraph_i_graphml_parser_state_finish_parsing(struct igraph
     IGRAPH_FINALLY(igraph_attribute_record_list_destroy, &gattr);
 
     /* Add default attribute values for vertices where needed */
-    for (i = 0; i < igraph_vector_ptr_size(&state->v_attrs); i++) {
+    const igraph_int_t vattr_count = igraph_vector_ptr_size(&state->v_attrs);
+    for (i = 0; i < vattr_count; i++) {
         igraph_i_graphml_attribute_record_t *graphmlrec =
             VECTOR(state->v_attrs)[i];
         igraph_attribute_record_t *rec = &graphmlrec->record;
@@ -447,7 +448,8 @@ static igraph_error_t igraph_i_graphml_parser_state_finish_parsing(struct igraph
     }
 
     /* Add default attribute values for edges where needed */
-    for (i = 0; i < igraph_vector_ptr_size(&state->e_attrs); i++) {
+    const igraph_int_t eattr_count = igraph_vector_ptr_size(&state->e_attrs);
+    for (i = 0; i < eattr_count; i++) {
         igraph_i_graphml_attribute_record_t *graphmlrec =
             VECTOR(state->e_attrs)[i];
         igraph_attribute_record_t *rec = &graphmlrec->record;
@@ -477,7 +479,8 @@ static igraph_error_t igraph_i_graphml_parser_state_finish_parsing(struct igraph
     }
 
     /* Add default graph attribute values where needed */
-    for (i = 0; i < igraph_vector_ptr_size(&state->g_attrs); i++) {
+    const igraph_int_t gattr_count = igraph_vector_ptr_size(&state->g_attrs);
+    for (i = 0; i < gattr_count; i++) {
         igraph_i_graphml_attribute_record_t *graphmlrec =
             VECTOR(state->g_attrs)[i];
         igraph_attribute_record_t *rec = &graphmlrec->record;
@@ -1710,6 +1713,7 @@ igraph_error_t igraph_write_graph_graphml(const igraph_t *graph, FILE *outstream
     igraph_eit_t it;
     igraph_strvector_t gnames, vnames, enames;
     igraph_vector_int_t gtypes, vtypes, etypes;
+    igraph_int_t gattr_count, vattr_count, eattr_count;
     igraph_int_t i;
     igraph_vector_t numv;
     igraph_strvector_t strv;
@@ -1760,9 +1764,12 @@ igraph_error_t igraph_write_graph_graphml(const igraph_t *graph, FILE *outstream
                                 &gnames, &gtypes,
                                 &vnames, &vtypes,
                                 &enames, &etypes));
+    gattr_count = igraph_vector_int_size(&gtypes);
+    vattr_count = igraph_vector_int_size(&vtypes);
+    eattr_count = igraph_vector_int_size(&etypes);
 
     /* graph attributes */
-    for (i = 0; i < igraph_vector_int_size(&gtypes); i++) {
+    for (i = 0; i < gattr_count; i++) {
         const char *name; char *name_escaped;
         name = igraph_strvector_get(&gnames, i);
         IGRAPH_CHECK(igraph_i_xml_escape(name, &name_escaped, "graph attribute name"));
@@ -1788,7 +1795,7 @@ igraph_error_t igraph_write_graph_graphml(const igraph_t *graph, FILE *outstream
     }
 
     /* vertex attributes */
-    for (i = 0; i < igraph_vector_int_size(&vtypes); i++) {
+    for (i = 0; i < vattr_count; i++) {
         const char *name; char *name_escaped;
         name = igraph_strvector_get(&vnames, i);
         IGRAPH_CHECK(igraph_i_xml_escape(name, &name_escaped, "vertex attribute name"));
@@ -1814,7 +1821,7 @@ igraph_error_t igraph_write_graph_graphml(const igraph_t *graph, FILE *outstream
     }
 
     /* edge attributes */
-    for (i = 0; i < igraph_vector_int_size(&etypes); i++) {
+    for (i = 0; i < eattr_count; i++) {
         const char *name; char *name_escaped;
         name = igraph_strvector_get(&enames, i);
         IGRAPH_CHECK(igraph_i_xml_escape(name, &name_escaped, "edge attribute name"));
@@ -1846,7 +1853,7 @@ igraph_error_t igraph_write_graph_graphml(const igraph_t *graph, FILE *outstream
 
     /* Write the graph atributes before anything else */
 
-    for (i = 0; i < igraph_vector_int_size(&gtypes); i++) {
+    for (i = 0; i < gattr_count; i++) {
         const char *name; char *name_escaped;
         if (VECTOR(gtypes)[i] == IGRAPH_ATTRIBUTE_NUMERIC) {
             name = igraph_strvector_get(&gnames, i);
@@ -1914,7 +1921,7 @@ igraph_error_t igraph_write_graph_graphml(const igraph_t *graph, FILE *outstream
             IGRAPH_ERROR("Write failed.", IGRAPH_EFILE);
         }
 
-        for (i = 0; i < igraph_vector_int_size(&vtypes); i++) {
+        for (i = 0; i < vattr_count; i++) {
             if (VECTOR(vtypes)[i] == IGRAPH_ATTRIBUTE_NUMERIC) {
                 name = igraph_strvector_get(&vnames, i);
                 IGRAPH_CHECK(igraph_i_attribute_get_numeric_vertex_attr(graph, name,
@@ -1995,7 +2002,7 @@ igraph_error_t igraph_write_graph_graphml(const igraph_t *graph, FILE *outstream
             IGRAPH_ERROR("Write failed.", IGRAPH_EFILE);
         }
 
-        for (i = 0; i < igraph_vector_int_size(&etypes); i++) {
+        for (i = 0; i < eattr_count; i++) {
             if (VECTOR(etypes)[i] == IGRAPH_ATTRIBUTE_NUMERIC) {
                 name = igraph_strvector_get(&enames, i);
                 IGRAPH_CHECK(igraph_i_attribute_get_numeric_edge_attr(graph, name,

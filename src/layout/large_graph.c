@@ -275,7 +275,8 @@ igraph_error_t igraph_layout_lgl(const igraph_t *graph, igraph_matrix_t *res,
             igraph_int_t k;
             IGRAPH_ALLOW_INTERRUPTION();
             IGRAPH_CHECK(igraph_incident(graph, &eids, vid, IGRAPH_ALL, IGRAPH_LOOPS));
-            for (k = 0; k < igraph_vector_int_size(&eids); k++) {
+            const igraph_int_t incident_count = igraph_vector_int_size(&eids);
+            for (k = 0; k < incident_count; k++) {
                 igraph_int_t eid = VECTOR(eids)[k];
                 igraph_int_t from = IGRAPH_FROM(graph, eid), to = IGRAPH_TO(graph, eid);
                 if ((from != vid && igraph_2dgrid_in(&grid, from)) ||
@@ -289,6 +290,7 @@ igraph_error_t igraph_layout_lgl(const igraph_t *graph, igraph_matrix_t *res,
         /* Step 3: let the springs spring          */
         /*-----------------------------------------*/
 
+        const igraph_int_t active_edge_count = igraph_vector_int_size(&edges);
         maxchange = epsilon + 1;
         while (it < maxit && maxchange > epsilon) {
             igraph_int_t jj;
@@ -305,7 +307,7 @@ igraph_error_t igraph_layout_lgl(const igraph_t *graph, igraph_matrix_t *res,
             maxchange = 0;
 
             /* attractive "forces" along the edges */
-            for (jj = 0; jj < igraph_vector_int_size(&edges); jj++) {
+            for (jj = 0; jj < active_edge_count; jj++) {
                 igraph_int_t from = IGRAPH_FROM(graph, VECTOR(edges)[jj]);
                 igraph_int_t to = IGRAPH_TO(graph, VECTOR(edges)[jj]);
                 igraph_real_t xd, yd, dist, force;
