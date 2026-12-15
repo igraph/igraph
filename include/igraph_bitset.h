@@ -63,7 +63,7 @@ IGRAPH_BEGIN_C_DECLS
  *
  * Time complexity: O(1).
  */
-#define IGRAPH_BIT_MASK(i) ((igraph_uint_t)(1) << ((i) % IGRAPH_INTEGER_SIZE))
+#define IGRAPH_BIT_MASK(i) ((igraph_uint_t)(1) << ((igraph_uint_t)(i) % IGRAPH_INTEGER_SIZE))
 
 /**
  * \ingroup bitset
@@ -78,11 +78,16 @@ IGRAPH_BEGIN_C_DECLS
  * \verbatim IGRAPH_BIT_SLOT(70) \endverbatim
  * will return 1 if using 64-bit words or 2 if using 32-bit words.
  *
+ * Note that passing negative values here results in undefined behavior.
+ *
  * \param i The bit index whose slot should be determined.
  *
  * Time complexity: O(1).
  */
-#define IGRAPH_BIT_SLOT(i) ((i) / IGRAPH_INTEGER_SIZE)
+/* The index is converted to unsigned so that the division compiles to a shift.
+ * With a signed index, compilers must handle negative values, which adds extra
+ * instructions or even an integer division instruction (GCC with -Os). */
+#define IGRAPH_BIT_SLOT(i) ((igraph_int_t)((igraph_uint_t)(i) / IGRAPH_INTEGER_SIZE))
 
 /**
  * \ingroup bitset
