@@ -1534,9 +1534,10 @@ igraph_error_t igraph_arpack_unpack_complex(igraph_matrix_t *vectors, igraph_mat
     IGRAPH_CHECK(igraph_matrix_init(&new_vectors, nodes, nev * 2));
     IGRAPH_FINALLY(igraph_matrix_destroy, &new_vectors);
 
+    const igraph_int_t vector_count = igraph_matrix_ncol(vectors);
     new_vector_pos = 0;
     vector_pos = 0;
-    for (i = 0; i < nev && vector_pos < igraph_matrix_ncol(vectors); i++) {
+    for (i = 0; i < nev && vector_pos < vector_count; i++) {
         if (MATRIX(*values, i, 1) == 0) {
             /* Real eigenvalue */
             for (j = 0; j < nodes; j++) {
