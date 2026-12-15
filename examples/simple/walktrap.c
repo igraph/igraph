@@ -46,7 +46,8 @@ int main(void) {
 
     no_of_nodes = igraph_vcount(&g);
     printf("Merges:\n");
-    for (i = 0; i < igraph_matrix_int_nrow(&merges); i++) {
+    const igraph_int_t merge_count = igraph_matrix_int_nrow(&merges);
+    for (i = 0; i < merge_count; i++) {
         printf("%2.1" IGRAPH_PRId " + %2." IGRAPH_PRId " -> %2." IGRAPH_PRId " (modularity %4.2f)\n",
                MATRIX(merges, i, 0), MATRIX(merges, i, 1),
                no_of_nodes + i, VECTOR(modularity)[i]);

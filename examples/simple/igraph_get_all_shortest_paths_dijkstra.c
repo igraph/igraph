@@ -29,7 +29,8 @@ void print_and_destroy_items(igraph_vector_int_list_t* vec) {
     /* Sort the paths in a deterministic manner to avoid problems with
      * different qsort() implementations on different platforms */
     igraph_vector_int_list_sort(vec, igraph_vector_int_colex_cmp);
-    for (i = 0; i < igraph_vector_int_list_size(vec); i++) {
+    const igraph_int_t path_count = igraph_vector_int_list_size(vec);
+    for (i = 0; i < path_count; i++) {
         igraph_vector_int_print(igraph_vector_int_list_get_ptr(vec, i));
     }
 

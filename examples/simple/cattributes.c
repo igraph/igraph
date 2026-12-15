@@ -38,7 +38,8 @@ void print_attributes(const igraph_t *g) {
                            &enames, &etypes);
 
     /* graph attributes */
-    for (i = 0; i < igraph_strvector_size(&gnames); i++) {
+    const igraph_int_t gattr_count = igraph_strvector_size(&gnames);
+    for (i = 0; i < gattr_count; i++) {
         printf("%s=", igraph_strvector_get(&gnames, i));
         if (VECTOR(gtypes)[i] == IGRAPH_ATTRIBUTE_NUMERIC) {
             igraph_real_printf(GAN(g, igraph_strvector_get(&gnames, i)));
@@ -50,9 +51,11 @@ void print_attributes(const igraph_t *g) {
     printf("\n");
 
     /* vertex attributes */
-    for (i = 0; i < igraph_vcount(g); i++) {
+    const igraph_int_t vcount = igraph_vcount(g);
+    const igraph_int_t vattr_count = igraph_strvector_size(&vnames);
+    for (i = 0; i < vcount; i++) {
         printf("Vertex %" IGRAPH_PRId ": ", i);
-        for (j = 0; j < igraph_strvector_size(&vnames); j++) {
+        for (j = 0; j < vattr_count; j++) {
             printf("%s=", igraph_strvector_get(&vnames, j));
             if (VECTOR(vtypes)[j] == IGRAPH_ATTRIBUTE_NUMERIC) {
                 igraph_real_printf(VAN(g, igraph_strvector_get(&vnames, j), i));
@@ -65,9 +68,11 @@ void print_attributes(const igraph_t *g) {
     }
 
     /* edge attributes */
-    for (i = 0; i < igraph_ecount(g); i++) {
+    const igraph_int_t ecount = igraph_ecount(g);
+    const igraph_int_t eattr_count = igraph_strvector_size(&enames);
+    for (i = 0; i < ecount; i++) {
         printf("Edge %" IGRAPH_PRId " (%" IGRAPH_PRId "-%" IGRAPH_PRId "): ", i, IGRAPH_FROM(g, i), IGRAPH_TO(g, i));
-        for (j = 0; j < igraph_strvector_size(&enames); j++) {
+        for (j = 0; j < eattr_count; j++) {
             printf("%s=", igraph_strvector_get(&enames, j));
             if (VECTOR(etypes)[j] == IGRAPH_ATTRIBUTE_NUMERIC) {
                 igraph_real_printf(EAN(g, igraph_strvector_get(&enames, j), i));

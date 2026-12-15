@@ -70,7 +70,8 @@ int main(void) {
         igraph_vector_int_update(&pairs, &path);
         igraph_expand_path_to_pairs(&pairs);
         igraph_get_eids(&g, &eids, &pairs, /* directed= */ false, /*error=*/ true);
-        for (e = 0; e < igraph_vector_int_size(&path) - 1; e++) {
+        const igraph_int_t path_edge_count = igraph_vector_int_size(&path) - 1;
+        for (e = 0; e < path_edge_count; e++) {
             igraph_int_t edge = VECTOR(eids)[e];
             igraph_int_t from1 = VECTOR(path)[e];
             igraph_int_t to1 = VECTOR(path)[e + 1];

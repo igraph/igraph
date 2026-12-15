@@ -27,7 +27,7 @@ void show_results(igraph_t *g, igraph_vector_int_t *membership, igraph_matrix_in
     igraph_int_t i, j, no_of_nodes = igraph_vcount(g);
 
     j = igraph_vector_which_max(modularity);
-    for (i = 0; i < igraph_vector_int_size(membership); i++) {
+    for (i = 0; i < no_of_nodes; i++) {
         if (VECTOR(*membership)[i] != MATRIX(*memberships, j, i)) {
             fprintf(f, "WARNING: best membership vector element %" IGRAPH_PRId " does not match the best one in the membership matrix\n", i);
         }
@@ -36,7 +36,8 @@ void show_results(igraph_t *g, igraph_vector_int_t *membership, igraph_matrix_in
     fprintf(f, "Modularities:\n");
     igraph_vector_print(modularity);
 
-    for (i = 0; i < igraph_matrix_int_nrow(memberships); i++) {
+    const igraph_int_t level_count = igraph_matrix_int_nrow(memberships);
+    for (i = 0; i < level_count; i++) {
         for (j = 0; j < no_of_nodes; j++) {
             fprintf(f, "%" IGRAPH_PRId " ", MATRIX(*memberships, i, j));
         }

@@ -32,7 +32,7 @@ int main(void) {
     igraph_vector_int_t perm;
     igraph_bool_t iso;
     igraph_int_t count;
-    igraph_int_t i;
+    igraph_int_t i, color1_size, color2_size;
 
     igraph_rng_seed(igraph_rng_default(), 12345);
 
@@ -51,10 +51,12 @@ int main(void) {
     }
 
     /* Two colors, just counting */
-    for (i = 0; i < igraph_vector_int_size(&color1); i += 2) {
+    color1_size = igraph_vector_int_size(&color1);
+    for (i = 0; i < color1_size; i += 2) {
         VECTOR(color1)[i] = 1;
     }
-    for (i = 0; i < igraph_vector_int_size(&color2); i++) {
+    color2_size = igraph_vector_int_size(&color2);
+    for (i = 0; i < color2_size; i++) {
         VECTOR(color2)[i] = VECTOR(color1)[VECTOR(perm)[i]];
     }
     igraph_count_isomorphisms_vf2(&ring1, &ring2, &color1, &color2, 0, 0, &count, 0, 0, 0);
@@ -73,11 +75,13 @@ int main(void) {
     igraph_ring(&ring2, 80, /*directed=*/ 0, /*mutual=*/ 0, /*circular=*/0);
 
     igraph_vector_int_init(&color2, igraph_vcount(&ring2));
-    for (i = 0; i < igraph_vector_int_size(&color1); i += 2) {
+    color1_size = igraph_vector_int_size(&color1);
+    for (i = 0; i < color1_size; i += 2) {
         VECTOR(color1)[i]   = 0;
         VECTOR(color1)[i + 1] = 1;
     }
-    for (i = 0; i < igraph_vector_int_size(&color2); i += 2) {
+    color2_size = igraph_vector_int_size(&color2);
+    for (i = 0; i < color2_size; i += 2) {
         VECTOR(color2)[i]   = 0;
         VECTOR(color2)[i + 1] = 1;
     }
