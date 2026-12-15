@@ -106,9 +106,9 @@
 #include <vector>
 
 /** Library version as a decimal string "MAJOR.MINOR.PATCH" */
-#define NANOFLANN_VERSION_STRING "2.0.2"
+#define NANOFLANN_VERSION_STRING "2.1.0"
 /** Library version: 0xMMmmPP (MM=Major, mm=minor, PP=patch) */
-#define NANOFLANN_VERSION 0x020002
+#define NANOFLANN_VERSION 0x020100
 
 // Avoid conflicting declaration of min/max macros in Windows headers
 #if !defined(NOMINMAX) && (defined(_WIN32) || defined(_WIN32_) || defined(WIN32) || defined(_WIN64))
@@ -180,6 +180,18 @@ constexpr T pi_const()
  *  specializes it to `true` (see below, C++17 only). */
 template <class Distance>
 struct is_manifold_metric : std::false_type
+{
+};
+
+/** Trait used by KDTreeBaseClass to decide, at compile time, how the
+ *  per-dimension contributions of a distance functor (its `accum_dist()`
+ *  values) combine into a distance: summed (`false`, the default, as in L1 and
+ *  L2) or by taking their maximum (`true`, as in the Chebyshev / L-infinity
+ *  distance of Linf_Adaptor). The choice is resolved by overloading, so the
+ *  search code generated for summing metrics is unchanged. Specialize it to
+ *  `std::true_type` for a custom max-based metric. */
+template <class Distance>
+struct is_max_metric : std::false_type
 {
 };
 
@@ -314,6 +326,41 @@ template <typename ResultType, typename U, typename V>
 inline ResultType diff_as(const U a, const V b)
 {
     return static_cast<ResultType>(a) - static_cast<ResultType>(b);
+}
+
+/** Adds one per-dimension contribution to a running distance: summed for
+ *  summing metrics, or kept as the maximum for max metrics (see
+ *  nanoflann::is_max_metric). */
+template <typename DistanceType>
+inline DistanceType accum_combine(
+    const DistanceType total, const DistanceType contribution, std::false_type)
+{
+    return total + contribution;
+}
+template <typename DistanceType>
+inline DistanceType accum_combine(
+    const DistanceType total, const DistanceType contribution, std::true_type)
+{
+    return std::max(total, contribution);
+}
+
+/** Running distance after the contribution of one dimension grows from
+ *  `old_contribution` to `new_contribution` (a KD-tree search crossing a
+ *  splitting plane). For a max metric, taking the maximum is exact because the
+ *  cut distance along a dimension never decreases along a root-to-leaf path. */
+template <typename DistanceType>
+inline DistanceType accum_replace(
+    const DistanceType total, const DistanceType old_contribution,
+    const DistanceType new_contribution, std::false_type)
+{
+    return total + new_contribution - old_contribution;
+}
+template <typename DistanceType>
+inline DistanceType accum_replace(
+    const DistanceType total, const DistanceType, const DistanceType new_contribution,
+    std::true_type)
+{
+    return std::max(total, new_contribution);
 }
 
 /** Insert (dist, index) into a sorted result buffer (dists, indices) of the
@@ -839,6 +886,57 @@ struct L2_Simple_Adaptor
     }
 };
 
+/** Chebyshev (L-infinity) distance functor: the largest absolute coordinate
+ * difference, max_i |a_i - b_i|. Corresponding distance traits:
+ * nanoflann::metric_Linf
+ *
+ * Distances (and radii given to radiusSearch()) are plain, not squared,
+ * values. The KD-tree search combines the per-dimension `accum_dist()` values
+ * of this metric by taking their maximum, see nanoflann::is_max_metric.
+ *
+ * \tparam T Type of the elements (e.g. double, float, uint8_t)
+ * \tparam DataSource Source of the data, i.e. where the vectors are stored
+ * \tparam _DistanceType Type of distance variables (must be signed). It
+ * defaults to \a T, so for an unsigned \a T (e.g. uint8_t) it must be given
+ * explicitly, e.g. `Linf_Adaptor<uint8_t, MyCloud, int32_t>`.
+ * \tparam IndexType Type of the arguments with which the data can be
+ * accessed (e.g. float, double, int64_t, T*)
+ */
+template <class T, class DataSource, typename _DistanceType = T, typename IndexType = size_t>
+struct Linf_Adaptor
+{
+    using ElementType  = T;
+    using DistanceType = typename detail::checked_distance_type<_DistanceType>::type;
+
+    const DataSource& data_source;
+
+    Linf_Adaptor(const DataSource& _data_source) : data_source(_data_source) {}
+
+    inline DistanceType evalMetric(
+        const T* NANOFLANN_RESTRICT a, const IndexType b_idx, size_t size) const
+    {
+        DistanceType result = DistanceType();
+        for (size_t i = 0; i < size; ++i)
+        {
+            const DistanceType diff =
+                std::abs(detail::diff_as<DistanceType>(a[i], data_source.kdtree_get_pt(b_idx, i)));
+            if (diff > result) result = diff;
+        }
+        return result;
+    }
+
+    template <typename U, typename V>
+    inline DistanceType accum_dist(const U a, const V b, const size_t) const
+    {
+        return std::abs(detail::diff_as<DistanceType>(a, b));
+    }
+};
+
+template <class T, class DataSource, typename DistanceType, typename IndexType>
+struct is_max_metric<Linf_Adaptor<T, DataSource, DistanceType, IndexType>> : std::true_type
+{
+};
+
 /** Metaprogramming helper traits class for the L1 (Manhattan) metric */
 struct metric_L1 : public Metric
 {
@@ -866,6 +964,16 @@ struct metric_L2_Simple : public Metric
     struct traits
     {
         using distance_t = L2_Simple_Adaptor<T, DataSource, T, IndexType>;
+    };
+};
+/** Metaprogramming helper traits class for the Chebyshev (L-infinity)
+ * metric */
+struct metric_Linf : public Metric
+{
+    template <class T, class DataSource, typename IndexType = size_t>
+    struct traits
+    {
+        using distance_t = Linf_Adaptor<T, DataSource, T, IndexType>;
     };
 };
 
@@ -903,12 +1011,12 @@ enum class CoordTopology : uint8_t
 template <typename Scalar>
 inline Scalar so2_signed_diff(const Scalar a, const Scalar b)
 {
-    const Scalar PI   = pi_const<Scalar>();
+    const Scalar kPi  = pi_const<Scalar>();
     Scalar       diff = b - a;
-    if (diff > PI)
-        diff -= 2 * PI;
-    else if (diff < -PI)
-        diff += 2 * PI;
+    if (diff > kPi)
+        diff -= 2 * kPi;
+    else if (diff < -kPi)
+        diff += 2 * kPi;
     return diff;
 }
 
@@ -1901,14 +2009,45 @@ class KDTreeBaseClass
         if (!searchLevel(result_set, vec, bestChild, mindist, dists, epsError)) return false;
 
         DistanceType dst = dists[idx];
-        mindist          = mindist + cut_dist - dst;
-        dists[idx]       = cut_dist;
+        mindist =
+            detail::accum_replace(mindist, dst, cut_dist, typename is_max_metric<Distance>::type());
+        dists[idx] = cut_dist;
         if (mindist * epsError <= result_set.worstDist())
         {
             if (!searchLevel(result_set, vec, otherChild, mindist, dists, epsError)) return false;
         }
         dists[idx] = dst;
         return true;
+    }
+
+    /**
+     * Shared search body of the indices whose nodes live in nodes_ (static and
+     * dynamic sub-trees): manifold metrics need the topology-aware search, the
+     * Euclidean searchLevel() pruning is not admissible for them.
+     */
+    template <class RESULTSET>
+    void searchFromRoot(
+        RESULTSET& result, const ElementType* vec, const SearchParameters& searchParams) const
+    {
+        const Derived&     obj      = static_cast<const Derived&>(*this);
+        const DistanceType epsError = 1 + static_cast<DistanceType>(searchParams.eps);
+
+        distance_vector_t dists;
+        assign(dists, veclen(obj), static_cast<typename distance_vector_t::value_type>(0));
+        const DistanceType dist = computeInitialDistances(obj, vec, dists);
+#if defined(NANOFLANN_HAS_MANIFOLDS)
+        if constexpr (is_manifold_metric<Distance>::value)
+        {
+            // Mutable copy of the root region, carried down the recursion so the
+            // pruning bound is computed against full per-coordinate child arcs.
+            BoundingBox region(root_bbox_);
+            searchLevelManifold(result, vec, nodes_.data(), dist, dists, region, epsError);
+        }
+        else
+#endif
+        {
+            searchLevel(result, vec, nodes_.data(), dist, dists, epsError);
+        }
     }
 
 #if defined(NANOFLANN_HAS_MANIFOLDS)
@@ -2521,17 +2660,18 @@ class KDTreeBaseClass
             return dist;
         }
 #endif
+        const typename is_max_metric<Distance>::type max_metric{};
         for (Dimension i = 0; i < dims; ++i)
         {
             if (vec[i] < obj.root_bbox_[i].low)
             {
                 dists[i] = obj.distance_.accum_dist(vec[i], obj.root_bbox_[i].low, i);
-                dist += dists[i];
+                dist     = detail::accum_combine(dist, dists[i], max_metric);
             }
             else if (vec[i] > obj.root_bbox_[i].high)
             {
                 dists[i] = obj.distance_.accum_dist(vec[i], obj.root_bbox_[i].high, i);
-                dist += dists[i];
+                dist     = detail::accum_combine(dist, dists[i], max_metric);
             }
         }
         return dist;
@@ -2922,28 +3062,7 @@ class KDTreeSingleIndexAdaptor
             throw std::runtime_error(
                 "[nanoflann] findNeighbors() called before building the "
                 "index.");
-        DistanceType epsError = 1 + static_cast<DistanceType>(searchParams.eps);
-
-        // fixed or variable-sized container (depending on DIM)
-        distance_vector_t dists;
-        // Fill it with zeros.
-        auto zero = static_cast<typename RESULTSET::DistanceType>(0);
-        assign(dists, this->veclen(*this), zero);
-        DistanceType dist = this->computeInitialDistances(*this, vec, dists);
-#if defined(NANOFLANN_HAS_MANIFOLDS)
-        if constexpr (is_manifold_metric<Distance>::value)
-        {
-            // Carry a mutable copy of the root region down the recursion so the
-            // pruning bound is computed against full per-coordinate child arcs.
-            typename Base::BoundingBox region(Base::root_bbox_);
-            this->searchLevelManifold(
-                result, vec, Base::nodes_.data(), dist, dists, region, epsError);
-        }
-        else
-#endif
-        {
-            this->searchLevel(result, vec, Base::nodes_.data(), dist, dists, epsError);
-        }
+        this->searchFromRoot(result, vec, searchParams);
 
         if (searchParams.sorted) result.sort();
 
@@ -3325,14 +3444,7 @@ class KDTreeSingleIndexDynamicAdaptor_
         assert(vec);
         if (this->size(*this) == 0) return false;
         if (Base::nodes_.empty()) return false;
-        DistanceType epsError = 1 + static_cast<DistanceType>(searchParams.eps);
-
-        // fixed or variable-sized container (depending on DIM)
-        distance_vector_t dists;
-        // Fill it with zeros.
-        assign(dists, this->veclen(*this), static_cast<typename distance_vector_t::value_type>(0));
-        DistanceType dist = this->computeInitialDistances(*this, vec, dists);
-        this->searchLevel(result, vec, Base::nodes_.data(), dist, dists, epsError);
+        this->searchFromRoot(result, vec, searchParams);
 
         if (searchParams.sorted) result.sort();
 
@@ -3437,6 +3549,10 @@ class KDTreeSingleIndexDynamicAdaptor_
  * nanoflann::metric_L2, nanoflann::metric_L2_Simple, etc. \tparam DIM
  * Dimensionality of data points (e.g. 3 for 3D points) \tparam IndexType
  * Will be typically size_t or int
+ *
+ * \note Metrics: under C++17 this index also accepts the compile-time
+ *       product-manifold metrics (Manifold_Adaptor / metric_Manifold<Space>)
+ *       and, like the static index, returns exact nearest neighbors for them.
  */
 template <typename Distance, class DatasetAdaptor, int32_t DIM = -1, typename IndexType = uint32_t>
 class KDTreeSingleIndexDynamicAdaptor
@@ -4798,18 +4914,22 @@ class KDTreeSingleIndexIncrementalAdaptor
         {
 #if defined(NANOFLANN_INCREMENTAL_INNODE_DISTANCE)
             // Opt-in: compute the node distance from the in-node coordinate cache
-            // as a sum of per-axis accum_dist contributions. This avoids the
-            // dataset_get() indirection and is ~12% faster on KNN, but is only
-            // valid for *additive* (axis-decomposable) metrics — L1, L2,
-            // L2_Simple. Manifold metrics never reach here: findNeighbors
-            // dispatches them to searchLevelIncManifold (which always uses
-            // evalMetric), so the wrap / quaternion-block cases are safe even
-            // when this opt-in is defined.
+            // by combining per-axis accum_dist contributions (summed, or their
+            // maximum for Linf). This avoids the dataset_get() indirection and
+            // is ~12% faster on KNN, but is only valid for axis-decomposable
+            // metrics — L1, L2, L2_Simple, Linf. Manifold metrics never reach
+            // here: findNeighbors dispatches them to searchLevelIncManifold
+            // (which always uses evalMetric), so the wrap / quaternion-block
+            // cases are safe even when this opt-in is defined.
             DistanceType d = DistanceType();
             if (kCacheCoords)
                 for (Size i = 0; i < dim; ++i)
-                    d += distance_.accum_dist(
-                        vec[i], node->pcoord[static_cast<Dimension>(i)], static_cast<Dimension>(i));
+                    d = detail::accum_combine(
+                        d,
+                        distance_.accum_dist(
+                            vec[i], node->pcoord[static_cast<Dimension>(i)],
+                            static_cast<Dimension>(i)),
+                        typename is_max_metric<Distance>::type());
             else
                 d = distance_.evalMetric(vec, node->ptIdx, dim);
 #else
@@ -4841,9 +4961,10 @@ class KDTreeSingleIndexIncrementalAdaptor
 
         searchLevelInc(rs, vec, nearChild, mindist, dists, epsError, dim);
 
-        const DistanceType dst    = dists[axis];
-        const DistanceType newmin = mindist + cut - dst;
-        dists[axis]               = cut;
+        const DistanceType dst = dists[axis];
+        const DistanceType newmin =
+            detail::accum_replace(mindist, dst, cut, typename is_max_metric<Distance>::type());
+        dists[axis] = cut;
         if (newmin * epsError <= rs.worstDist())
             searchLevelInc(rs, vec, farChild, newmin, dists, epsError, dim);
         dists[axis] = dst;
