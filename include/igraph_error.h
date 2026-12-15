@@ -45,18 +45,26 @@ IGRAPH_BEGIN_C_DECLS
  * allowing the compiler to check that the format specifiers match argument types.
  * 'string' is the index of the string-argument and 'first' is the index of the
  * first argument to check against format specifiers.
+ *
+ * IGRAPH_FUNCATTR_COLD marks a function as rarely called. The compiler then
+ * treats branches leading to calls of this function as unlikely, and moves the
+ * code on such branches out of the hot path. It is a hint only and does not
+ * change program behaviour.
  */
 #if defined(__GNUC__)
 /* Compilers that support the GNU C syntax. Use __noreturn__ instead of 'noreturn' as the latter is a macro in C11. */
 #define IGRAPH_FUNCATTR_NORETURN __attribute__((__noreturn__))
 #define IGRAPH_FUNCATTR_PRINTFLIKE(string, first) __attribute__((__format__(printf, string, first)))
+#define IGRAPH_FUNCATTR_COLD __attribute__((__cold__))
 #elif defined(_MSC_VER)
 /* Compilers that support the MSVC syntax. */
 #define IGRAPH_FUNCATTR_NORETURN __declspec(noreturn)
 #define IGRAPH_FUNCATTR_PRINTFLIKE(string, first)
+#define IGRAPH_FUNCATTR_COLD
 #else
 #define IGRAPH_FUNCATTR_NORETURN
 #define IGRAPH_FUNCATTR_PRINTFLIKE(string, first)
+#define IGRAPH_FUNCATTR_COLD
 #endif
 
 /* IGRAPH_PREPROCESSOR_WARNING(reason) is a macro that evaluates to nothing
@@ -433,7 +441,7 @@ IGRAPH_EXPORT igraph_error_handler_t *igraph_set_error_handler(igraph_error_hand
         igraph_error (reason, IGRAPH_FILE_BASENAME, __LINE__, igraph_errno) ; \
     } while (0)
 
-IGRAPH_EXPORT igraph_error_t igraph_error(const char *reason, const char *file,
+IGRAPH_EXPORT IGRAPH_FUNCATTR_COLD igraph_error_t igraph_error(const char *reason, const char *file,
                                           int line, igraph_error_t igraph_errno);
 
 /**
@@ -469,7 +477,7 @@ IGRAPH_EXPORT igraph_error_t igraph_error(const char *reason, const char *file,
 
 
 IGRAPH_FUNCATTR_PRINTFLIKE(1,5)
-IGRAPH_EXPORT igraph_error_t igraph_errorf(const char *reason, const char *file,
+IGRAPH_EXPORT IGRAPH_FUNCATTR_COLD igraph_error_t igraph_errorf(const char *reason, const char *file,
                                            int line, igraph_error_t igraph_errno,
                                            ...);
 
@@ -756,7 +764,7 @@ IGRAPH_EXPORT igraph_warning_handler_t *igraph_set_warning_handler(igraph_warnin
 IGRAPH_EXPORT extern igraph_warning_handler_t igraph_warning_handler_ignore;
 IGRAPH_EXPORT extern igraph_warning_handler_t igraph_warning_handler_print;
 
-IGRAPH_EXPORT void igraph_warning(const char *reason,
+IGRAPH_EXPORT IGRAPH_FUNCATTR_COLD void igraph_warning(const char *reason,
                                   const char *file, int line);
 
 /**
@@ -781,7 +789,7 @@ IGRAPH_EXPORT void igraph_warning(const char *reason,
 
 
 IGRAPH_FUNCATTR_PRINTFLIKE(1,4)
-IGRAPH_EXPORT void igraph_warningf(const char *reason,
+IGRAPH_EXPORT IGRAPH_FUNCATTR_COLD void igraph_warningf(const char *reason,
                                    const char *file, int line, ...);
 
 /**
