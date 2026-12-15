@@ -34,6 +34,20 @@ if(FORCE_COLORED_OUTPUT)
   endif()
 endif()
 
+# On ELF platforms, GCC assumes by default that exported functions of a shared library
+# may be replaced at load time (e.g. via LD_PRELOAD). It therefore neither inlines them
+# nor calls them directly, even within the library, and routes such calls through the PLT.
+# -fno-semantic-interposition lifts this restriction for calls within the same
+# translation unit, which with LTO means the entire library. Clang already inlines exported
+# functions by default, so the flag gains little there and is not used. Other platforms,
+# and static builds (where symbols are hidden), are not affected.
+if(BUILD_SHARED_LIBS AND CMAKE_EXECUTABLE_FORMAT STREQUAL "ELF")
+  add_compile_options(
+    $<$<COMPILE_LANG_AND_ID:C,GNU>:-fno-semantic-interposition>
+    $<$<COMPILE_LANG_AND_ID:CXX,GNU>:-fno-semantic-interposition>
+  )
+endif()
+
 macro(use_all_warnings TARGET_NAME)
   if(MSVC)
     target_compile_options(${TARGET_NAME} PRIVATE
