@@ -196,7 +196,7 @@ igraph_int_t FUNCTION(igraph_dqueue, size)(const TYPE(igraph_dqueue)* q) {
 BASE FUNCTION(igraph_dqueue, head)(const TYPE(igraph_dqueue)* q) {
     IGRAPH_ASSERT(q != NULL);
     IGRAPH_ASSERT(q->stor_begin != NULL);
-    IGRAPH_ASSERT(q->stor_end != NULL); /* queue is not empty */
+    IGRAPH_ASSERT(q->end != NULL); /* queue is not empty */
     return *(q->begin);
 }
 
@@ -216,7 +216,7 @@ BASE FUNCTION(igraph_dqueue, head)(const TYPE(igraph_dqueue)* q) {
 BASE FUNCTION(igraph_dqueue, back)(const TYPE(igraph_dqueue)* q) {
     IGRAPH_ASSERT(q != NULL);
     IGRAPH_ASSERT(q->stor_begin != NULL);
-    IGRAPH_ASSERT(q->stor_end != NULL); /* queue is not empty */
+    IGRAPH_ASSERT(q->end != NULL); /* queue is not empty */
     if (q->end == q->stor_begin) {
         return *(q->stor_end - 1);
     }
@@ -240,7 +240,7 @@ BASE FUNCTION(igraph_dqueue, back)(const TYPE(igraph_dqueue)* q) {
 BASE FUNCTION(igraph_dqueue, pop)(TYPE(igraph_dqueue)* q) {
     IGRAPH_ASSERT(q != NULL);
     IGRAPH_ASSERT(q->stor_begin != NULL);
-    IGRAPH_ASSERT(q->stor_end != NULL); /* queue is not empty */
+    IGRAPH_ASSERT(q->end != NULL); /* queue is not empty */
     BASE tmp = *(q->begin);
     (q->begin)++;
     if (q->begin == q->stor_end) {
@@ -271,7 +271,7 @@ BASE FUNCTION(igraph_dqueue, pop_back)(TYPE(igraph_dqueue)* q) {
     BASE tmp;
     IGRAPH_ASSERT(q != NULL);
     IGRAPH_ASSERT(q->stor_begin != NULL);
-    IGRAPH_ASSERT(q->stor_end != NULL); /* queue is not empty */
+    IGRAPH_ASSERT(q->end != NULL); /* queue is not empty */
     if (q->end != q->stor_begin) {
         tmp = *((q->end) - 1);
         q->end = (q->end) - 1;
