@@ -66,6 +66,7 @@ add_examples(
 add_legacy_tests(
   FOLDER tests/unit NAMES
   bitset
+  dqueue_get
   heap
   igraph_complex
   igraph_psumtree
