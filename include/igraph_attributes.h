@@ -137,7 +137,7 @@ IGRAPH_EXPORT igraph_error_t igraph_attribute_record_init_copy(
 IGRAPH_EXPORT igraph_error_t igraph_attribute_record_check_type(
     const igraph_attribute_record_t *attr, igraph_attribute_type_t type
 );
-IGRAPH_EXPORT igraph_int_t igraph_attribute_record_size(
+IGRAPH_EXPORT IGRAPH_FUNCATTR_PURE igraph_int_t igraph_attribute_record_size(
     const igraph_attribute_record_t *attr
 );
 IGRAPH_EXPORT igraph_error_t igraph_attribute_record_resize(
@@ -478,7 +478,7 @@ IGRAPH_EXPORT igraph_error_t igraph_cattribute_list(const igraph_t *graph,
                                          igraph_strvector_t *gnames, igraph_vector_int_t *gtypes,
                                          igraph_strvector_t *vnames, igraph_vector_int_t *vtypes,
                                          igraph_strvector_t *enames, igraph_vector_int_t *etypes);
-IGRAPH_EXPORT igraph_bool_t igraph_cattribute_has_attr(const igraph_t *graph,
+IGRAPH_EXPORT IGRAPH_FUNCATTR_PURE igraph_bool_t igraph_cattribute_has_attr(const igraph_t *graph,
                                                        igraph_attribute_elemtype_t type,
                                                        const char *name);
 

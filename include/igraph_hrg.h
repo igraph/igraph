@@ -71,7 +71,7 @@ typedef struct igraph_hrg_t {
 
 IGRAPH_EXPORT igraph_error_t igraph_hrg_init(igraph_hrg_t *hrg, igraph_int_t n);
 IGRAPH_EXPORT void igraph_hrg_destroy(igraph_hrg_t *hrg);
-IGRAPH_EXPORT igraph_int_t igraph_hrg_size(const igraph_hrg_t *hrg);
+IGRAPH_EXPORT IGRAPH_FUNCATTR_PURE igraph_int_t igraph_hrg_size(const igraph_hrg_t *hrg);
 IGRAPH_EXPORT igraph_error_t igraph_hrg_resize(igraph_hrg_t *hrg, igraph_int_t newsize);
 
 IGRAPH_EXPORT igraph_error_t igraph_hrg_fit(
