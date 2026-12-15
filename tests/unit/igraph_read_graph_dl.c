@@ -43,13 +43,15 @@ static void print_dl_string(const char *contents) {
     read_dl_string(&graph, contents);
     print_graph(&graph);
     if (igraph_cattribute_has_attr(&graph, IGRAPH_ATTRIBUTE_VERTEX, "name")) {
-        for (igraph_int_t v = 0; v < igraph_vcount(&graph); v++) {
+        const igraph_int_t vcount = igraph_vcount(&graph);
+        for (igraph_int_t v = 0; v < vcount; v++) {
             printf("\"%s\" ", VAS(&graph, "name", v));
         }
         printf("\n");
     }
     if (igraph_cattribute_has_attr(&graph, IGRAPH_ATTRIBUTE_EDGE, "weight")) {
-        for (igraph_int_t e = 0; e < igraph_ecount(&graph); e++) {
+        const igraph_int_t ecount = igraph_ecount(&graph);
+        for (igraph_int_t e = 0; e < ecount; e++) {
             print_real(stdout, EAN(&graph, "weight", e), "%g");
             printf(" ");
         }

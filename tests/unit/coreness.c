@@ -56,7 +56,8 @@ void validate_coreness(
         igraph_vs_destroy(&vs);
 
         igraph_degree(&subgraph, &degree, igraph_vss_all(), mode, IGRAPH_LOOPS_TWICE);
-        for (j = 0; j < igraph_vcount(&subgraph); j++) {
+        const igraph_int_t subgraph_vcount = igraph_vcount(&subgraph);
+        for (j = 0; j < subgraph_vcount; j++) {
             IGRAPH_ASSERT(VECTOR(degree)[j] >= i);
         }
 

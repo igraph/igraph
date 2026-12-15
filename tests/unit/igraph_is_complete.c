@@ -91,7 +91,8 @@ static igraph_error_t check(const igraph_bool_t directed, const igraph_int_t ver
         igraph_vector_int_init(&toadd, vertices * vertices);
         igraph_vector_int_clear(&toadd);
 
-        for (i = 0 ; i < igraph_vector_bool_size(&mutuals); ++i) {
+        const igraph_int_t mutual_count = igraph_vector_bool_size(&mutuals);
+        for (i = 0 ; i < mutual_count; ++i) {
             /* mutual is missing, adding it */
             if (VECTOR(mutuals)[i] == false) {
                 igraph_vector_int_push_back(&toadd, IGRAPH_TO(&simple, i));
@@ -127,7 +128,8 @@ static igraph_error_t check(const igraph_bool_t directed, const igraph_int_t ver
 
         igraph_vector_int_clear(&toadd);
 
-        for (i = 0 ; i < igraph_vector_bool_size(&mutuals); ++i) {
+        const igraph_int_t mutual_count = igraph_vector_bool_size(&mutuals);
+        for (i = 0 ; i < mutual_count; ++i) {
             /* mutual is missing, adding it */
             if (VECTOR(mutuals)[i] == false) {
                 igraph_vector_int_push_back(&toadd, IGRAPH_TO(&multiple, i));

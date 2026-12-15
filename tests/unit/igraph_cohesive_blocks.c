@@ -34,7 +34,8 @@ void doit(igraph_t *g) {
                            &block_tree);
 
     printf("Blocks:\n");
-    for (i = 0; i < igraph_vector_int_list_size(&blocks); i++) {
+    const igraph_int_t block_count = igraph_vector_int_list_size(&blocks);
+    for (i = 0; i < block_count; i++) {
         igraph_vector_int_t *sg = igraph_vector_int_list_get_ptr(&blocks, i);
         printf("  ");
         igraph_vector_int_print(sg);

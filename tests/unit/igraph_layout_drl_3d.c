@@ -56,7 +56,8 @@ int main(void) {
                   /*weights*/ NULL);
     IGRAPH_ASSERT(igraph_matrix_nrow(&result) == 4);
     IGRAPH_ASSERT(igraph_matrix_ncol(&result) == 3);
-    for (igraph_int_t j = 0; j < igraph_matrix_size(&result); j++) {
+    const igraph_int_t element_count = igraph_matrix_size(&result);
+    for (igraph_int_t j = 0; j < element_count; j++) {
         IGRAPH_ASSERT(isfinite(VECTOR(result.data)[j]));
     }
     check_and_destroy(&result, 50);

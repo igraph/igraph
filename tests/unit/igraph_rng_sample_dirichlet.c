@@ -27,7 +27,7 @@ void check_result(igraph_matrix_t *res, igraph_int_t n)
     IGRAPH_ASSERT(igraph_matrix_max(res) <= 1.0);
     igraph_matrix_colsum(res, &colsum);
     IGRAPH_ASSERT(igraph_vector_size(&colsum) == n);
-    for (igraph_int_t i = 0; i < igraph_vector_size(&colsum); i++) {
+    for (igraph_int_t i = 0; i < n; i++) {
         IGRAPH_ASSERT(igraph_almost_equals(VECTOR(colsum)[i], 1, 0.0000001));
     }
     igraph_vector_destroy(&colsum);

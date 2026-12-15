@@ -28,7 +28,7 @@ int main(void) {
     igraph_t g;
     igraph_vector_int_t membership, initial;
     igraph_vector_bool_t fixed;
-    igraph_int_t i;
+    igraph_int_t i, vcount;
 
     /* label propagation is a stochastic method */
     igraph_rng_seed(igraph_rng_default(), 765);
@@ -38,9 +38,10 @@ int main(void) {
     igraph_famous(&g, "zachary");
 
 
-    igraph_vector_int_init(&initial, igraph_vcount(&g));
+    vcount = igraph_vcount(&g);
+    igraph_vector_int_init(&initial, vcount);
     igraph_vector_int_fill(&initial, -1);
-    igraph_vector_bool_init(&fixed, igraph_vcount(&g));
+    igraph_vector_bool_init(&fixed, vcount);
     igraph_vector_bool_fill(&fixed, 0);
     VECTOR(fixed)[7] = 1;
     VECTOR(fixed)[13] = 1;
@@ -49,7 +50,7 @@ int main(void) {
 
     igraph_community_label_propagation(&g, &membership, IGRAPH_OUT, NULL, &initial, &fixed, IGRAPH_LPA_DOMINANCE);
 
-    for (i = 0; i < igraph_vcount(&g); i++) {
+    for (i = 0; i < vcount; i++) {
         /* Check that the "fixed" vector has not been changed */
         if (i == 7 || i == 13) {
             IGRAPH_ASSERT(VECTOR(fixed)[i]);

@@ -120,7 +120,8 @@ int main(void) {
     igraph_trie_check(&trie, "alma", &id);
     printf("alma:  %" IGRAPH_PRId "\n", id);
 
-    for (i = 0; i < igraph_trie_size(&trie); i++) {
+    const igraph_int_t key_count = igraph_trie_size(&trie);
+    for (i = 0; i < key_count; i++) {
         str = igraph_trie_idx(&trie, i);
         printf("%" IGRAPH_PRId ": %s\n", i, str);
     }

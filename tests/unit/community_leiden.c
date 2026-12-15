@@ -133,12 +133,13 @@ void run_leiden_modularity(igraph_t *graph, igraph_vector_t *edge_weights) {
 static void check_clusters_connected(const igraph_t *graph, const igraph_vector_int_t *membership,
                                      igraph_int_t nb_clusters) {
     igraph_vector_int_t members;
+    const igraph_int_t vcount = igraph_vcount(graph);
     igraph_vector_int_init(&members, 0);
     for (igraph_int_t c = 0; c < nb_clusters; c++) {
         igraph_t cluster;
         igraph_bool_t connected;
         igraph_vector_int_clear(&members);
-        for (igraph_int_t v = 0; v < igraph_vcount(graph); v++) {
+        for (igraph_int_t v = 0; v < vcount; v++) {
             if (VECTOR(*membership)[v] == c) {
                 igraph_vector_int_push_back(&members, v);
             }

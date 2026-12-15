@@ -69,7 +69,8 @@ void check_graph_largeunion(
 
     /* each cluster should occupy no more than say 50% of the layout */
     distlim = 0.2 * get_layout_span(layout, 0, nrow);
-    for (int i = 0; i < igraph_vector_int_size(subgraph_sizes); i++) {
+    const igraph_int_t cluster_count = igraph_vector_int_size(subgraph_sizes);
+    for (int i = 0; i < cluster_count; i++) {
         err = get_layout_span(
                 layout, nvertices, nvertices + VECTOR(*subgraph_sizes)[i]) > distlim;
         nvertices += VECTOR(*subgraph_sizes)[i];

@@ -32,6 +32,7 @@ int main(void) {
     igraph_hrg_t hrg;
     igraph_t dendrogram;
     igraph_vector_t prob;
+    igraph_int_t vcount;
 
     igraph_rng_seed(igraph_rng_default(), 42);
 
@@ -44,7 +45,8 @@ int main(void) {
     igraph_destroy(&tree);
 
     // Fit
-    igraph_hrg_init(&hrg, igraph_vcount(&graph));
+    vcount = igraph_vcount(&graph);
+    igraph_hrg_init(&hrg, vcount);
     igraph_hrg_fit(&graph, &hrg, /*start=*/ false, /*steps=*/ 0);
 
     // Create a graph from it
@@ -54,14 +56,14 @@ int main(void) {
     // Print the tree, with labels
     igraph_vector_int_t neis;
     igraph_vector_int_init(&neis, 0);
-    for (igraph_int_t i=0; i < igraph_vcount(&graph)-1; i++) {
-        printf("Vertex # %2" IGRAPH_PRId ", ", (i+igraph_vcount(&graph)));
+    for (igraph_int_t i=0; i < vcount-1; i++) {
+        printf("Vertex # %2" IGRAPH_PRId ", ", (i+vcount));
         igraph_neighbors(
-            &dendrogram, &neis, i+igraph_vcount(&graph), IGRAPH_OUT,
+            &dendrogram, &neis, i+vcount, IGRAPH_OUT,
             IGRAPH_LOOPS_ONCE, IGRAPH_MULTIPLE
         );
         printf("left: # %2" IGRAPH_PRId ", right: # %2" IGRAPH_PRId ", ", VECTOR(neis)[0], VECTOR(neis)[1]);
-        printf("prob: %6.2g\n", VECTOR(prob)[i+igraph_vcount(&graph)]);
+        printf("prob: %6.2g\n", VECTOR(prob)[i+vcount]);
     }
     igraph_vector_int_destroy(&neis);
 

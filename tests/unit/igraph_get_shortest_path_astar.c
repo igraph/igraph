@@ -87,6 +87,7 @@ int main(void) {
     igraph_vector_int_t vertices, edges;
     igraph_real_t weights[] = { 1, 2, 3, 4, 5, 1, 1, 1, 1, 1 };
     igraph_vector_t weights_vec;
+    igraph_int_t ecount;
     struct xyt xy;
     igraph_vector_int_t dimvector;
     igraph_int_t dims[] = {LENGTH, LENGTH, LENGTH, LENGTH};
@@ -158,9 +159,10 @@ int main(void) {
     igraph_vector_init(&xy.y, 0);
 
     igraph_grg_game(&g, /*nodes=*/ 100, /*radius=*/ 0.2, /*torus=*/ false, &xy.x, &xy.y);
-    igraph_vector_init(&weights_vec, igraph_ecount(&g));
+    ecount = igraph_ecount(&g);
+    igraph_vector_init(&weights_vec, ecount);
 
-    for (int i = 0; i < igraph_ecount(&g); i++) {
+    for (int i = 0; i < ecount; i++) {
         igraph_real_t xt, xf, yt, yf;
         xt = VECTOR(xy.x)[IGRAPH_TO(&g, i)];
         xf = VECTOR(xy.x)[IGRAPH_FROM(&g, i)];

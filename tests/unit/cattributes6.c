@@ -29,7 +29,7 @@ void check_vector_queries(const igraph_t *g) {
     igraph_vector_bool_t bvec;
     igraph_strvector_t vnames, enames;
     igraph_vector_int_t vtypes, etypes;
-    igraph_int_t i, j;
+    igraph_int_t i, j, vcount, ecount;
 
     igraph_vector_int_init(&vtypes, 0);
     igraph_vector_int_init(&etypes, 0);
@@ -41,11 +41,13 @@ void check_vector_queries(const igraph_t *g) {
     igraph_vector_bool_init(&bvec, 0);
 
     igraph_cattribute_list(g, NULL, NULL, &vnames, &vtypes, &enames, &etypes);
-    for (j = 0; j < igraph_strvector_size(&vnames); j++) {
+    const igraph_int_t vattr_count = igraph_strvector_size(&vnames);
+    vcount = igraph_vcount(g);
+    for (j = 0; j < vattr_count; j++) {
         if (VECTOR(vtypes)[j] == IGRAPH_ATTRIBUTE_NUMERIC) {
             igraph_cattribute_VANV(g, igraph_strvector_get(&vnames, j),
                                    igraph_vss_all(), &vec);
-            for (i = 0; i < igraph_vcount(g); i++) {
+            for (i = 0; i < vcount; i++) {
                 igraph_real_t num = VAN(g, igraph_strvector_get(&vnames, j), i);
                 IGRAPH_ASSERT(num == VECTOR(vec)[i] ||
                               (isnan(num) && isnan(VECTOR(vec)[i])));
@@ -53,25 +55,27 @@ void check_vector_queries(const igraph_t *g) {
         } else if (VECTOR(vtypes)[j] == IGRAPH_ATTRIBUTE_STRING) {
             igraph_cattribute_VASV(g, igraph_strvector_get(&vnames, j),
                                    igraph_vss_all(), &svec);
-            for (i = 0; i < igraph_vcount(g); i++) {
+            for (i = 0; i < vcount; i++) {
                 const char *str = VAS(g, igraph_strvector_get(&vnames, j), i);
                 IGRAPH_ASSERT(strcmp(str, igraph_strvector_get(&svec, i)) == 0);
             }
         } else {
             igraph_cattribute_VABV(g, igraph_strvector_get(&vnames, j),
                                    igraph_vss_all(), &bvec);
-            for (i = 0; i < igraph_vcount(g); i++) {
+            for (i = 0; i < vcount; i++) {
                 igraph_bool_t b = VAB(g, igraph_strvector_get(&vnames, j), i);
                 IGRAPH_ASSERT(b == VECTOR(bvec)[i]);
             }
         }
     }
 
-    for (j = 0; j < igraph_strvector_size(&enames); j++) {
+    const igraph_int_t eattr_count = igraph_strvector_size(&enames);
+    ecount = igraph_ecount(g);
+    for (j = 0; j < eattr_count; j++) {
         if (VECTOR(etypes)[j] == IGRAPH_ATTRIBUTE_NUMERIC) {
             igraph_cattribute_EANV(g, igraph_strvector_get(&enames, j),
                                    igraph_ess_all(IGRAPH_EDGEORDER_ID), &vec);
-            for (i = 0; i < igraph_ecount(g); i++) {
+            for (i = 0; i < ecount; i++) {
                 igraph_real_t num = EAN(g, igraph_strvector_get(&enames, j), i);
                 IGRAPH_ASSERT(num == VECTOR(vec)[i] ||
                               (isnan(num) && isnan(VECTOR(vec)[i])));
@@ -79,14 +83,14 @@ void check_vector_queries(const igraph_t *g) {
         } else if (VECTOR(etypes)[j] == IGRAPH_ATTRIBUTE_STRING) {
             igraph_cattribute_EASV(g, igraph_strvector_get(&enames, j),
                                    igraph_ess_all(IGRAPH_EDGEORDER_ID), &svec);
-            for (i = 0; i < igraph_ecount(g); i++) {
+            for (i = 0; i < ecount; i++) {
                 const char *str = EAS(g, igraph_strvector_get(&enames, j), i);
                 IGRAPH_ASSERT(strcmp(str, igraph_strvector_get(&svec, i)) == 0);
             }
         } else {
             igraph_cattribute_EABV(g, igraph_strvector_get(&enames, j),
                                    igraph_ess_all(IGRAPH_EDGEORDER_ID), &bvec);
-            for (i = 0; i < igraph_ecount(g); i++) {
+            for (i = 0; i < ecount; i++) {
                 igraph_bool_t b = EAB(g, igraph_strvector_get(&enames, j), i);
                 IGRAPH_ASSERT(b == VECTOR(bvec)[i]);
             }
@@ -105,7 +109,7 @@ void check_vector_queries(const igraph_t *g) {
 int main(void) {
     igraph_t g, g2;
     FILE *ifile;
-    igraph_int_t i;
+    igraph_int_t i, vcount, ecount;
     igraph_vector_t y;
     igraph_strvector_t name;
     igraph_vector_bool_t type;
@@ -201,33 +205,36 @@ int main(void) {
     print_attributes(&g);
     check_vector_queries(&g);
 
+    vcount = igraph_vcount(&g);
+    ecount = igraph_ecount(&g);
+
     /* Set vertex attributes as vector */
-    igraph_vector_init(&y, igraph_vcount(&g));
+    igraph_vector_init(&y, vcount);
     igraph_vector_fill(&y, 1.23);
     SETVANV(&g, "y", &y);
     igraph_vector_destroy(&y);
 
-    igraph_vector_init_range(&y, 0, igraph_vcount(&g));
+    igraph_vector_init_range(&y, 0, vcount);
     SETVANV(&g, "foobar", &y);
     igraph_vector_destroy(&y);
 
-    igraph_vector_bool_init(&type, igraph_vcount(&g));
-    for (i = 0; i < igraph_vcount(&g); i++) {
+    igraph_vector_bool_init(&type, vcount);
+    for (i = 0; i < vcount; i++) {
         VECTOR(type)[i] = (i % 2 == 1);
     }
     SETVABV(&g, "type", &type);
     igraph_vector_bool_destroy(&type);
 
-    igraph_strvector_init(&name, igraph_vcount(&g));
-    for (i = 0; i < igraph_vcount(&g); i++) {
+    igraph_strvector_init(&name, vcount);
+    for (i = 0; i < vcount; i++) {
         snprintf(str, sizeof(str), "%" IGRAPH_PRId, i);
         igraph_strvector_set(&name, i, str);
     }
     SETVASV(&g, "foo", &name);
     igraph_strvector_destroy(&name);
 
-    igraph_strvector_init(&name, igraph_vcount(&g));
-    for (i = 0; i < igraph_vcount(&g); i++) {
+    igraph_strvector_init(&name, vcount);
+    for (i = 0; i < vcount; i++) {
         snprintf(str, sizeof(str), "%" IGRAPH_PRId, i);
         igraph_strvector_set(&name, i, str);
     }
@@ -235,32 +242,32 @@ int main(void) {
     igraph_strvector_destroy(&name);
 
     /* Set edge attributes as vector */
-    igraph_vector_init(&y, igraph_ecount(&g));
+    igraph_vector_init(&y, ecount);
     igraph_vector_fill(&y, 12.3);
     SETEANV(&g, "weight", &y);
     igraph_vector_destroy(&y);
 
-    igraph_vector_init_range(&y, 0, igraph_ecount(&g));
+    igraph_vector_init_range(&y, 0, ecount);
     SETEANV(&g, "foobar", &y);
     igraph_vector_destroy(&y);
 
-    igraph_vector_bool_init(&type, igraph_ecount(&g));
-    for (i = 0; i < igraph_ecount(&g); i++) {
+    igraph_vector_bool_init(&type, ecount);
+    for (i = 0; i < ecount; i++) {
         VECTOR(type)[i] = (i % 2 == 1);
     }
     SETEABV(&g, "type", &type);
     igraph_vector_bool_destroy(&type);
 
-    igraph_strvector_init(&name, igraph_ecount(&g));
-    for (i = 0; i < igraph_ecount(&g); i++) {
+    igraph_strvector_init(&name, ecount);
+    for (i = 0; i < ecount; i++) {
         snprintf(str, sizeof(str), "%" IGRAPH_PRId, i);
         igraph_strvector_set(&name, i, str);
     }
     SETEASV(&g, "foo", &name);
     igraph_strvector_destroy(&name);
 
-    igraph_strvector_init(&name, igraph_ecount(&g));
-    for (i = 0; i < igraph_ecount(&g); i++) {
+    igraph_strvector_init(&name, ecount);
+    for (i = 0; i < ecount; i++) {
         snprintf(str, sizeof(str), "%" IGRAPH_PRId, i);
         igraph_strvector_set(&name, i, str);
     }

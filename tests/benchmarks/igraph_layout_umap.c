@@ -27,6 +27,7 @@ int main(void) {
     igraph_t graph;
     igraph_vector_t distances;
     igraph_matrix_t layout;
+    igraph_int_t ecount;
 
     igraph_rng_seed(igraph_rng_default(), 42);
     BENCH_INIT();
@@ -69,8 +70,9 @@ int main(void) {
 
     igraph_destroy(&graph);
     igraph_erdos_renyi_game_gnp(&graph, VCOUNT, DENS, IGRAPH_DIRECTED, IGRAPH_SIMPLE_SW, IGRAPH_EDGE_UNLABELED);
-    igraph_vector_resize(&distances, igraph_ecount(&graph));
-    for (igraph_int_t i=0; i < igraph_ecount(&graph); i++) {
+    ecount = igraph_ecount(&graph);
+    igraph_vector_resize(&distances, ecount);
+    for (igraph_int_t i=0; i < ecount; i++) {
         VECTOR(distances)[i] = RNG_UNIF(0.05, 0.15);
     }
 

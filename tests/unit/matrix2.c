@@ -35,9 +35,9 @@ void byrow(igraph_matrix_t *m) {
     }
 }
 
-#define apply(m,a,b) \
-    for (i=0; i<igraph_matrix_nrow(&(m)); i++) { \
-        for (j=0; j<igraph_matrix_ncol(&(m)); j++) { \
+#define APPLY(m,a,b) \
+    for (i=0; i < igraph_matrix_nrow(&(m)); i++) { \
+        for (j=0; j < igraph_matrix_ncol(&(m)); j++) { \
             (a); \
         } \
         (b); \
@@ -56,17 +56,17 @@ int main(void) {
 
     /* igraph_matrix_get */
     printf("igraph_matrix_get\n");
-    apply(m, printf("%g ", igraph_matrix_get(&m, i, j)), printf("\n"));
+    APPLY(m, printf("%g ", igraph_matrix_get(&m, i, j)), printf("\n"));
 
     /* igraph_matrix_get_ptr */
     printf("igraph_matrix_get_ptr\n");
-    apply(m, printf("%g ", igraph_matrix_get_ptr(&m, i, j)[0]), printf("\n"));
+    APPLY(m, printf("%g ", igraph_matrix_get_ptr(&m, i, j)[0]), printf("\n"));
 
     /* igraph_matrix_set */
     printf("igraph_matrix_set\n");
-    apply(m, igraph_matrix_set(&m, i, j, i), (void) 0 );
+    APPLY(m, igraph_matrix_set(&m, i, j, i), (void) 0 );
     print_matrix(&m);
-    apply(m, igraph_matrix_set(&m, i, j, j), (void) 0 );
+    APPLY(m, igraph_matrix_set(&m, i, j, j), (void) 0 );
     print_matrix(&m);
 
     /* igraph_matrix_fill */
@@ -317,7 +317,7 @@ int main(void) {
     printf("igraph_matrix_select_cols\n");
     igraph_vector_int_init(&index, 0);
     igraph_matrix_resize(&m, 6, 5);
-    apply(m, igraph_matrix_set(&m, i, j, j), (void) 0 );
+    APPLY(m, igraph_matrix_set(&m, i, j, j), (void) 0 );
     igraph_vector_int_resize(&index, 3);
     VECTOR(index)[0] = 0;
     VECTOR(index)[1] = 4;

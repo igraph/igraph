@@ -515,6 +515,7 @@ static igraph_error_t stop_after_k(const igraph_vector_int_t *vertices,
 /* Every cycle in 'part' must be distinct and occur in 'all' (both canonical). */
 static igraph_bool_t is_distinct_subset(const igraph_vector_int_list_t *part,
                                         const igraph_vector_int_list_t *all) {
+    const igraph_int_t all_count = igraph_vector_int_list_size(all);
     const igraph_int_t n = igraph_vector_int_list_size(part);
     for (igraph_int_t i = 0; i < n; i++) {
         const igraph_vector_int_t *c = igraph_vector_int_list_get_ptr(part, i);
@@ -522,7 +523,7 @@ static igraph_bool_t is_distinct_subset(const igraph_vector_int_list_t *part,
         if (i > 0 && igraph_vector_int_all_e(c, igraph_vector_int_list_get_ptr(part, i - 1))) {
             return false;
         }
-        for (igraph_int_t j = 0; j < igraph_vector_int_list_size(all) && !present; j++) {
+        for (igraph_int_t j = 0; j < all_count && !present; j++) {
             present = igraph_vector_int_all_e(c, igraph_vector_int_list_get_ptr(all, j));
         }
         if (!present) {
