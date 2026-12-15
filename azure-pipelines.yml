@@ -111,8 +111,10 @@ jobs:
     steps:
       - task: Cache@2
         inputs:
-          key: 'ccache | "$(Agent.OS)" | "$(Agent.JobName)" | "$(Build.SourceVersion)"'
+          # See .azure/build.yml for why the branch is in the key.
+          key: 'ccache | "$(Agent.OS)" | "$(Agent.JobName)" | "$(Build.SourceBranch)" | "$(Build.SourceVersion)"'
           restoreKeys: |
+            ccache | "$(Agent.OS)" | "$(Agent.JobName)" | "$(Build.SourceBranch)"
             ccache | "$(Agent.OS)" | "$(Agent.JobName)"
           path: $(CCACHE_DIR)
         displayName: Ccache
