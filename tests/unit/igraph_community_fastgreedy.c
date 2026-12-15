@@ -46,7 +46,8 @@ void show_results(igraph_t *g, igraph_vector_t *mod, igraph_matrix_int_t *merges
     }
 
     printf("Membership: ");
-    for (i = 0; i < igraph_vector_int_size(&our_membership); i++) {
+    const igraph_int_t membership_size = igraph_vector_int_size(&our_membership);
+    for (i = 0; i < membership_size; i++) {
         printf("%" IGRAPH_PRId " ", VECTOR(our_membership)[i]);
     }
     printf("\n");

@@ -65,6 +65,7 @@ void check_and_destroy(igraph_matrix_t *result, igraph_real_t half_size) {
 /* Kamada-Kawai energy of a 2D or 3D layout of a connected graph, with unit weights,
  * using the same spring constants and lengths as igraph_layout_kamada_kawai(). */
 igraph_real_t kk_energy(const igraph_t *graph, const igraph_matrix_t *layout, igraph_real_t kkconst) {
+    const igraph_int_t dim = igraph_matrix_ncol(layout);
     const igraph_int_t vcount = igraph_vcount(graph);
     igraph_matrix_t dist;
     igraph_real_t energy = 0;
@@ -76,7 +77,7 @@ igraph_real_t kk_energy(const igraph_t *graph, const igraph_matrix_t *layout, ig
         for (igraph_int_t j = i + 1; j < vcount; j++) {
             const igraph_real_t d = MATRIX(dist, i, j);
             igraph_real_t r = 0;
-            for (igraph_int_t k = 0; k < igraph_matrix_ncol(layout); k++) {
+            for (igraph_int_t k = 0; k < dim; k++) {
                 const igraph_real_t t = MATRIX(*layout, i, k) - MATRIX(*layout, j, k);
                 r += t * t;
             }

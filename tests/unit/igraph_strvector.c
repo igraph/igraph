@@ -159,7 +159,8 @@ int main(void) {
     igraph_strvector_append(&sv3, &sv4);
     IGRAPH_ASSERT(igraph_strvector_size(&sv1) == igraph_strvector_size(&sv3));
 
-    for (igraph_int_t i=0; i < igraph_strvector_size(&sv1); ++i) {
+    const igraph_int_t sv1_size = igraph_strvector_size(&sv1);
+    for (igraph_int_t i=0; i < sv1_size; ++i) {
         IGRAPH_ASSERT(strcmp(igraph_strvector_get(&sv1, i), igraph_strvector_get(&sv3, i)) == 0);
     }
 

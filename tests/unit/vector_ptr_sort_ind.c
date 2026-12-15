@@ -66,7 +66,8 @@ int main(void) {
     igraph_vector_ptr_permute(&vectors, &indices);
 
     /* Print and clean up */
-    for (i = 0; i < igraph_vector_ptr_size(&vectors); i++) {
+    const igraph_int_t vector_count = igraph_vector_ptr_size(&vectors);
+    for (i = 0; i < vector_count; i++) {
         print_vector(VECTOR(vectors)[i]);
         igraph_vector_destroy(VECTOR(vectors)[i]);
     }

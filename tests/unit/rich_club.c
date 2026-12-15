@@ -185,6 +185,7 @@ void weighted_graph(void) {
     igraph_vector_t result, weights;
     igraph_vector_int_t vertex_order;
     const igraph_int_t vcount = 7;
+    igraph_int_t ecount;
 
     igraph_small(&graph, vcount, IGRAPH_UNDIRECTED,
                  0,3, 1,3, 2,3, 4,3, 5,3, 5,6, 1,2, 2,5, -1);
@@ -195,8 +196,9 @@ void weighted_graph(void) {
         VECTOR(vertex_order)[i] = i;
     }
 
-    igraph_vector_init(&weights, igraph_ecount(&graph));
-    for (igraph_int_t i = 0; i < igraph_ecount(&graph); i++) {
+    ecount = igraph_ecount(&graph);
+    igraph_vector_init(&weights, ecount);
+    for (igraph_int_t i = 0; i < ecount; i++) {
         // all "edges" have weight 2, output should be double of Test 3a
         VECTOR(weights)[i] = 2;
     }

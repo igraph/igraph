@@ -77,7 +77,8 @@ int main(void) {
 
     igraph_ring(&g, 100, IGRAPH_DIRECTED, /*mutual=*/ true, /*circular=*/ true);
     igraph_vector_bool_init(&types, igraph_vcount(&g));
-    for (i = 0; i < igraph_vector_bool_size(&types); i++) {
+    const igraph_int_t vcount = igraph_vector_bool_size(&types);
+    for (i = 0; i < vcount; i++) {
         VECTOR(types)[i] = (i % 2 == 0);
     }
 
@@ -123,7 +124,8 @@ int main(void) {
     IGRAPH_ASSERT(igraph_vector_int_size(&mult1) == igraph_ecount(&p1));
     IGRAPH_ASSERT(igraph_vector_int_size(&mult2) == igraph_ecount(&p2));
     IGRAPH_ASSERT(VECTOR(mult1)[0] == 2);
-    for (i = 0; i < igraph_vector_int_size(&mult2); i++) {
+    const igraph_int_t mult2_size = igraph_vector_int_size(&mult2);
+    for (i = 0; i < mult2_size; i++) {
         IGRAPH_ASSERT(VECTOR(mult2)[i] == 1 || VECTOR(mult2)[i] == 2);
         if (VECTOR(mult2)[i] == 2) {
             m2++;

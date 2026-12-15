@@ -30,7 +30,7 @@ int main(void) {
     igraph_vector_t weights;
     igraph_vector_int_t initial;
     igraph_vector_bool_t fixed;
-    igraph_int_t i, j, k;
+    igraph_int_t i, j, k, vcount;
 
     /* Simple triangle graph, the output should be always one community */
     igraph_small(&g, 0, IGRAPH_UNDIRECTED, 0,  1,  0,  2,  1,  2, -1);
@@ -92,16 +92,17 @@ int main(void) {
     VECTOR(fixed)[4] = 1;
     VECTOR(fixed)[5] = 1;
 
+    vcount = igraph_vcount(&g);
     for (i = 0; i < 3; i++) {
         igraph_community_label_propagation(&g, &membership, IGRAPH_ALL, &weights,
                                            &initial, &fixed, variants[i]);
-        for (j = 0; j < igraph_vcount(&g); j++) {
+        for (j = 0; j < vcount; j++) {
             IGRAPH_ASSERT(VECTOR(membership)[j] == (j < 2 ? 0 : 1));
         }
 
         igraph_community_label_propagation(&g, &membership, IGRAPH_ALL, 0,
                                            &initial, &fixed, variants[i]);
-        for (j = 0; j < igraph_vcount(&g); j++) {
+        for (j = 0; j < vcount; j++) {
             IGRAPH_ASSERT(VECTOR(membership)[j] == 0);
         }
 

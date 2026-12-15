@@ -22,7 +22,8 @@
 void print_comb(igraph_attribute_combination_t *comb) {
     int i;
     igraph_attribute_combination_record_t *r;
-    for (i = 0; i < igraph_vector_ptr_size(&comb->list); i++) {
+    const igraph_int_t record_count = igraph_vector_ptr_size(&comb->list);
+    for (i = 0; i < record_count; i++) {
         r = VECTOR(comb->list)[i];
         if (r->name) {
             printf("name: %s", r->name);

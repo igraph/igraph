@@ -546,7 +546,7 @@ void print_attributes(const igraph_t *g) {
     igraph_strvector_t gnames, vnames, enames;
     igraph_int_t i;
 
-    igraph_int_t j;
+    igraph_int_t j, gattr_count;
 
     igraph_vector_int_init(&gtypes, 0);
     igraph_vector_int_init(&vtypes, 0);
@@ -559,7 +559,8 @@ void print_attributes(const igraph_t *g) {
                            &enames, &etypes);
 
     /* Graph attributes */
-    for (i = 0; i < igraph_strvector_size(&gnames); i++) {
+    gattr_count = igraph_strvector_size(&gnames);
+    for (i = 0; i < gattr_count; i++) {
         if (i != 0)
             putchar(' ');
         printf("%s=", igraph_strvector_get(&gnames, i));
@@ -571,12 +572,14 @@ void print_attributes(const igraph_t *g) {
             printf("\"%s\"", GAS(g, igraph_strvector_get(&gnames, i)));
         }
     }
-    if (igraph_strvector_size(&gnames))
+    if (gattr_count)
         printf("\n");
 
-    for (i = 0; i < igraph_vcount(g); i++) {
+    const igraph_int_t vcount = igraph_vcount(g);
+    const igraph_int_t vattr_count = igraph_strvector_size(&vnames);
+    for (i = 0; i < vcount; i++) {
         printf("Vertex %" IGRAPH_PRId ":", i);
-        for (j = 0; j < igraph_strvector_size(&vnames); j++) {
+        for (j = 0; j < vattr_count; j++) {
             putchar(' ');
             printf("%s=", igraph_strvector_get(&vnames, j));
             if (VECTOR(vtypes)[j] == IGRAPH_ATTRIBUTE_NUMERIC) {
@@ -590,9 +593,11 @@ void print_attributes(const igraph_t *g) {
         printf("\n");
     }
 
-    for (i = 0; i < igraph_ecount(g); i++) {
+    const igraph_int_t ecount = igraph_ecount(g);
+    const igraph_int_t eattr_count = igraph_strvector_size(&enames);
+    for (i = 0; i < ecount; i++) {
         printf("Edge %" IGRAPH_PRId " (%" IGRAPH_PRId "-%" IGRAPH_PRId "):", i, IGRAPH_FROM(g, i), IGRAPH_TO(g, i));
-        for (j = 0; j < igraph_strvector_size(&enames); j++) {
+        for (j = 0; j < eattr_count; j++) {
             putchar(' ');
             printf("%s=", igraph_strvector_get(&enames, j));
             if (VECTOR(etypes)[j] == IGRAPH_ATTRIBUTE_NUMERIC) {

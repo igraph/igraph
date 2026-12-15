@@ -59,7 +59,8 @@ void sort_cliques(igraph_vector_int_list_t *cliques) {
 void print_cliques(igraph_vector_int_list_t *cliques) {
     igraph_int_t i;
     sort_cliques(cliques);
-    for (i = 0; i < igraph_vector_int_list_size(cliques); i++) {
+    const igraph_int_t clique_count = igraph_vector_int_list_size(cliques);
+    for (i = 0; i < clique_count; i++) {
         igraph_vector_int_t *v = igraph_vector_int_list_get_ptr(cliques, i);
         igraph_vector_int_print(v);
     }

@@ -55,7 +55,8 @@ void get_ecc3(const igraph_t *g, igraph_vector_t *res, igraph_bool_t offset, igr
 
     igraph_vector_int_init(&eids, 0);
 
-    for (igraph_int_t i=0; i < igraph_matrix_int_ncol(&triangles); i++) {
+    const igraph_int_t triangle_count = igraph_matrix_int_ncol(&triangles);
+    for (igraph_int_t i=0; i < triangle_count; i++) {
         igraph_int_t u, v, w;
         igraph_int_t ec;
 
@@ -86,7 +87,8 @@ void get_ecc3(const igraph_t *g, igraph_vector_t *res, igraph_bool_t offset, igr
     igraph_vector_int_init(&degree, 0);
     igraph_degree(g, &degree, igraph_vss_all(), IGRAPH_ALL, IGRAPH_LOOPS);
 
-    for (igraph_int_t e=0; e < igraph_ecount(g); e++) {
+    const igraph_int_t ecount = igraph_ecount(g);
+    for (igraph_int_t e=0; e < ecount; e++) {
         igraph_int_t v1 = IGRAPH_FROM(g, e), v2 = IGRAPH_TO(g, e);
         igraph_real_t s;
         if (v1 == v2) {
@@ -185,7 +187,8 @@ int main(void) {
         igraph_vector_int_t deg;
         printf("\nGraph with large degrees:\n");
         igraph_vector_int_init_range(&deg, 0, 30);
-        for (igraph_int_t i=0; i < igraph_vector_int_size(&deg); i++) {
+        const igraph_int_t deg_size = igraph_vector_int_size(&deg);
+        for (igraph_int_t i=0; i < deg_size; i++) {
             VECTOR(deg)[i] /= 2;
             VECTOR(deg)[i] += 1;
         }
