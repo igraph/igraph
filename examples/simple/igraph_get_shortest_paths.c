@@ -93,7 +93,8 @@ int main(void) {
 
     check_evecs(&g, &vecs, &evecs, 10);
 
-    for (i = 0; i < igraph_vector_int_list_size(&vecs); i++) {
+    const igraph_int_t path_count = igraph_vector_int_list_size(&vecs);
+    for (i = 0; i < path_count; i++) {
         igraph_vector_int_print(igraph_vector_int_list_get_ptr(&vecs, i));
     }
 

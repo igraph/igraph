@@ -24,7 +24,8 @@
 
 void print_vector(igraph_vector_bool_t *v, FILE *f) {
     igraph_int_t i;
-    for (i = 0; i < igraph_vector_bool_size(v); i++) {
+    const igraph_int_t size = igraph_vector_bool_size(v);
+    for (i = 0; i < size; i++) {
         fprintf(f, " %i", VECTOR(*v)[i] ? 1 : 0);
     }
     fprintf(f, "\n");

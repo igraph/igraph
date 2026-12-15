@@ -43,7 +43,8 @@ int main(void) {
         return 1;
     }
 
-    for (igraph_int_t i = 0; i < igraph_vector_int_list_size(&cliques); i++) {
+    const igraph_int_t clique_count = igraph_vector_int_list_size(&cliques);
+    for (igraph_int_t i = 0; i < clique_count; i++) {
         igraph_vector_int_t *v = igraph_vector_int_list_get_ptr(&cliques, i);
         igraph_vector_int_print(v);
     }

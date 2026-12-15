@@ -57,12 +57,14 @@ int main(void) {
                                        &parents,
                                        /*inbound_edges=*/ &inbound);
     printf("Vertices:\n");
-    for (i = 0; i < igraph_vector_int_list_size(&vecs); i++) {
+    const igraph_int_t vpath_count = igraph_vector_int_list_size(&vecs);
+    for (i = 0; i < vpath_count; i++) {
         igraph_vector_int_print(igraph_vector_int_list_get_ptr(&vecs, i));
     }
 
     printf("\nEdges:\n");
-    for (i = 0; i < igraph_vector_int_list_size(&evecs); i++) {
+    const igraph_int_t epath_count = igraph_vector_int_list_size(&evecs);
+    for (i = 0; i < epath_count; i++) {
         igraph_vector_int_print(igraph_vector_int_list_get_ptr(&evecs, i));
     }
 
