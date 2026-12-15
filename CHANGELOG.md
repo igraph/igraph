@@ -81,7 +81,7 @@
 - `igraph_asymmetric_preference_game()` could crash when it was interrupted, or when it failed after allocating memory, if `node_type_out_vec` or `node_type_in_vec` was `NULL`. It also leaked memory on such error paths. This bug was introduced in 0.10.1.
 - `igraph_subisomorphic_lad()`, `igraph_community_spinglass()` and `igraph_community_spinglass_single()` ignored some out-of-memory errors in internal functions, and continued with incomplete or already freed data, which could crash.
 - `igraph_vs_copy()` and `igraph_es_copy()` could crash when they ran out of memory while copying a selector that holds its own vector. This bug was introduced in 0.10.1.
-- `igraph_dqueue_get()` failed with a fatal "Out-of-bounds access" error for valid indices once the elements of the queue wrapped around the end of its storage, i.e. after elements were removed from the front and new ones were added. Before igraph 0.10, the function, then called `igraph_dqueue_e()`, returned 0 for such indices instead. This bug was present since the function was added in igraph 0.6.
+- `igraph_dqueue_get()` failed with a fatal "Out-of-bounds access" error for valid indices once the elements of the queue wrapped around the end of its storage, i.e. after elements were removed from the front and new ones were added. Before igraph 0.10, it returned 0 for such indices.
 
 #### Input validation
 

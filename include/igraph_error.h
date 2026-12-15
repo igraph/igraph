@@ -481,7 +481,7 @@ IGRAPH_EXPORT IGRAPH_FUNCATTR_COLD igraph_error_t igraph_errorf(const char *reas
                                            int line, igraph_error_t igraph_errno,
                                            ...);
 
-IGRAPH_EXPORT igraph_error_t igraph_errorvf(const char *reason, const char *file,
+IGRAPH_EXPORT IGRAPH_FUNCATTR_COLD igraph_error_t igraph_errorvf(const char *reason, const char *file,
                                             int line, igraph_error_t igraph_errno,
                                             va_list ap);
 
