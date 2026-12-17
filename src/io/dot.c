@@ -35,77 +35,91 @@
 
 #define CHECK(cmd) do { int ret=cmd; if (ret<0) IGRAPH_ERROR("Writing DOT format failed.", IGRAPH_EFILE); } while (0)
 
-static igraph_error_t dot_escape(const char *orig, igraph_vector_char_t* result) {
-    /* do we have to escape the string at all? */
-    igraph_int_t i, j, len = strlen(orig), newlen = 0;
-    igraph_bool_t need_quote = false, is_number = true;
+/* Is 'str' a numeral according to the DOT grammar: [-]?(.[0-9]+|[0-9]+(.[0-9]*)?) */
+static igraph_bool_t dot_is_numeral(const char *str) {
+    igraph_bool_t has_digits = false;
 
-    /* first, check whether the string is equal to some reserved word, or empty */
+    if (*str == '-') {
+        str++;
+    }
+    while (isdigit((unsigned char) *str)) {
+        str++; has_digits = true;
+    }
+    if (*str == '.') {
+        str++;
+        while (isdigit((unsigned char) *str)) {
+            str++; has_digits = true;
+        }
+    }
+    return has_digits && *str == '\0';
+}
+
+/* Is 'str' a string of ASCII letters, digits and underscores, not starting with a digit?
+ * The DOT grammar also allows bytes 0x80-0xFF in such IDs, but we quote these to be safe. */
+static igraph_bool_t dot_is_bare_id(const char *str) {
+    if (*str == '\0' || isdigit((unsigned char) *str)) {
+        return false;
+    }
+    for (; *str; str++) {
+        const char c = *str;
+        if (! ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
+               (c >= '0' && c <= '9') || c == '_')) {
+            return false;
+        }
+    }
+    return true;
+}
+
+/* Writes 'orig' into 'result' as a DOT ID: unchanged if it is a valid unquoted ID,
+ * otherwise as a quoted string. */
+static igraph_error_t dot_escape(const char *orig, igraph_vector_char_t* result) {
+    const igraph_int_t len = strlen(orig);
+    igraph_int_t newlen;
+    igraph_bool_t need_quote;
+
     if (!strcasecmp(orig, "graph") || !strcasecmp(orig, "digraph") ||
         !strcasecmp(orig, "node") || !strcasecmp(orig, "edge") ||
-        !strcasecmp(orig, "strict") || !strcasecmp(orig, "subgraph") || len == 0) {
-        need_quote = true;
-        is_number = false;
-    }
-
-    /* next, check whether we need to escape the string for any other reason.
-     * Also update is_number and newlen */
-    for (i = 0; i < len; i++) {
-        if (isdigit((unsigned char) orig[i])) {
-            newlen++;
-        } else if (orig[i] == '-' && i == 0) {
-            newlen++;
-        } else if (orig[i] == '.') {
-            if (is_number) {
-                newlen++;
-            } else {
-                need_quote = true;
-                newlen++;
-            }
-        } else if (orig[i] == '_') {
-            is_number = false; newlen++;
-        } else if (orig[i] == '\\' || orig[i] == '"' || orig[i] == '\n') {
-            need_quote = true; is_number = false; newlen += 2; /* will be escaped */
-        } else if (isalpha((unsigned char) orig[i])) {
-            is_number = false; newlen++;
-        } else {
-            is_number = false; need_quote = true; newlen++;
-        }
-    }
-    if (is_number && len > 0 && orig[len - 1] == '.') {
-        is_number = false;
-    }
-    if (!is_number && isdigit((unsigned char) orig[0])) {
-        need_quote = true;
-    }
-
-    if (is_number || !need_quote) {
-        IGRAPH_CHECK(igraph_vector_char_resize(result, newlen + 1));
-        memcpy(VECTOR(*result), orig, newlen);
+        !strcasecmp(orig, "strict") || !strcasecmp(orig, "subgraph")) {
+        need_quote = true; /* reserved words */
     } else {
-        newlen += 2;
-        IGRAPH_CHECK(igraph_vector_char_resize(result, newlen + 1));
-        VECTOR(*result)[0] = '"';
-        VECTOR(*result)[newlen - 1] = '"';
+        need_quote = !dot_is_numeral(orig) && !dot_is_bare_id(orig);
+    }
 
-        /* Escape quotes, backslashes and newlines.
-         * Even though the format spec at https://graphviz.org/doc/info/lang.html
-         * claims that only quotes need escaping, escaping backslashes appears to
-         * be necessary as well for GraphViz to render labels correctly.
-         * Tested with GraphViz 2.50. */
-        for (i = 0, j = 1; i < len; i++) {
-            if (orig[i] == '\n') {
-                VECTOR(*result)[j++] = '\\';
-                VECTOR(*result)[j++] = 'n';
-                continue;
-            }
-            if (orig[i] == '\\' || orig[i] == '"') {
-                VECTOR(*result)[j++] = '\\';
-            }
-            VECTOR(*result)[j++] = orig[i];
+    if (!need_quote) {
+        IGRAPH_CHECK(igraph_vector_char_resize(result, len + 1));
+        memcpy(VECTOR(*result), orig, len);
+        VECTOR(*result)[len] = '\0';
+        return IGRAPH_SUCCESS;
+    }
+
+    newlen = len + 2; /* the quotes */
+    for (igraph_int_t i = 0; i < len; i++) {
+        if (orig[i] == '\\' || orig[i] == '"' || orig[i] == '\n') {
+            newlen++;
         }
     }
-    VECTOR(*result)[newlen] = 0;
+
+    IGRAPH_CHECK(igraph_vector_char_resize(result, newlen + 1));
+    VECTOR(*result)[0] = '"';
+    VECTOR(*result)[newlen - 1] = '"';
+    VECTOR(*result)[newlen] = '\0';
+
+    /* Escape quotes, backslashes and newlines.
+     * Even though the format spec at https://graphviz.org/doc/info/lang.html
+     * claims that only quotes need escaping, escaping backslashes appears to
+     * be necessary as well for GraphViz to render labels correctly.
+     * Tested with GraphViz 2.50. */
+    for (igraph_int_t i = 0, j = 1; i < len; i++) {
+        if (orig[i] == '\n') {
+            VECTOR(*result)[j++] = '\\';
+            VECTOR(*result)[j++] = 'n';
+            continue;
+        }
+        if (orig[i] == '\\' || orig[i] == '"') {
+            VECTOR(*result)[j++] = '\\';
+        }
+        VECTOR(*result)[j++] = orig[i];
+    }
 
     return IGRAPH_SUCCESS;
 }
@@ -128,18 +142,43 @@ static igraph_error_t fprint_integral_or_precise(FILE *file, igraph_real_t x, ig
     return IGRAPH_SUCCESS;
 }
 
+/* Warns once per attribute about vertex or edge attributes that are not written as-is. */
+static void dot_warn_attribute_types(const igraph_strvector_t *names, const igraph_vector_int_t *types,
+                                     const char *kind) {
+    const igraph_int_t attr_count = igraph_vector_int_size(types);
+    for (igraph_int_t i = 0; i < attr_count; i++) {
+        const char *name = igraph_strvector_get(names, i);
+        switch (VECTOR(*types)[i]) {
+        case IGRAPH_ATTRIBUTE_NUMERIC:
+        case IGRAPH_ATTRIBUTE_STRING:
+            break;
+        case IGRAPH_ATTRIBUTE_BOOLEAN:
+            IGRAPH_WARNINGF("Boolean %s attribute '%s' was converted to numeric.", kind, name);
+            break;
+        default:
+            IGRAPH_WARNINGF("The %s attribute '%s' was ignored because its type is not numeric, string or boolean.",
+                            kind, name);
+            break;
+        }
+    }
+}
+
 /**
  * \function igraph_write_graph_dot
  * \brief Write the graph to a stream in DOT format.
  *
  * </para><para>
  * DOT is the format used by the widely known Graphviz software, see
- * http://www.graphviz.org for details. The grammar of the DOT format
- * can be found here: http://www.graphviz.org/doc/info/lang.html
+ * https://graphviz.org for details. The grammar of the DOT format
+ * can be found here: https://graphviz.org/doc/info/lang.html
  *
  * </para><para>
- * This is only a preliminary implementation; no visualization
- * information is written.
+ * Graph, vertex and edge attributes are written as Graphviz attributes
+ * of the same name, so attributes such as \c label or \c color control
+ * the drawing. Boolean attributes are written as 0 or 1, and attributes
+ * of other non-numeric, non-string types are ignored with a warning.
+ * Graphviz labels vertices with their numeric IDs unless a \c label
+ * attribute is set; the \c name attribute is not used for this.
  *
  * </para><para>
  * This format is meant solely for interoperability with Graphviz.
@@ -215,15 +254,18 @@ igraph_error_t igraph_write_graph_dot(const igraph_t *graph, FILE* outstream) {
             } else if (VECTOR(gtypes)[i] == IGRAPH_ATTRIBUTE_BOOLEAN) {
                 IGRAPH_CHECK(igraph_i_attribute_get_bool_graph_attr(graph, name, &boolv));
                 CHECK(fprintf(outstream, "    %s=%d\n", VECTOR(buf), VECTOR(boolv)[0] ? 1 : 0));
-                IGRAPH_WARNING("Boolean graph attribute was converted to numeric.");
+                IGRAPH_WARNINGF("Boolean graph attribute '%s' was converted to numeric.", name);
             } else {
-                IGRAPH_WARNING("A non-numeric, non-string, non-boolean graph attribute was ignored.");
+                IGRAPH_WARNINGF("The graph attribute '%s' was ignored because its type is not numeric, string or boolean.", name);
             }
         }
         CHECK(fprintf(outstream, "  ];\n"));
     }
 
     /* Write the vertices */
+    if (no_of_nodes > 0) {
+        dot_warn_attribute_types(&vnames, &vtypes, "vertex");
+    }
     if (igraph_vector_int_size(&vtypes) > 0) {
         for (igraph_int_t i = 0; i < no_of_nodes; i++) {
             CHECK(fprintf(outstream, "  %" IGRAPH_PRId " [\n", i));
@@ -245,9 +287,6 @@ igraph_error_t igraph_write_graph_dot(const igraph_t *graph, FILE* outstream) {
                 } else if (VECTOR(vtypes)[j] == IGRAPH_ATTRIBUTE_BOOLEAN) {
                     IGRAPH_CHECK(igraph_i_attribute_get_bool_vertex_attr(graph, name, igraph_vss_1(i), &boolv));
                     CHECK(fprintf(outstream, "    %s=%d\n", VECTOR(buf), VECTOR(boolv)[0] ? 1 : 0));
-                    IGRAPH_WARNING("A boolean vertex attribute was converted to numeric.");
-                } else {
-                    IGRAPH_WARNING("A non-numeric, non-string, non-boolean vertex attribute was ignored.");
                 }
             }
             CHECK(fprintf(outstream, "  ];\n"));
@@ -260,6 +299,9 @@ igraph_error_t igraph_write_graph_dot(const igraph_t *graph, FILE* outstream) {
     CHECK(fprintf(outstream, "\n"));
 
     /* Write the edges */
+    if (no_of_edges > 0) {
+        dot_warn_attribute_types(&enames, &etypes, "edge");
+    }
     if (igraph_vector_int_size(&etypes) > 0) {
         for (igraph_int_t i = 0; i < no_of_edges; i++) {
             igraph_int_t from = IGRAPH_FROM(graph, i);
@@ -286,9 +328,6 @@ igraph_error_t igraph_write_graph_dot(const igraph_t *graph, FILE* outstream) {
                     IGRAPH_CHECK(igraph_i_attribute_get_bool_edge_attr(graph,
                                  name, igraph_ess_1(i), &boolv));
                     CHECK(fprintf(outstream, "    %s=%d\n", VECTOR(buf), VECTOR(boolv)[0] ? 1 : 0));
-                    IGRAPH_WARNING("A boolean edge attribute was converted to numeric.");
-                } else {
-                    IGRAPH_WARNING("A non-numeric, non-string, non-boolean edge attribute was ignored.");
                 }
             }
             CHECK(fprintf(outstream, "  ];\n"));

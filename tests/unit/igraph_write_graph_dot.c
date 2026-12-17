@@ -51,6 +51,28 @@ int main(void) {
     igraph_write_graph_dot(&g, stdout);
     igraph_destroy(&g);
 
+    /* Strings that resemble DOT numerals or bare IDs, but are neither,
+     * must be quoted. -Inf is not a valid unquoted ID either. */
+    {
+        const char *strs[] = {
+            "192.168.0.1", "1.2.3", "-", "-abc", "-1a", ".", "..5", "1e5",
+            "1.", "-.5", "007", "a_1", "_", "Graph", ""
+        };
+        const igraph_int_t n = sizeof(strs) / sizeof(strs[0]);
+
+        igraph_empty(&g, n, IGRAPH_DIRECTED);
+        for (igraph_int_t i = 0; i < n; i++) {
+            SETVAS(&g, "s", i, strs[i]);
+        }
+        SETVAN(&g, "n", 0, -IGRAPH_INFINITY);
+        SETVAN(&g, "n", 1, IGRAPH_INFINITY);
+        SETGAS(&g, "-x", "-y");
+
+        printf("\n");
+        igraph_write_graph_dot(&g, stdout);
+        igraph_destroy(&g);
+    }
+
     VERIFY_FINALLY_STACK();
     return 0;
 }
