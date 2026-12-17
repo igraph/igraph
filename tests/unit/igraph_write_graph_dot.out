@@ -72,3 +72,71 @@ graph {
     EAB=0
   ];
 }
+
+/* Created by igraph @VERSION@ */
+digraph {
+  graph [
+    "-x"="-y"
+  ];
+  0 [
+    s="192.168.0.1"
+    n="-Inf"
+  ];
+  1 [
+    s="1.2.3"
+    n=Inf
+  ];
+  2 [
+    s="-"
+    n=NaN
+  ];
+  3 [
+    s="-abc"
+    n=NaN
+  ];
+  4 [
+    s="-1a"
+    n=NaN
+  ];
+  5 [
+    s="."
+    n=NaN
+  ];
+  6 [
+    s="..5"
+    n=NaN
+  ];
+  7 [
+    s="1e5"
+    n=NaN
+  ];
+  8 [
+    s=1.
+    n=NaN
+  ];
+  9 [
+    s=-.5
+    n=NaN
+  ];
+  10 [
+    s=007
+    n=NaN
+  ];
+  11 [
+    s=a_1
+    n=NaN
+  ];
+  12 [
+    s=_
+    n=NaN
+  ];
+  13 [
+    s="Graph"
+    n=NaN
+  ];
+  14 [
+    s=""
+    n=NaN
+  ];
+
+}
