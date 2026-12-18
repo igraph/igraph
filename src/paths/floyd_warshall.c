@@ -42,11 +42,12 @@ static igraph_error_t distances_floyd_warshall_original(igraph_matrix_t *res) {
             /* The loop body has no branches, so the compiler can vectorize it,
              * i.e. update several entries of column j per SIMD instruction.
              * A conditional store (if (di < dd) MATRIX(*res, i, j) = di;) or an
-             * error exit inside the loop would prevent this: GCC does not turn a
-             * conditional store into an unconditional one. Therefore the negative
-             * cycle check runs once per column, after the loop. This is enough
-             * because d_jj only changes while column j is updated. Columns j and
-             * k coincide when j == k, which is harmless: then dkj = d_kk >= 0
+             * error exit inside the loop can prevent this: GCC does not turn a
+             * conditional store into an unconditional one, and vectorizes it only
+             * where masked stores are available (e.g. with AVX2). Therefore the
+             * negative cycle check runs once per column, after the loop. This is
+             * enough because d_jj only changes while column j is updated. Columns
+             * j and k coincide when j == k, which is harmless: then dkj = d_kk >= 0
              * (a negative value would already have been reported), so no entry
              * changes. */
             for (igraph_int_t i = 0; i < no_of_nodes; i++) {
