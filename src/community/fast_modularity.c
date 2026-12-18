@@ -560,13 +560,13 @@ static igraph_bool_t igraph_i_fastgreedy_community_update_dq(
  * This function implements the fast greedy modularity optimization
  * algorithm for finding community structure, see
  * A Clauset, MEJ Newman, C Moore: Finding community structure in very
- * large networks, http://www.arxiv.org/abs/cond-mat/0408187 for the
+ * large networks, https://arxiv.org/abs/cond-mat/0408187 for the
  * details.
  *
  * </para><para>
  * Some improvements proposed in K Wakita, T Tsurumi: Finding community
  * structure in mega-scale social networks,
- * http://www.arxiv.org/abs/cs.CY/0702048v1 have also been implemented.
+ * https://arxiv.org/abs/cs/0702048v1 have also been implemented.
  *
  * \param graph The input graph. It must be a graph without multiple edges.
  *    This is checked and an error message is given for graphs with multiple

@@ -646,7 +646,7 @@ static igraph_error_t igraph_i_local_efficiency_dijkstra(
  * I. Vragović, E. Louis, and A. Díaz-Guilera,
  * Efficiency of informational transfer in regular and complex networks,
  * Phys. Rev. E 71, 1 (2005).
- * http://dx.doi.org/10.1103/PhysRevE.71.036122
+ * https://doi.org/10.1103/PhysRevE.71.036122
  *
  * \param graph The graph object.
  * \param weights The edge weights. All edge weights must be

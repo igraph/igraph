@@ -47,7 +47,7 @@
  * <para>
  * For more information on graphlet decomposition, see
  * Hossein Azari Soufiani and Edoardo M. Airoldi: "Graphlet decomposition of a weighted network",
- * https://arxiv.org/abs/1203.2821 and http://proceedings.mlr.press/v22/azari12/azari12.pdf
+ * https://arxiv.org/abs/1203.2821 and https://proceedings.mlr.press/v22/azari12/azari12.pdf
  * </para>
  *
  * <para>

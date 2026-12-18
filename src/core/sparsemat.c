@@ -50,7 +50,7 @@ static CS_INT igraph_i_sparsemat_count_elements(const igraph_sparsemat_t* A) {
  *
  * <para>The data type is essentially a wrapper to some of the
  * functions in the CXSparse library, by Tim Davis, see
- * http://faculty.cse.tamu.edu/davis/suitesparse.html
+ * https://people.engr.tamu.edu/davis/suitesparse.html
  * </para>
  *
  * <para>

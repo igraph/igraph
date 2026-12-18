@@ -36,7 +36,7 @@ mkdir $destdir
 
 if test ! -f blas.tgz; then
     echo "Downloading BLAS ${BLAS_VERSION} ..."
-    curl -L -o blas.tgz http://www.netlib.org/blas/blas-${BLAS_VERSION}.tgz
+    curl -L -o blas.tgz https://netlib.org/blas/blas-${BLAS_VERSION}.tgz
 fi
 # blasdir=`tar tzf blas.tgz | head -1 | cut -f1 -d"/"`
 ## The following workaround is required for the source archives of some BLAS versions.
@@ -49,7 +49,7 @@ echo "BLAS directory is ${blasdir}"
 
 if test ! -f lapack.tgz; then
     echo "Downloading LAPACK ${LAPACK_VERSION} ..."
-    curl -L -o lapack.tgz http://www.netlib.org/lapack/lapack-${LAPACK_VERSION}.tgz
+    curl -L -o lapack.tgz https://netlib.org/lapack/lapack-${LAPACK_VERSION}.tgz
 fi
 lapackdir=`tar tzf lapack.tgz | head -1 | cut -f1 -d"/"`
 rm -rf ${lapackdir}

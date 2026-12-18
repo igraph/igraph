@@ -26,7 +26,7 @@ int main(void) {
     /* Initialize the library. */
     igraph_setup();
 
-    /* Test graph taken from http://en.wikipedia.org/wiki/Topological_sorting
+    /* Test graph taken from https://en.wikipedia.org/wiki/Topological_sorting
      * @ 05.03.2006 */
     igraph_small(&graph, 8, IGRAPH_DIRECTED,
                  0, 3, 0, 4, 1, 3, 2, 4, 2, 7, 3, 5, 3, 6, 3, 7, 4, 6,

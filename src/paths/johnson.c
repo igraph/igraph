@@ -34,7 +34,7 @@
  * sources, the typical use case being all-pairs distance calculations. It works by using
  * a single-source Bellman-Ford run to transform all edge weights to non-negative ones,
  * then invoking Dijkstra's algorithm with the new weights. See the Wikipedia page
- * for more details: http://en.wikipedia.org/wiki/Johnson's_algorithm.
+ * for more details: https://en.wikipedia.org/wiki/Johnson's_algorithm.
  *
  * </para><para>
  * If no edge weights are supplied, then the unweighted version, \ref igraph_distances()

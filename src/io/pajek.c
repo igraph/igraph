@@ -120,9 +120,9 @@ void igraph_pajek_yylex_destroy_wrapper (void *scanner ) {
  *
  * </para><para>
  * See the Pajek homepage:
- * http://vlado.fmf.uni-lj.si/pub/networks/pajek/ for more info on
+ * http://mrvar.fdv.uni-lj.si/pajek/ for more info on
  * Pajek. The Pajek manual,
- * http://vlado.fmf.uni-lj.si/pub/networks/pajek/doc/pajekman.pdf,
+ * http://mrvar.fdv.uni-lj.si/pajek/pajekman.pdf,
  * and http://mrvar.fdv.uni-lj.si/pajek/DrawEPS.htm
  * have information on the Pajek file format. There is additional
  * useful information and sample files at
