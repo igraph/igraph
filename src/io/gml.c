@@ -1034,7 +1034,7 @@ igraph_error_t igraph_write_graph_gml(const igraph_t *graph, FILE *outstream,
             igraph_real_t val = VECTOR(*myid)[i];
             igraph_real_t trunc_val = trunc(val);
             if (! (val == trunc_val && igraph_i_is_real_representable_as_integer(trunc_val))) {
-                IGRAPH_WARNINGF("%g is not a valid integer ID for GML files, ignoring all supplied IDs.", val);
+                IGRAPH_WARNINGF("%.17g is not a valid integer ID for GML files, ignoring all supplied IDs.", val);
                 if (myid == &v_myid) {
                     igraph_vector_destroy(&v_myid);
                     IGRAPH_FINALLY_CLEAN(1);
