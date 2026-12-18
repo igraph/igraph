@@ -17,6 +17,8 @@
 */
 
 #include <igraph.h>
+#include <math.h>
+#include <stdlib.h>
 #include <stdio.h>
 
 #include "test_utilities.h"
@@ -125,6 +127,167 @@ void test_single_matrix(igraph_matrix_t *mat, igraph_adjacency_t mode) {
     igraph_vector_destroy(&weights);
 
     VERIFY_FINALLY_STACK();
+}
+
+/* Checks that the sparse and dense functions agree for all loop modes. */
+void compare_sparse_dense(igraph_matrix_t *mat, igraph_adjacency_t mode) {
+    const igraph_loops_t loop_modes[] = { IGRAPH_NO_LOOPS, IGRAPH_LOOPS_ONCE, IGRAPH_LOOPS_TWICE };
+    igraph_t g;
+    igraph_vector_t weights;
+
+    igraph_vector_init(&weights, 0);
+    for (igraph_int_t i = 0; i < 3; i++) {
+        igraph_weighted_adjacency(&g, mat, mode, &weights, loop_modes[i]);
+        check_sparsemat(&g, mode, loop_modes[i], mat, &weights);
+        igraph_destroy(&g);
+    }
+    igraph_vector_destroy(&weights);
+}
+
+/* Checks the result of igraph_sparse_weighted_adjacency() on a 2x2 matrix
+ * built from explicitly stored entries, which may be zero. */
+void check_explicit_entries(igraph_real_t upper, igraph_real_t lower,
+                            igraph_adjacency_t mode, igraph_real_t expected) {
+    igraph_sparsemat_t triplet, cc;
+    igraph_t g;
+    igraph_vector_t weights;
+
+    igraph_sparsemat_init(&triplet, 2, 2, 2);
+    igraph_sparsemat_entry(&triplet, 0, 1, upper);
+    igraph_sparsemat_entry(&triplet, 1, 0, lower);
+    igraph_sparsemat_compress(&triplet, &cc);
+
+    igraph_vector_init(&weights, 0);
+    igraph_sparse_weighted_adjacency(&g, &cc, mode, &weights, IGRAPH_LOOPS_ONCE);
+    if (expected == 0) {
+        IGRAPH_ASSERT(igraph_ecount(&g) == 0);
+    } else {
+        IGRAPH_ASSERT(igraph_ecount(&g) == 1);
+        IGRAPH_ASSERT(VECTOR(weights)[0] == expected);
+    }
+
+    igraph_destroy(&g);
+    igraph_vector_destroy(&weights);
+    igraph_sparsemat_destroy(&cc);
+    igraph_sparsemat_destroy(&triplet);
+}
+
+/* An entry of a sparse matrix. The same position may appear several times. */
+typedef struct {
+    igraph_int_t row, col;
+    igraph_real_t value;
+} matrix_piece_t;
+
+/* Creates a dense matrix and a column-compressed sparse matrix from the same
+ * pieces. The sparse matrix stores every piece separately, including zeros. */
+void matrices_from_pieces(igraph_int_t n, const matrix_piece_t *pieces, igraph_int_t count,
+                          igraph_matrix_t *dense, igraph_sparsemat_t *sparse) {
+    igraph_sparsemat_t triplet;
+
+    igraph_matrix_init(dense, n, n);
+    igraph_sparsemat_init(&triplet, n, n, count);
+    for (igraph_int_t i = 0; i < count; i++) {
+        MATRIX(*dense, pieces[i].row, pieces[i].col) += pieces[i].value;
+        igraph_sparsemat_entry(&triplet, pieces[i].row, pieces[i].col, pieces[i].value);
+    }
+    igraph_sparsemat_compress(&triplet, sparse);
+    igraph_sparsemat_destroy(&triplet);
+}
+
+typedef struct {
+    igraph_int_t from, to;
+    igraph_real_t weight;
+} weighted_edge_t;
+
+/* Orders edges by endpoints, then by weight, with NaN after all numbers. */
+int compare_weighted_edges(const void *a, const void *b) {
+    const weighted_edge_t *ea = a, *eb = b;
+    if (ea->from != eb->from) {
+        return ea->from < eb->from ? -1 : 1;
+    }
+    if (ea->to != eb->to) {
+        return ea->to < eb->to ? -1 : 1;
+    }
+    if (isnan(ea->weight) || isnan(eb->weight)) {
+        return isnan(ea->weight) - isnan(eb->weight);
+    }
+    if (ea->weight != eb->weight) {
+        return ea->weight < eb->weight ? -1 : 1;
+    }
+    return 0;
+}
+
+/* Returns the edges of the graph with their weights, sorted, with the
+ * endpoints of undirected edges in increasing order. The caller frees it. */
+weighted_edge_t *sorted_weighted_edges(const igraph_t *graph, const igraph_vector_t *weights) {
+    const igraph_int_t ecount = igraph_ecount(graph);
+    weighted_edge_t *edges = malloc(sizeof(weighted_edge_t) * (ecount + 1));
+    IGRAPH_ASSERT(edges != NULL);
+    for (igraph_int_t i = 0; i < ecount; i++) {
+        igraph_int_t from = IGRAPH_FROM(graph, i), to = IGRAPH_TO(graph, i);
+        if (!igraph_is_directed(graph) && from > to) {
+            igraph_int_t tmp = from; from = to; to = tmp;
+        }
+        edges[i].from = from;
+        edges[i].to = to;
+        edges[i].weight = VECTOR(*weights)[i];
+    }
+    qsort(edges, ecount, sizeof(weighted_edge_t), compare_weighted_edges);
+    return edges;
+}
+
+/* Checks that the sparse function gives the same weighted graph as the dense
+ * one for the matrix given as pieces, in all modes and loop settings.
+ * NaN weights are considered equal to each other. The UNDIRECTED mode is
+ * checked only if 'symmetric' is true. */
+void compare_pieces(igraph_int_t n, const matrix_piece_t *pieces, igraph_int_t count,
+                    igraph_bool_t symmetric) {
+    const igraph_adjacency_t modes[] = {
+        IGRAPH_ADJ_DIRECTED, IGRAPH_ADJ_UNDIRECTED, IGRAPH_ADJ_UPPER, IGRAPH_ADJ_LOWER,
+        IGRAPH_ADJ_MIN, IGRAPH_ADJ_PLUS, IGRAPH_ADJ_MAX
+    };
+    const igraph_loops_t loop_modes[] = { IGRAPH_NO_LOOPS, IGRAPH_LOOPS_ONCE, IGRAPH_LOOPS_TWICE };
+
+    for (igraph_int_t m = 0; m < sizeof(modes) / sizeof(modes[0]); m++) {
+        if (modes[m] == IGRAPH_ADJ_UNDIRECTED && !symmetric) {
+            continue;
+        }
+        for (igraph_int_t l = 0; l < 3; l++) {
+            igraph_matrix_t dense;
+            igraph_sparsemat_t sparse;
+            igraph_t g_dense, g_sparse;
+            igraph_vector_t w_dense, w_sparse;
+            weighted_edge_t *e_dense, *e_sparse;
+
+            /* The sparse function sums up duplicate pieces in place, so a
+             * fresh matrix is made for each call. */
+            matrices_from_pieces(n, pieces, count, &dense, &sparse);
+            igraph_vector_init(&w_dense, 0);
+            igraph_vector_init(&w_sparse, 0);
+
+            igraph_weighted_adjacency(&g_dense, &dense, modes[m], &w_dense, loop_modes[l]);
+            igraph_sparse_weighted_adjacency(&g_sparse, &sparse, modes[m], &w_sparse, loop_modes[l]);
+
+            IGRAPH_ASSERT(igraph_is_directed(&g_dense) == igraph_is_directed(&g_sparse));
+            IGRAPH_ASSERT(igraph_vcount(&g_dense) == igraph_vcount(&g_sparse));
+            IGRAPH_ASSERT(igraph_ecount(&g_dense) == igraph_ecount(&g_sparse));
+
+            e_dense = sorted_weighted_edges(&g_dense, &w_dense);
+            e_sparse = sorted_weighted_edges(&g_sparse, &w_sparse);
+            for (igraph_int_t i = 0; i < igraph_ecount(&g_dense); i++) {
+                IGRAPH_ASSERT(compare_weighted_edges(&e_dense[i], &e_sparse[i]) == 0);
+            }
+
+            free(e_dense);
+            free(e_sparse);
+            igraph_destroy(&g_dense);
+            igraph_destroy(&g_sparse);
+            igraph_vector_destroy(&w_dense);
+            igraph_vector_destroy(&w_sparse);
+            igraph_matrix_destroy(&dense);
+            igraph_sparsemat_destroy(&sparse);
+        }
+    }
 }
 
 void check_error(const igraph_matrix_t *adjmatrix, igraph_adjacency_t mode,
@@ -302,6 +465,63 @@ int main(void) {
         igraph_vector_destroy(&weights);
 
         printf("\n");
+    }
+
+    VERIFY_FINALLY_STACK();
+
+    {
+        /* Pairs stored only in the lower triangle, including a negative entry,
+         * must not be ignored by the sparse function in MAX, MIN and PLUS modes. */
+        igraph_real_t e[] = { 1, 0, 2, 0,
+                              3, 0, 0, 0,
+                              0, -4, 0, 5,
+                              0, 0, 6, 2 };
+        igraph_matrix_t mat;
+        matrix_init_real_row_major(&mat, 4, 4, e);
+        compare_sparse_dense(&mat, IGRAPH_ADJ_MAX);
+        compare_sparse_dense(&mat, IGRAPH_ADJ_MIN);
+        compare_sparse_dense(&mat, IGRAPH_ADJ_PLUS);
+        igraph_matrix_destroy(&mat);
+
+        /* Explicitly stored zeros must not cause a pair to be skipped or
+         * counted twice. */
+        check_explicit_entries(0, 3, IGRAPH_ADJ_MAX, 3);
+        check_explicit_entries(0, 3, IGRAPH_ADJ_PLUS, 3);
+        check_explicit_entries(0, -3, IGRAPH_ADJ_MIN, -3);
+        check_explicit_entries(3, 0, IGRAPH_ADJ_PLUS, 3);
+        check_explicit_entries(0, 0, IGRAPH_ADJ_MAX, 0);
+    }
+
+    VERIFY_FINALLY_STACK();
+
+    {
+        /* Sparse matrices may store the same position several times, and may
+         * store explicit zeros. Pieces in the same position are summed up. */
+        const matrix_piece_t pieces[] = {
+            {0, 1, 2}, {0, 1, 3}, {1, 0, -1},    /* duplicates in upper triangle */
+            {2, 0, 3},                           /* lower triangle only */
+            {3, 0, -2},                          /* negative, lower triangle only */
+            {1, 2, 0}, {2, 1, 4},                /* explicit zero in upper triangle */
+            {2, 3, 1.5}, {3, 2, 0},              /* explicit zero in lower triangle */
+            {0, 4, 2}, {0, 4, -2}, {4, 0, IGRAPH_NAN}, /* upper pieces cancel out */
+            {1, 3, 1}, {1, 3, -1},               /* only entry of pair cancels out */
+            {1, 4, IGRAPH_NAN}, {4, 1, 1},       /* NaN in upper triangle */
+            {3, 4, 2}, {4, 3, -2},               /* PLUS cancels out */
+            {0, 0, 1}, {0, 0, 1},                /* duplicates on diagonal */
+            {1, 1, 0},                           /* explicit zero on diagonal */
+            {2, 2, 3}, {4, 4, IGRAPH_NAN}
+        };
+        const matrix_piece_t sym_pieces[] = {
+            {0, 1, 1}, {0, 1, 1}, {1, 0, 2},     /* symmetric after summing */
+            {1, 2, 0},                           /* explicit zero, transpose not stored */
+            {1, 3, 0.0}, {3, 1, -0.0},
+            {2, 3, IGRAPH_NAN}, {3, 2, IGRAPH_NAN},
+            {0, 3, -1.5}, {3, 0, -1.5},
+            {2, 2, 3}, {2, 2, 1}, {3, 3, 0}
+        };
+
+        compare_pieces(5, pieces, sizeof(pieces) / sizeof(pieces[0]), false);
+        compare_pieces(4, sym_pieces, sizeof(sym_pieces) / sizeof(sym_pieces[0]), true);
     }
 
     VERIFY_FINALLY_STACK();

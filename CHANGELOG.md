@@ -14,6 +14,7 @@
 - `igraph_transitive_closure()` now copies graph and vertex attributes to the result. Edge attributes are not copied, as the edges of the closure do not correspond to edges of the original graph (#2932).
 - igraph now requires plfit 0.9.4 or later when built with an external plfit library.
 - In `igraph_community_leiden_simple()`, the `IGRAPH_LEIDEN_OBJECTIVE_ER` objective function now uses a definition consistent with `IGRAPH_LEIDEN_OBJECTIVE_MODULARITY` for undirected graphs. The definition for directed graphs was already consistent. To exactly reproduce the behaviour of igraph 1.0.x with the `IGRAPH_LEIDEN_OBJECTIVE_ER` objective function for undirected graphs, set `resolution` to a value that is smaller by a factor of `n / (n+1)` than what you used in 1.0.x, where `n` is the vertex count. Note that igraph 1.0.x computed `p` using `igraph_density(..., loops=true)`, but did not document that self-loops were assumed possible. The definition that is used now is fully documented.
+- `igraph_sparse_adjacency()` and `igraph_sparse_weighted_adjacency()` now run in linear time in the `IGRAPH_ADJ_MAX`, `IGRAPH_ADJ_MIN`, `IGRAPH_ADJ_PLUS` and `IGRAPH_ADJ_UNDIRECTED` modes. Previously, they could take time quadratic in the number of vertices, e.g. for star graphs.
 
 ### Fixed
 
@@ -62,6 +63,7 @@
 - `igraph_site_percolation()` counted each self-loop twice in `edge_count`.
 - `igraph_sparsemat_max()`, `igraph_sparsemat_min()` and `igraph_sparsemat_minmax()` never looked at the last stored entry of the matrix, and returned a wrong result when it held the extremum. As a consequence, `igraph_sparse_adjacency()` did not reject a negative entry when it was the last stored one, and silently ignored it.
 - `igraph_blas_dnrm2()` returned an error code in place of the norm for vectors longer than the largest BLAS integer, because it reported an error although it cannot return an error code. It now supports such vectors (#3030).
+- `igraph_sparse_adjacency()` and `igraph_sparse_weighted_adjacency()` silently left out edges whose matrix entry was stored only in the lower triangle, in the `IGRAPH_ADJ_MAX` mode, and in the `IGRAPH_ADJ_PLUS` and `IGRAPH_ADJ_MIN` (for negative entries) modes of the weighted version. This bug was present since these functions were added in 0.10.0. The weighted `IGRAPH_ADJ_MAX` and `IGRAPH_ADJ_MIN` modes now also pass NaN entries through to the weights, like `igraph_weighted_adjacency()`.
 
 #### Crashes and memory errors
 
