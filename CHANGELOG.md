@@ -137,6 +137,7 @@
 - `igraph_correlated_pair_game()` leaked the first graph when generating the second one failed, e.g. for an invalid `corr`.
 - `igraph_eccentricity()` leaked memory when called with weights and with a vertex selector created by `igraph_vs_adj()` or `igraph_vs_nonadj()`.
 - `igraph_sparsemat_dropzeros()` reported a failure when no nonzero entries remained, and did not report an error for matrices in triplet format.
+- `igraph_sparsemat_is_symmetric()` reported some symmetric matrices as non-symmetric, e.g. ones with an explicitly stored zero whose transposed entry was not stored, or with `0.0` paired with `-0.0`. As a consequence, `igraph_sparse_adjacency()` and `igraph_sparse_weighted_adjacency()` rejected such matrices in `IGRAPH_ADJ_UNDIRECTED` mode. NaN values are now considered equal to each other.
 
 ### Other
 
