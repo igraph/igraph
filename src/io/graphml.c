@@ -25,7 +25,8 @@
 #include "core/interruption.h"
 #include "core/trie.h"
 #include "graph/attributes.h"
-#include "internal/hacks.h" /* strcasecmp & strdup */
+#include "internal/hacks.h" /* strdup */
+#include "internal/utils.h" /* igraph_i_strncasecmp_ascii */
 #include "io/parse_utils.h"
 
 #include "config.h" /* HAVE_LIBXML */
@@ -145,22 +146,22 @@ static igraph_error_t igraph_i_graphml_parse_boolean(
 
     igraph_i_trim_whitespace(char_data, strlen(char_data), &trimmed, &trimmed_length);
 
-    if (trimmed_length == 4 && !strncasecmp(trimmed, "true", trimmed_length)) {
+    if (trimmed_length == 4 && !igraph_i_strncasecmp_ascii(trimmed, "true", trimmed_length)) {
         *result = 1;
         return IGRAPH_SUCCESS;
     }
 
-    if (trimmed_length == 3 && !strncasecmp(trimmed, "yes", trimmed_length)) {
+    if (trimmed_length == 3 && !igraph_i_strncasecmp_ascii(trimmed, "yes", trimmed_length)) {
         *result = 1;
         return IGRAPH_SUCCESS;
     }
 
-    if (trimmed_length == 5 && !strncasecmp(trimmed, "false", trimmed_length)) {
+    if (trimmed_length == 5 && !igraph_i_strncasecmp_ascii(trimmed, "false", trimmed_length)) {
         *result = 0;
         return IGRAPH_SUCCESS;
     }
 
-    if (trimmed_length == 2 && !strncasecmp(trimmed, "no", trimmed_length)) {
+    if (trimmed_length == 2 && !igraph_i_strncasecmp_ascii(trimmed, "no", trimmed_length)) {
         *result = 0;
         return IGRAPH_SUCCESS;
     }

@@ -36,4 +36,8 @@ void igraph_i_simplify_edge_list(
 
 igraph_error_t igraph_i_vector_int_shuffle_pairs(igraph_vector_int_t *pairs);
 
+/* Locale-independent replacements for strcasecmp() and strncasecmp(). */
+int igraph_i_strcasecmp_ascii(const char *s1, const char *s2);
+int igraph_i_strncasecmp_ascii(const char *s1, const char *s2, size_t n);
+
 #endif /* IGRAPH_INTERNAL_UTILS_H */

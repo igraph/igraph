@@ -50,7 +50,7 @@
 #include "io/parsers/gml-parser.h"
 #include "io/parsers/gml-lexer.h"
 #include "io/parse_utils.h"
-#include "internal/hacks.h" /* strcasecmp & strndup */
+#include "internal/hacks.h" /* strndup */
 #include "math/safe_intop.h"
 
 #include <stdio.h>
