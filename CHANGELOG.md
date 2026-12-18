@@ -133,6 +133,7 @@
 - `igraph_lapack_dsyevr()` incorrectly reported an internal failure in the `dsyevr` LAPACK routine as an invalid argument error. The issued error message now separates invalid argument errors from internal errors.
 - `igraph_correlated_pair_game()` leaked the first graph when generating the second one failed, e.g. for an invalid `corr`.
 - `igraph_eccentricity()` leaked memory when called with weights and with a vertex selector created by `igraph_vs_adj()` or `igraph_vs_nonadj()`.
+- `igraph_sparsemat_dropzeros()` reported a failure when no nonzero entries remained, and did not report an error for matrices in triplet format.
 
 ### Other
 

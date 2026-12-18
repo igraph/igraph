@@ -49,17 +49,15 @@ int main(void) {
             igraph_sparsemat_destroy(&spmat_comp);
         }
     }
-    printf("Adding one entry to work around some broken error handling.\n");
-    igraph_sparsemat_entry(&spmat, 0, 0, 5);
     igraph_sparsemat_compress(&spmat, &spmat_comp);
 
     printf("Removing duplicates should leave us with one entry in each position.\n");
     igraph_sparsemat_dupl(&spmat_comp);
     IGRAPH_ASSERT(igraph_sparsemat_nonzero_storage(&spmat_comp) == (size * size));
 
-    printf("Removing all zeros should leave us with only one entry.\n");
+    printf("Removing all zeros should leave us with no entries.\n");
     igraph_sparsemat_dropzeros(&spmat_comp);
-    IGRAPH_ASSERT(igraph_sparsemat_nonzero_storage(&spmat_comp) == 1);
+    IGRAPH_ASSERT(igraph_sparsemat_nonzero_storage(&spmat_comp) == 0);
 
     igraph_sparsemat_destroy(&spmat);
     igraph_sparsemat_destroy(&spmat_comp);
