@@ -27,7 +27,7 @@
 
 static igraph_error_t igraph_i_adjacency_directed_or_plus(
     const igraph_matrix_t *adjmatrix, igraph_vector_int_t *edges,
-    igraph_adjacency_t mode, igraph_loops_t loops
+    igraph_loops_t loops
 );
 static igraph_error_t igraph_i_adjacency_max(
     const igraph_matrix_t *adjmatrix, igraph_vector_int_t *edges,
@@ -75,13 +75,16 @@ static igraph_error_t igraph_i_adjust_loop_edge_count(
 
 static igraph_error_t igraph_i_adjacency_directed_or_plus(
     const igraph_matrix_t *adjmatrix, igraph_vector_int_t *edges,
-    igraph_adjacency_t mode, igraph_loops_t loops
+    igraph_loops_t loops
 ) {
     const igraph_int_t no_of_nodes = igraph_matrix_nrow(adjmatrix);
 
-    /* For sake of consistency with the rest of the library, IGRAPH_LOOPS_TWICE
-     * is treated as IGRAPH_LOOPS_ONCE for directed graphs */
-    if (mode == IGRAPH_ADJ_DIRECTED && loops == IGRAPH_LOOPS_TWICE) {
+    /* DIRECTED: IGRAPH_LOOPS_TWICE is treated as IGRAPH_LOOPS_ONCE for the sake
+     * of consistency with the rest of the library.
+     * PLUS: the diagonal of A + A^T is 2 A(i,i), which IGRAPH_LOOPS_TWICE reads
+     * as A(i,i) self-loops. Reading A(i,i) directly as a count is how this is
+     * computed; it is also what IGRAPH_LOOPS_ONCE gives. */
+    if (loops == IGRAPH_LOOPS_TWICE) {
         loops = IGRAPH_LOOPS_ONCE;
     }
 
@@ -328,7 +331,9 @@ static igraph_error_t igraph_i_adjacency_min(
  *          between vertices i and j.
  *        \cli IGRAPH_ADJ_PLUS
  *          An undirected graph will be created with A(i,j)+A(j,i) edges
- *          between vertices i and j.
+ *          between vertices i and j. Thus, the adjacency matrix of the result,
+ *          with self-loops counted twice, is A + A^T, and a diagonal entry
+ *          A(i,i) gives A(i,i) self-loops.
  *        \cli IGRAPH_ADJ_UPPER
  *          An undirected graph will be created. Only the upper right triangle
  *          (including the diagonal) is used for the number of edges.
@@ -337,23 +342,28 @@ static igraph_error_t igraph_i_adjacency_min(
  *          (including the diagonal) is used for the number of edges.
  *       \endclist
  * \param loops Constant of type \ref igraph_loops_t to specify how the diagonal
- *        of the matrix should be treated when creating loop edges. Ignored for
- *        modes \c IGRAPH_ADJ_DIRECTED, \c IGRAPH_ADJ_UPPER and \c IGRAPH_ADJ_LOWER.
+ *        of the matrix should be treated when creating self-loops. For
+ *        \c IGRAPH_ADJ_PLUS, this refers to the diagonal of A + A^T, not to
+ *        that of the supplied matrix.
  *        \clist
  *        \cli IGRAPH_NO_LOOPS
- *          Ignore the diagonal of the input matrix and do not create loops.
+ *          Ignore the diagonal of the input matrix and do not create self-loops.
  *        \cli IGRAPH_LOOPS_ONCE
- *          Treat the diagonal entries as the number of loop edges incident on
- *          the corresponding vertex.
+ *          Treat the diagonal entries as the number of self-loops on the
+ *          corresponding vertex. Mode \c IGRAPH_ADJ_PLUS uses
+ *          \c IGRAPH_LOOPS_TWICE even when this is specified.
  *        \cli IGRAPH_LOOPS_TWICE
- *          Treat the diagonal entries as \em twice the number of loop edges
- *          incident on the corresponding vertex. Odd numbers in the diagonal
- *          will return an error code.
+ *          Treat the diagonal entries as \em twice the number of self-loops on
+ *          the corresponding vertex. Odd numbers in the diagonal will return an
+ *          error code. Modes \c IGRAPH_ADJ_DIRECTED, \c IGRAPH_ADJ_UPPER and
+ *          \c IGRAPH_ADJ_LOWER use \c IGRAPH_LOOPS_ONCE even when this is
+ *          specified.
  *        \endclist
  * \return Error code:
  *         \c IGRAPH_EINVAL: Non-square adjacency matrix, negative entry in
  *         adjacency matrix, or an odd number was found in the diagonal with
- *         \c IGRAPH_LOOPS_TWICE.
+ *         \c IGRAPH_LOOPS_TWICE in mode \c IGRAPH_ADJ_UNDIRECTED,
+ *         \c IGRAPH_ADJ_MAX or \c IGRAPH_ADJ_MIN.
  *
  * Time complexity: O(|V||V|),
  * |V| is the number of vertices in the graph.
@@ -383,7 +393,7 @@ igraph_error_t igraph_adjacency(
     switch (mode) {
     case IGRAPH_ADJ_DIRECTED:
     case IGRAPH_ADJ_PLUS:
-        IGRAPH_CHECK(igraph_i_adjacency_directed_or_plus(adjmatrix, &edges, mode, loops));
+        IGRAPH_CHECK(igraph_i_adjacency_directed_or_plus(adjmatrix, &edges, loops));
         break;
     case IGRAPH_ADJ_MAX:
         IGRAPH_CHECK(igraph_i_adjacency_max(adjmatrix, &edges, loops));
@@ -509,6 +519,13 @@ static igraph_error_t igraph_i_weighted_adjacency_plus(
     igraph_int_t no_of_nodes = igraph_matrix_nrow(adjmatrix);
     igraph_int_t i, j;
     igraph_real_t M;
+
+    /* The diagonal of A + A^T is 2 A(i,i), which IGRAPH_LOOPS_TWICE reads as a
+     * self-loop of weight A(i,i). Reading A(i,i) directly as the weight is how
+     * this is computed; it is also what IGRAPH_LOOPS_ONCE gives. */
+    if (loops == IGRAPH_LOOPS_TWICE) {
+        loops = IGRAPH_LOOPS_ONCE;
+    }
 
     for (i = 0; i < no_of_nodes; i++) {
         if (loops != IGRAPH_NO_LOOPS) {
@@ -780,7 +797,9 @@ static igraph_error_t igraph_i_weighted_adjacency_min(
  *          vertices i and j is min(A(i,j), A(j,i)).
  *        \cli IGRAPH_ADJ_PLUS
  *          An undirected graph will be created and the weight of the edge between
- *          vertices i and j is A(i,j)+A(j,i).
+ *          vertices i and j is A(i,j)+A(j,i). Thus, the weighted adjacency matrix
+ *          of the result, with self-loops counted twice, is A + A^T, and a
+ *          diagonal entry A(i,i) gives a self-loop of weight A(i,i).
  *        \cli IGRAPH_ADJ_UPPER
  *          An undirected graph will be created. Only the upper right triangle
  *          (including the diagonal) is used for the edge weights.
@@ -790,17 +809,20 @@ static igraph_error_t igraph_i_weighted_adjacency_min(
  *       \endclist
  * \param weights Pointer to an initialized vector, the weights will be stored here.
  * \param loops Constant to specify how the diagonal of the matrix should be
- *        treated when creating loop edges. Ignored for modes
- *        \c IGRAPH_ADJ_DIRECTED, \c IGRAPH_ADJ_UPPER and \c IGRAPH_ADJ_LOWER.
+ *        treated when creating self-loops. For \c IGRAPH_ADJ_PLUS, this refers
+ *        to the diagonal of A + A^T, not to that of the supplied matrix.
  *        \clist
  *        \cli IGRAPH_NO_LOOPS
- *          Ignore the diagonal of the input matrix and do not create loops.
+ *          Ignore the diagonal of the input matrix and do not create self-loops.
  *        \cli IGRAPH_LOOPS_ONCE
- *          Treat the diagonal entries as the weight of the loop edge incident
- *          on the corresponding vertex.
+ *          Treat the diagonal entries as the weight of the self-loop on the
+ *          corresponding vertex. Mode \c IGRAPH_ADJ_PLUS uses
+ *          \c IGRAPH_LOOPS_TWICE even when this is specified.
  *        \cli IGRAPH_LOOPS_TWICE
- *          Treat the diagonal entries as \em twice the weight of the loop edge
- *          incident on the corresponding vertex.
+ *          Treat the diagonal entries as \em twice the weight of the self-loop
+ *          on the corresponding vertex. Modes \c IGRAPH_ADJ_DIRECTED,
+ *          \c IGRAPH_ADJ_UPPER and \c IGRAPH_ADJ_LOWER use
+ *          \c IGRAPH_LOOPS_ONCE even when this is specified.
  *        \endclist
  * \return Error code:
  *         \c IGRAPH_EINVAL: non-square matrix.
@@ -981,14 +1003,17 @@ igraph_error_t igraph_adjlist(igraph_t *graph, const igraph_adjlist_t *adjlist,
 
 static igraph_error_t igraph_i_sparse_adjacency_directed_or_plus(
     igraph_sparsemat_t *adjmatrix, igraph_vector_int_t *edges,
-    igraph_adjacency_t mode, igraph_loops_t loops
+    igraph_loops_t loops
 ) {
     igraph_sparsemat_iterator_t it;
     igraph_sparsemat_iterator_init(&it, adjmatrix);
 
-    /* For sake of consistency with the rest of the library, IGRAPH_LOOPS_TWICE
-     * is treated as IGRAPH_LOOPS_ONCE for directed graphs */
-    if (mode == IGRAPH_ADJ_DIRECTED && loops == IGRAPH_LOOPS_TWICE) {
+    /* DIRECTED: IGRAPH_LOOPS_TWICE is treated as IGRAPH_LOOPS_ONCE for the sake
+     * of consistency with the rest of the library.
+     * PLUS: the diagonal of A + A^T is 2 A(i,i), which IGRAPH_LOOPS_TWICE reads
+     * as A(i,i) self-loops. Reading A(i,i) directly as a count is how this is
+     * computed; it is also what IGRAPH_LOOPS_ONCE gives. */
+    if (loops == IGRAPH_LOOPS_TWICE) {
         loops = IGRAPH_LOOPS_ONCE;
     }
 
@@ -1230,7 +1255,7 @@ igraph_error_t igraph_sparse_adjacency(igraph_t *graph, igraph_sparsemat_t *adjm
     switch (mode) {
     case IGRAPH_ADJ_DIRECTED:
     case IGRAPH_ADJ_PLUS:
-        IGRAPH_CHECK(igraph_i_sparse_adjacency_directed_or_plus(adjmatrix, &edges, mode, loops));
+        IGRAPH_CHECK(igraph_i_sparse_adjacency_directed_or_plus(adjmatrix, &edges, loops));
         break;
     case IGRAPH_ADJ_MAX:
         IGRAPH_CHECK(igraph_i_sparse_adjacency_max(adjmatrix, &edges, loops));
@@ -1333,6 +1358,11 @@ static igraph_error_t igraph_i_sparse_weighted_adjacency_plus (
     igraph_sparsemat_iterator_t it;
     igraph_int_t e = 0;
     igraph_real_t other;
+
+    /* See igraph_i_weighted_adjacency_plus(). */
+    if (loops == IGRAPH_LOOPS_TWICE) {
+        loops = IGRAPH_LOOPS_ONCE;
+    }
 
     igraph_sparsemat_iterator_init(&it, adjmatrix);
     for (; !igraph_sparsemat_iterator_end(&it); igraph_sparsemat_iterator_next(&it)) {
