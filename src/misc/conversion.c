@@ -75,12 +75,15 @@
  *          loop edges are counted once, i.e. a vertex with a single unweighted
  *          loop edge will have 1 in the corresponding diagonal entry
  *        \cli IGRAPH_LOOPS_TWICE
- *          loop edges are counted twice in \em undirected graphs, i.e. a vertex
- *          with a single unweighted loop edge in an undirected graph will have
- *          2 in the corresponding diagonal entry. Loop edges in directed graphs
- *          are still counted as 1. Essentially, this means that the function is
- *          counting the incident edge \em stems , which makes more sense when
- *          using the adjacency matrix in linear algebra.
+ *          loop edges are counted twice in \em undirected graphs with
+ *          \c IGRAPH_GET_ADJACENCY_BOTH, i.e. a vertex with a single unweighted
+ *          loop edge will have 2 in the corresponding diagonal entry.
+ *          Essentially, this means that the function is counting the incident
+ *          edge \em stems , which makes more sense when using the adjacency
+ *          matrix in linear algebra. Self-loops are still counted once in
+ *          directed graphs, and with \c IGRAPH_GET_ADJACENCY_UPPER and
+ *          \c IGRAPH_GET_ADJACENCY_LOWER: the triangular matrix plus its
+ *          transpose then gives the full matrix with self-loops counted twice.
  *        \endclist
  * \return Error code:
  *        \c IGRAPH_EINVAL invalid type argument.
@@ -119,9 +122,6 @@ igraph_error_t igraph_get_adjacency(
             } else {
                 MATRIX(*res, from, to) += WEIGHT_OF(i);
             }
-            if (to == from && loops == IGRAPH_LOOPS_TWICE) {
-                MATRIX(*res, to, to) += WEIGHT_OF(i);
-            }
         }
     } else if (type == IGRAPH_GET_ADJACENCY_LOWER) {
         for (i = 0; i < no_of_edges; i++) {
@@ -131,9 +131,6 @@ igraph_error_t igraph_get_adjacency(
                 MATRIX(*res, from, to) += WEIGHT_OF(i);
             } else {
                 MATRIX(*res, to, from) += WEIGHT_OF(i);
-            }
-            if (to == from && loops == IGRAPH_LOOPS_TWICE) {
-                MATRIX(*res, to, to) += WEIGHT_OF(i);
             }
         }
     } else if (type == IGRAPH_GET_ADJACENCY_BOTH) {
@@ -191,12 +188,15 @@ igraph_error_t igraph_get_adjacency(
  *          loop edges are counted once, i.e. a vertex with a single unweighted
  *          loop edge will have 1 in the corresponding diagonal entry
  *        \cli IGRAPH_LOOPS_TWICE
- *          loop edges are counted twice in \em undirected graphs, i.e. a vertex
- *          with a single unweighted loop edge in an undirected graph will have
- *          2 in the corresponding diagonal entry. Loop edges in directed graphs
- *          are still counted as 1. Essentially, this means that the function is
- *          counting the incident edge \em stems , which makes more sense when
- *          using the adjacency matrix in linear algebra.
+ *          loop edges are counted twice in \em undirected graphs with
+ *          \c IGRAPH_GET_ADJACENCY_BOTH, i.e. a vertex with a single unweighted
+ *          loop edge will have 2 in the corresponding diagonal entry.
+ *          Essentially, this means that the function is counting the incident
+ *          edge \em stems , which makes more sense when using the adjacency
+ *          matrix in linear algebra. Self-loops are still counted once in
+ *          directed graphs, and with \c IGRAPH_GET_ADJACENCY_UPPER and
+ *          \c IGRAPH_GET_ADJACENCY_LOWER: the triangular matrix plus its
+ *          transpose then gives the full matrix with self-loops counted twice.
  *        \endclist
  * \return Error code:
  *        \c IGRAPH_EINVAL invalid type argument.
@@ -234,16 +234,8 @@ igraph_error_t igraph_get_adjacency_sparse(
             if (to < from) {
                 IGRAPH_CHECK(igraph_sparsemat_entry(res, to, from, WEIGHT_OF(i)));
             } else if (to == from) {
-                switch (loops) {
-                    case IGRAPH_LOOPS_ONCE:
-                        IGRAPH_CHECK(igraph_sparsemat_entry(res, to, to, WEIGHT_OF(i)));
-                        break;
-                    case IGRAPH_LOOPS_TWICE:
-                        IGRAPH_CHECK(igraph_sparsemat_entry(res, to, to, 2 * WEIGHT_OF(i)));
-                        break;
-                    case IGRAPH_NO_LOOPS:
-                    default:
-                        break;
+                if (loops != IGRAPH_NO_LOOPS) {
+                    IGRAPH_CHECK(igraph_sparsemat_entry(res, to, to, WEIGHT_OF(i)));
                 }
             } else {
                 IGRAPH_CHECK(igraph_sparsemat_entry(res, from, to, WEIGHT_OF(i)));
@@ -256,16 +248,8 @@ igraph_error_t igraph_get_adjacency_sparse(
             if (to < from) {
                 IGRAPH_CHECK(igraph_sparsemat_entry(res, from, to, WEIGHT_OF(i)));
             } else if (to == from) {
-                switch (loops) {
-                    case IGRAPH_LOOPS_ONCE:
-                        IGRAPH_CHECK(igraph_sparsemat_entry(res, to, to, WEIGHT_OF(i)));
-                        break;
-                    case IGRAPH_LOOPS_TWICE:
-                        IGRAPH_CHECK(igraph_sparsemat_entry(res, to, to, 2 * WEIGHT_OF(i)));
-                        break;
-                    case IGRAPH_NO_LOOPS:
-                    default:
-                        break;
+                if (loops != IGRAPH_NO_LOOPS) {
+                    IGRAPH_CHECK(igraph_sparsemat_entry(res, to, to, WEIGHT_OF(i)));
                 }
             } else {
                 IGRAPH_CHECK(igraph_sparsemat_entry(res, to, from, WEIGHT_OF(i)));
