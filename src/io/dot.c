@@ -27,7 +27,7 @@
 #include "igraph_version.h"
 
 #include "graph/attributes.h"
-#include "internal/hacks.h" /* strcasecmp & strdup */
+#include "internal/utils.h" /* igraph_i_strcasecmp_ascii */
 #include "math/safe_intop.h" /* IGRAPH_MAX_EXACT_REAL */
 
 #include <ctype.h>
@@ -77,9 +77,12 @@ static igraph_error_t dot_escape(const char *orig, igraph_vector_char_t* result)
     igraph_int_t newlen;
     igraph_bool_t need_quote;
 
-    if (!strcasecmp(orig, "graph") || !strcasecmp(orig, "digraph") ||
-        !strcasecmp(orig, "node") || !strcasecmp(orig, "edge") ||
-        !strcasecmp(orig, "strict") || !strcasecmp(orig, "subgraph")) {
+    if (!igraph_i_strcasecmp_ascii(orig, "graph") ||
+        !igraph_i_strcasecmp_ascii(orig, "digraph") ||
+        !igraph_i_strcasecmp_ascii(orig, "node") ||
+        !igraph_i_strcasecmp_ascii(orig, "edge") ||
+        !igraph_i_strcasecmp_ascii(orig, "strict") ||
+        !igraph_i_strcasecmp_ascii(orig, "subgraph")) {
         need_quote = true; /* reserved words */
     } else {
         need_quote = !dot_is_numeral(orig) && !dot_is_bare_id(orig);

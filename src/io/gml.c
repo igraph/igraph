@@ -27,7 +27,8 @@
 
 #include "core/trie.h"
 #include "graph/attributes.h"
-#include "internal/hacks.h" /* strdup, strncasecmp */
+#include "internal/hacks.h" /* strdup */
+#include "internal/utils.h" /* igraph_i_strncasecmp_ascii */
 #include "math/safe_intop.h"
 
 #include "io/gml-header.h"
@@ -129,7 +130,7 @@ static igraph_error_t entity_decode(const char *src, char **dest, igraph_bool_t 
             int i;
             for (i=0; i < entity_count; i++) {
                 size_t entity_len = strlen(entity_names[i]);
-                if (!strncasecmp(s, entity_names[i], entity_len)) {
+                if (!igraph_i_strncasecmp_ascii(s, entity_names[i], entity_len)) {
                     *d++ = entity_values[i];
                     s += entity_len;
                     break;

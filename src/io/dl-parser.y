@@ -44,7 +44,7 @@
 
 */
 
-#include "internal/hacks.h"
+#include "internal/utils.h" /* igraph_i_strcasecmp_ascii */
 #include "io/dl-header.h"
 #include "io/parsers/dl-parser.h"
 #include "io/parsers/dl-lexer.h"
@@ -380,7 +380,7 @@ static igraph_error_t igraph_i_dl_end_matrix_row(igraph_i_dl_parsedata_t *contex
 static igraph_error_t igraph_i_dl_check_row_label(const igraph_i_dl_parsedata_t *context, const char *label) {
     if (context->from < igraph_strvector_size(&context->labels)) {
         const char *expected = igraph_strvector_get(&context->labels, context->from);
-        if (strcasecmp(label, expected) != 0) {
+        if (igraph_i_strcasecmp_ascii(label, expected) != 0) {
             IGRAPH_ERRORF("Row label '%s' does not match column label '%s' in DL file.",
                           IGRAPH_PARSEERROR, label, expected);
         }

@@ -1,10 +1,6 @@
 #ifndef IGRAPH_PRIVATE_CONFIG_H
 #define IGRAPH_PRIVATE_CONFIG_H
 
-#cmakedefine HAVE_STRCASECMP 1
-#cmakedefine HAVE_STRNCASECMP 1
-#cmakedefine HAVE__STRICMP 1
-#cmakedefine HAVE__STRNICMP 1
 #cmakedefine HAVE_STRDUP 1
 #cmakedefine HAVE_STRNDUP 1
 #cmakedefine HAVE_USELOCALE 1
