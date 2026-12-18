@@ -39,10 +39,11 @@
  *        \c IGRAPH_ALL, total degree (sum of the
  *        in- and out-degree).
  *        This parameter is ignored for undirected graphs.
- * \param loops Specifies how to treat loop edges when calculating the
- *        degree. \c IGRAPH_NO_LOOPS ignores loop edges; \c IGRAPH_LOOPS_ONCE
- *        counts each loop edge only once; \c IGRAPH_LOOPS_TWICE counts each
- *        loop edge twice in undirected graphs and once in directed graphs.
+ * \param loops Specifies how to treat self-loops when calculating the
+ *        degree. \c IGRAPH_NO_LOOPS ignores self-loops; \c IGRAPH_LOOPS_ONCE
+ *        counts each self-loop only once; \c IGRAPH_LOOPS_TWICE counts each
+ *        self-loop twice if the graph is undirected or \p mode is
+ *        \c IGRAPH_ALL, and once otherwise.
  * \return Error code:
  *         \c IGRAPH_EINVVID: invalid vertex ID.
  *         \c IGRAPH_EINVMODE: invalid mode argument.
@@ -617,10 +618,10 @@ static igraph_error_t strength_all(
  *   incoming (\c IGRAPH_IN) edges or both (\c IGRAPH_ALL).
  *   This parameter is ignored for undirected graphs.
  * \param loops Constant of type \ref igraph_loops_t. Specifies how to treat
- *   loop edges when calculating the strength. \c IGRAPH_NO_LOOPS ignores loop
- *   edges; \c IGRAPH_LOOPS_ONCE counts each loop edge only once;
- *   \c IGRAPH_LOOPS_TWICE counts each loop edge twice in undirected graphs and
- *   once in directed graphs.
+ *   self-loops when calculating the strength. \c IGRAPH_NO_LOOPS ignores
+ *   self-loops; \c IGRAPH_LOOPS_ONCE counts each self-loop only once;
+ *   \c IGRAPH_LOOPS_TWICE counts each self-loop twice if the graph is
+ *   undirected or \p mode is \c IGRAPH_ALL, and once otherwise.
  * \param weights A vector giving the edge weights. If this is a \c NULL
  *   pointer, then \ref igraph_degree() is called to perform the
  *   calculation.
@@ -711,10 +712,11 @@ igraph_error_t igraph_strength(
  *        \c IGRAPH_ALL, total degree (sum of the
  *        in- and out-degree).
  *        This parameter is ignored for undirected graphs.
- * \param loops Specifies how to treat loop edges when calculating the
- *        degrees. \c IGRAPH_NO_LOOPS ignores loop edges; \c IGRAPH_LOOPS_ONCE
- *        counts each loop edge only once; \c IGRAPH_LOOPS_TWICE counts each
- *        loop edge twice in undirected graphs and once in directed graphs.
+ * \param loops Specifies how to treat self-loops when calculating the
+ *        degrees. \c IGRAPH_NO_LOOPS ignores self-loops; \c IGRAPH_LOOPS_ONCE
+ *        counts each self-loop only once; \c IGRAPH_LOOPS_TWICE counts each
+ *        self-loop twice if the graph is undirected or \p mode is
+ *        \c IGRAPH_ALL, and once otherwise.
  * \param order Specifies whether the ordering should be ascending
  *        (\c IGRAPH_ASCENDING) or descending (\c IGRAPH_DESCENDING).
  * \param only_indices If true, then return a sorted list of indices
