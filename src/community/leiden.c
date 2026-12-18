@@ -1516,7 +1516,10 @@ igraph_error_t igraph_community_leiden_simple(
         }
 
         /* p is computed as <k>^2 / (2m) = 2m / n^2 or <k>^2 / m = m / n^2 (directed) */
-        resolution *= (directed ? 1 : 2) * igraph_vector_sum(weights) / vcount / vcount;
+        {
+            const igraph_real_t total_weight = weights ? igraph_vector_sum(weights) : ecount;
+            resolution *= (directed ? 1 : 2) * total_weight / vcount / vcount;
+        }
 
         break;
 
