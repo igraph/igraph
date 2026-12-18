@@ -1154,8 +1154,8 @@ igraph_bool_t igraph_is_directed(const igraph_t *graph) {
  * \param loops Constant of type \ref igraph_loops_t, specifies how to treat
  *        self-loops when calculating the degree. \c IGRAPH_NO_LOOPS ignores
  *        self-loops; \c IGRAPH_LOOPS_ONCE counts each self-loop only once;
- *        \c IGRAPH_LOOPS_TWICE counts each self-loop twice in undirected
- *        graphs and when \p mode is \c IGRAPH_ALL, and once otherwise.
+ *        \c IGRAPH_LOOPS_TWICE counts each self-loop twice if the graph is
+ *        undirected or \p mode is \c IGRAPH_ALL, and once otherwise.
  * \return Error code:
  *         \c IGRAPH_EINVVID: invalid vertex ID.
  *         \c IGRAPH_EINVAL: invalid \p loops argument.
@@ -1253,10 +1253,10 @@ igraph_error_t igraph_degree_1(
  *        in- and out-degree).
  *        This parameter is ignored for undirected graphs.
  * \param loops Constant of type \ref igraph_loops_t, specifies how to treat
- *        loop edges when calculating the degree. \c IGRAPH_NO_LOOPS ignores
- *        loop edges; \c IGRAPH_LOOPS_ONCE counts each loop edge only once;
- *        \c IGRAPH_LOOPS_TWICE counts each loop edge twice in undirected
- *        graphs and once in directed graphs.
+ *        self-loops when calculating the degree. \c IGRAPH_NO_LOOPS ignores
+ *        self-loops; \c IGRAPH_LOOPS_ONCE counts each self-loop only once;
+ *        \c IGRAPH_LOOPS_TWICE counts each self-loop twice if the graph is
+ *        undirected or \p mode is \c IGRAPH_ALL, and once otherwise.
  * \return Error code:
  *         \c IGRAPH_EINVVID: invalid vertex ID.
  *         \c IGRAPH_EINVMODE: invalid mode argument.

@@ -110,11 +110,11 @@ igraph_real_t igraph_centralization(const igraph_vector_t *scores,
  * \param mode Constant that specifies the type of degree for directed
  *     graphs. Possible values: \c IGRAPH_IN, \c IGRAPH_OUT and \c
  *     IGRAPH_ALL. This argument is ignored for undirected graphs.
- * \param loops Specifies how to treat loop edges when calculating the
- *     degree (and the centralization). \c IGRAPH_NO_LOOPS ignores loop
- *     edges; \c IGRAPH_LOOPS_ONCE counts each loop edge only once;
- *     \c IGRAPH_LOOPS_TWICE counts each loop edge twice in undirected
- *     graphs and once in directed graphs.
+ * \param loops Specifies how to treat self-loops when calculating the
+ *     degree (and the centralization). \c IGRAPH_NO_LOOPS ignores
+ *     self-loops; \c IGRAPH_LOOPS_ONCE counts each self-loop only once;
+ *     \c IGRAPH_LOOPS_TWICE counts each self-loop twice if the graph is
+ *     undirected or \p mode is \c IGRAPH_ALL, and once otherwise.
  * \param centralization Pointer to a real number, the centralization
  *     score is placed here.
  * \param theoretical_max Pointer to a real number or a null pointer. If
@@ -199,11 +199,11 @@ igraph_error_t igraph_centralization_degree(
  *     or total degree (\c IGRAPH_ALL). This is ignored if
  *     the \p graph argument is not a null pointer and the
  *     given graph is undirected.
- * \param loops Specifies how to treat loop edges when calculating the
- *     degree (and the centralization). \c IGRAPH_NO_LOOPS ignores loop
- *     edges; \c IGRAPH_LOOPS_ONCE counts each loop edge only once;
- *     \c IGRAPH_LOOPS_TWICE counts each loop edge twice in undirected
- *     graphs and once in directed graphs.
+ * \param loops Specifies how to treat self-loops when calculating the
+ *     degree (and the centralization). \c IGRAPH_NO_LOOPS ignores
+ *     self-loops; \c IGRAPH_LOOPS_ONCE counts each self-loop only once;
+ *     \c IGRAPH_LOOPS_TWICE counts each self-loop twice if the graph is
+ *     undirected or \p mode is \c IGRAPH_ALL, and once otherwise.
  * \param res Pointer to a real variable, the result is stored here.
  * \return Error code.
  *
