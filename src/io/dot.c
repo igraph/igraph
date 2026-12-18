@@ -31,6 +31,7 @@
 #include "math/safe_intop.h" /* IGRAPH_MAX_EXACT_REAL */
 
 #include <ctype.h>
+#include <math.h>
 #include <string.h>
 
 #define CHECK(cmd) do { int ret=cmd; if (ret<0) IGRAPH_ERROR("Writing DOT format failed.", IGRAPH_EFILE); } while (0)
@@ -180,6 +181,8 @@ static void dot_warn_attribute_types(const igraph_strvector_t *names, const igra
  * of the same name, so attributes such as \c label or \c color control
  * the drawing. Boolean attributes are written as 0 or 1, and attributes
  * of other non-numeric, non-string types are ignored with a warning.
+ * NaN values of numeric attributes are not written, so that Graphviz uses
+ * its defaults for them.
  * Graphviz labels vertices with their numeric IDs unless a \c label
  * attribute is set; the \c name attribute is not used for this.
  *
@@ -249,9 +252,11 @@ igraph_error_t igraph_write_graph_dot(const igraph_t *graph, FILE* outstream) {
             IGRAPH_CHECK(dot_escape(name, &buf));
             if (VECTOR(gtypes)[i] == IGRAPH_ATTRIBUTE_NUMERIC) {
                 IGRAPH_CHECK(igraph_i_attribute_get_numeric_graph_attr(graph, name, &numv));
-                CHECK(fprintf(outstream, "    %s=", VECTOR(buf)));
-                IGRAPH_CHECK(fprint_integral_or_precise(outstream, VECTOR(numv)[0], &buf));
-                CHECK(fputc('\n', outstream));
+                if (!isnan(VECTOR(numv)[0])) { /* NaN may stand for a missing value, e.g. NA in R */
+                    CHECK(fprintf(outstream, "    %s=", VECTOR(buf)));
+                    IGRAPH_CHECK(fprint_integral_or_precise(outstream, VECTOR(numv)[0], &buf));
+                    CHECK(fputc('\n', outstream));
+                }
             } else if (VECTOR(gtypes)[i] == IGRAPH_ATTRIBUTE_STRING) {
                 const char *s;
                 IGRAPH_CHECK(igraph_i_attribute_get_string_graph_attr(graph, name, &strv));
@@ -282,9 +287,11 @@ igraph_error_t igraph_write_graph_dot(const igraph_t *graph, FILE* outstream) {
                 IGRAPH_CHECK(dot_escape(name, &buf));
                 if (VECTOR(vtypes)[j] == IGRAPH_ATTRIBUTE_NUMERIC) {
                     IGRAPH_CHECK(igraph_i_attribute_get_numeric_vertex_attr(graph, name, igraph_vss_1(i), &numv));
-                    CHECK(fprintf(outstream, "    %s=", VECTOR(buf)));
-                    IGRAPH_CHECK(fprint_integral_or_precise(outstream, VECTOR(numv)[0], &buf));
-                    CHECK(fputc('\n', outstream));
+                    if (!isnan(VECTOR(numv)[0])) { /* NaN may stand for a missing value, e.g. NA in R */
+                        CHECK(fprintf(outstream, "    %s=", VECTOR(buf)));
+                        IGRAPH_CHECK(fprint_integral_or_precise(outstream, VECTOR(numv)[0], &buf));
+                        CHECK(fputc('\n', outstream));
+                    }
                 } else if (VECTOR(vtypes)[j] == IGRAPH_ATTRIBUTE_STRING) {
                     const char *s;
                     IGRAPH_CHECK(igraph_i_attribute_get_string_vertex_attr(graph, name, igraph_vss_1(i), &strv));
@@ -321,9 +328,11 @@ igraph_error_t igraph_write_graph_dot(const igraph_t *graph, FILE* outstream) {
                 if (VECTOR(etypes)[j] == IGRAPH_ATTRIBUTE_NUMERIC) {
                     IGRAPH_CHECK(igraph_i_attribute_get_numeric_edge_attr(graph,
                                  name, igraph_ess_1(i), &numv));
-                    CHECK(fprintf(outstream, "    %s=", VECTOR(buf)));
-                    IGRAPH_CHECK(fprint_integral_or_precise(outstream, VECTOR(numv)[0], &buf));
-                    CHECK(fputc('\n', outstream));
+                    if (!isnan(VECTOR(numv)[0])) { /* NaN may stand for a missing value, e.g. NA in R */
+                        CHECK(fprintf(outstream, "    %s=", VECTOR(buf)));
+                        IGRAPH_CHECK(fprint_integral_or_precise(outstream, VECTOR(numv)[0], &buf));
+                        CHECK(fputc('\n', outstream));
+                    }
                 } else if (VECTOR(etypes)[j] == IGRAPH_ATTRIBUTE_STRING) {
                     const char *s;
                     IGRAPH_CHECK(igraph_i_attribute_get_string_edge_attr(graph,
