@@ -953,9 +953,11 @@ igraph_error_t igraph_edge_betweenness_cutoff(
     }
 
     /* The betweenness calculation is always done for all _ordered_ vertex pairs.
-     * We only need to correct for this in undirected graphs when normalized=false. */
+     * We only need to correct for this in undirected graphs when normalized=false.
+     * When there are no vertex pairs (n <= 1), all scores are zero (a single
+     * vertex may still have self-loops) and are left as is. */
     if (normalized) {
-        normalization_factor = 1.0 / (no_of_nodes * (no_of_nodes - 1.0));
+        normalization_factor = no_of_nodes > 1 ? 1.0 / (no_of_nodes * (no_of_nodes - 1.0)) : 1.0;
     } else {
         normalization_factor = directed ? 1.0 : 0.5;
     }
