@@ -24,6 +24,8 @@
 
 #include "test_utilities.h"
 
+#include <math.h> /* fabs */
+
 /*
 
     R
@@ -65,11 +67,46 @@ int main(void) {
                                         IGRAPH_EIGEN_LA, /*scaled=*/ 0, &U, /*Y=*/ 0, /*D=*/ 0,
                                         &cvec, /*options=*/ 0);
 
+    igraph_destroy(&graph);
+
+    /* Undirected star with a self-loop on its centre. The self-loop counts
+     * twice on the diagonal of the adjacency matrix. */
+    {
+        igraph_vector_t D, weights;
+
+        igraph_small(&graph, 4, IGRAPH_UNDIRECTED,
+                     0, 0, 0, 1, 0, 2, 0, 3,
+                     -1);
+        igraph_vector_init(&D, 0);
+        igraph_vector_init_real(&weights, 4, 1.0, 4.0, 4.0, 4.0);
+        igraph_vector_resize(&cvec, 4);
+        igraph_vector_null(&cvec);
+
+        /* The eigenvalues are 3, 0, 0, -1. */
+        igraph_adjacency_spectral_embedding(&graph, 2, /*weights=*/ NULL,
+                                            IGRAPH_EIGEN_LM, /*scaled=*/ false,
+                                            &U, /*Y=*/ NULL, &D,
+                                            &cvec, /*options=*/ NULL);
+        IGRAPH_ASSERT(igraph_vector_size(&D) == 2);
+        IGRAPH_ASSERT(fabs(VECTOR(D)[0] - 3) < 1e-8);
+        IGRAPH_ASSERT(fabs(VECTOR(D)[1] + 1) < 1e-8);
+
+        /* The eigenvalues are 8, 0, 0, -6. */
+        igraph_adjacency_spectral_embedding(&graph, 2, &weights,
+                                            IGRAPH_EIGEN_LM, /*scaled=*/ false,
+                                            &U, /*Y=*/ NULL, &D,
+                                            &cvec, /*options=*/ NULL);
+        IGRAPH_ASSERT(fabs(VECTOR(D)[0] - 8) < 1e-8);
+        IGRAPH_ASSERT(fabs(VECTOR(D)[1] + 6) < 1e-8);
+
+        igraph_vector_destroy(&weights);
+        igraph_vector_destroy(&D);
+        igraph_destroy(&graph);
+    }
+
     igraph_vector_destroy(&cvec);
     igraph_matrix_destroy(&V);
     igraph_matrix_destroy(&U);
-
-    igraph_destroy(&graph);
 
     VERIFY_FINALLY_STACK();
 
