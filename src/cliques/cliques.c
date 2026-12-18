@@ -165,7 +165,7 @@ static igraph_error_t igraph_i_find_k_indsets(
  *
  * </para><para>The current implementation of this function
  * uses version 1.21 of the Cliquer library by Sampo Niskanen and
- * Patric R. J. Östergård, http://users.aalto.fi/~pat/cliquer.html
+ * Patric R. J. Östergård, https://users.aalto.fi/~pat/cliquer.html
  *
  * \param graph The input graph.
  * \param res Pointer to an initialized list of integer vectors. The cliques
@@ -201,7 +201,7 @@ igraph_error_t igraph_cliques(
  *
  * </para><para>The current implementation of this function
  * uses version 1.21 of the Cliquer library by Sampo Niskanen and
- * Patric R. J. Östergård, http://users.aalto.fi/~pat/cliquer.html
+ * Patric R. J. Östergård, https://users.aalto.fi/~pat/cliquer.html
  *
  * \param graph The input graph.
  * \param hist Pointer to an initialized vector. The result will be stored
@@ -239,7 +239,7 @@ igraph_error_t igraph_clique_size_hist(const igraph_t *graph, igraph_vector_t *h
  *
  * </para><para>The current implementation of this function
  * uses version 1.21 of the Cliquer library by Sampo Niskanen and
- * Patric R. J. Östergård, http://users.aalto.fi/~pat/cliquer.html
+ * Patric R. J. Östergård, https://users.aalto.fi/~pat/cliquer.html
  *
  * \param graph The input graph.
  * \param min_size Integer specifying the minimum size of the cliques to be
@@ -278,7 +278,7 @@ igraph_error_t igraph_cliques_callback(const igraph_t *graph,
  * </para><para>
  * The current implementation of this function
  * uses version 1.21 of the Cliquer library by Sampo Niskanen and
- * Patric R. J. Östergård, http://users.aalto.fi/~pat/cliquer.html
+ * Patric R. J. Östergård, https://users.aalto.fi/~pat/cliquer.html
  *
  * \param graph The input graph.
  * \param vertex_weights A vector of vertex weights. The current implementation
@@ -330,7 +330,7 @@ igraph_error_t igraph_weighted_cliques(
  * </para><para>
  * The current implementation of this function
  * uses version 1.21 of the Cliquer library by Sampo Niskanen and
- * Patric R. J. Östergård, http://users.aalto.fi/~pat/cliquer.html
+ * Patric R. J. Östergård, https://users.aalto.fi/~pat/cliquer.html
  *
  * \param graph The input graph.
  * \param vertex_weights A vector of vertex weights. The current implementation
@@ -367,7 +367,7 @@ igraph_error_t igraph_largest_weighted_cliques(const igraph_t *graph,
  * </para><para>
  * The current implementation of this function
  * uses version 1.21 of the Cliquer library by Sampo Niskanen and
- * Patric R. J. Östergård, http://users.aalto.fi/~pat/cliquer.html
+ * Patric R. J. Östergård, https://users.aalto.fi/~pat/cliquer.html
  *
  * \param graph The input graph.
  * \param vertex_weights A vector of vertex weights. The current implementation

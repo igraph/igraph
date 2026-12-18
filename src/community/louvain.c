@@ -300,7 +300,7 @@ static igraph_error_t igraph_i_multilevel_shrink(igraph_t *graph, igraph_vector_
  * This function implements a single step of the multi-level modularity optimization
  * algorithm for finding community structure, see VD Blondel, J-L Guillaume,
  * R Lambiotte and E Lefebvre: Fast unfolding of community hierarchies in large
- * networks, http://arxiv.org/abs/0803.0476 for the details.
+ * networks, https://arxiv.org/abs/0803.0476 for the details.
  *
  * This function was contributed by Tom Gregorovic.
  *

@@ -41,7 +41,7 @@ double rzeta(igraph_int_t xmin, double alpha) {
 
     /* Rejection sampling for the win. We use Y=floor(U^{-1/alpha} * xmin) as the
      * envelope distribution, similarly to Chapter X.6 of Luc Devroye's book
-     * (where xmin is assumed to be 1): http://luc.devroye.org/chapter_ten.pdf
+     * (where xmin is assumed to be 1): https://luc.devroye.org/chapter_ten.pdf
      *
      * Some notes that should help me recover what I was doing:
      *

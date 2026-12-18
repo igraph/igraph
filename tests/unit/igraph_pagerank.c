@@ -45,7 +45,7 @@ int main(void) {
 
     igraph_arpack_options_init(&arpack_options);
 
-    /* Test graphs taken from http://www.iprcom.com/papers/pagerank/ */
+    /* Test graphs taken from https://web.archive.org/web/20060101104820/http://www.iprcom.com/papers/pagerank/ */
 
     printf("\nTest graph 1\n");
     igraph_small(&g, 0, IGRAPH_DIRECTED,

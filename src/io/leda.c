@@ -40,7 +40,7 @@
  * \brief Write a graph in LEDA native graph format.
  *
  * This function writes a graph to an output stream in LEDA format.
- * See http://www.algorithmic-solutions.info/leda_guide/graphs/leda_native_graph_fileformat.html
+ * See https://www.algorithmic-solutions.info/leda_guide/graphs/leda_native_graph_fileformat.html
  *
  * </para><para>
  * The support for the LEDA format is very basic at the moment; igraph

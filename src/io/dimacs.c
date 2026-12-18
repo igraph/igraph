@@ -58,7 +58,7 @@
  *
  * This function reads the DIMACS file format, more specifically the
  * version for network flow problems, see the files at
- * http://archive.dimacs.rutgers.edu/pub/netflow/general-info/
+ * https://archive.dimacs.rutgers.edu/pub/netflow/general-info/
  *
  * </para><para>
  * This is a line-oriented text file (ASCII) format. The first

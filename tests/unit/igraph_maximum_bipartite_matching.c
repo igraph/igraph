@@ -20,7 +20,7 @@
 
 int test_weighted_graph_from_mit_notes(void) {
     /* Test graph from the following lecture notes:
-     * http://math.mit.edu/~goemans/18433S07/matching-notes.pdf
+     * https://math.mit.edu/~goemans/18433S07/matching-notes.pdf
      */
     igraph_t graph;
     igraph_vector_bool_t types;

@@ -1126,7 +1126,7 @@ static igraph_error_t community_leiden(
  * V. A. Traag, L. Waltman, N. J. van Eck:
  * From Louvain to Leiden: guaranteeing well-connected communities.
  * Scientific Reports, 9(1), 5233 (2019).
- * http://dx.doi.org/10.1038/s41598-019-41695-z
+ * https://doi.org/10.1038/s41598-019-41695-z
  *
  * </para><para>
  * V. A. Traag, P. Van Dooren, and Y. Nesterov:
