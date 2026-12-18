@@ -536,19 +536,19 @@ igraph_error_t igraph_widest_path_widths_floyd_warshall(const igraph_t *graph,
 
             IGRAPH_ALLOW_INTERRUPTION();
 
+            /* The loop body has no branches, so the compiler can vectorize it,
+             * i.e. update several entries of column j per SIMD instruction.
+             * Skipping i == j or i == k is not needed: the diagonal is +infinity,
+             * so for i == k the candidate min(+inf, A(k,j)) is A(k,j) itself,
+             * and for i == j the entry is +infinity already. Columns j and k are
+             * distinct here, since j == k is skipped above. */
             for (igraph_int_t i = 0; i < vcount; i++) {
-                if (i == j || i == k) continue;
-
                 /* alternative_width := min(A(i,k), A(k,j))
                    A(i,j) := max(A(i,j), alternative_width) */
-
-                igraph_real_t altwidth = MATRIX(*res, i, k);
-                if (width_kj < altwidth) {
-                    altwidth = width_kj;
-                }
-                if (altwidth > MATRIX(*res, i, j)) {
-                    MATRIX(*res, i, j) = altwidth;
-                }
+                const igraph_real_t width_ik = MATRIX(*res, i, k);
+                const igraph_real_t width_ij = MATRIX(*res, i, j);
+                const igraph_real_t altwidth = width_kj < width_ik ? width_kj : width_ik;
+                MATRIX(*res, i, j) = altwidth > width_ij ? altwidth : width_ij;
             }
         }
     }
