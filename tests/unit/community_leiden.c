@@ -271,6 +271,47 @@ static void test_er_unweighted(void) {
     igraph_destroy(&graph);
 }
 
+/* Two 5-cliques sharing vertex 4, with weight w on the edges incident to the
+ * shared vertex. Moving vertex 4 to either clique is exactly tied, but rounding
+ * errors made one move look better. With n_iterations < 0, this could make
+ * vertex 4 move back and forth between the two cliques forever. */
+static void test_tied_moves_converge(void) {
+    igraph_t graph;
+    igraph_vector_t weights;
+    igraph_vector_int_t membership;
+    const igraph_real_t shared_weights[] = { 0.4, 1.3 };
+
+    igraph_small(&graph, 9, IGRAPH_UNDIRECTED,
+                 0, 1, 0, 2, 0, 3, 0, 4, 1, 2, 1, 3, 1, 4, 2, 3, 2, 4, 3, 4,
+                 4, 5, 4, 6, 4, 7, 4, 8, 5, 6, 5, 7, 5, 8, 6, 7, 6, 8, 7, 8, -1);
+    const igraph_int_t ecount = igraph_ecount(&graph);
+    igraph_vector_init(&weights, ecount);
+    igraph_vector_int_init(&membership, 0);
+
+    for (size_t k = 0; k < sizeof(shared_weights) / sizeof(shared_weights[0]); k++) {
+        for (igraph_int_t e = 0; e < ecount; e++) {
+            const igraph_bool_t incident = IGRAPH_FROM(&graph, e) == 4 || IGRAPH_TO(&graph, e) == 4;
+            VECTOR(weights)[e] = incident ? shared_weights[k] : 1.0;
+        }
+        for (igraph_int_t seed = 0; seed < 10; seed++) {
+            igraph_int_t cluster_count;
+            igraph_rng_seed(igraph_rng_default(), seed);
+            igraph_community_leiden_simple(&graph, &weights, IGRAPH_LEIDEN_OBJECTIVE_MODULARITY,
+                                           1.0, 0.01, false, -1, &membership, &cluster_count, NULL);
+            IGRAPH_ASSERT(cluster_count == 2);
+            IGRAPH_ASSERT(VECTOR(membership)[0] != VECTOR(membership)[8]);
+            for (igraph_int_t v = 1; v < 4; v++) {
+                IGRAPH_ASSERT(VECTOR(membership)[v] == VECTOR(membership)[0]);
+                IGRAPH_ASSERT(VECTOR(membership)[8 - v] == VECTOR(membership)[8]);
+            }
+        }
+    }
+
+    igraph_vector_int_destroy(&membership);
+    igraph_vector_destroy(&weights);
+    igraph_destroy(&graph);
+}
+
 int main(void) {
     igraph_t graph;
     igraph_vector_t weights;
@@ -449,6 +490,7 @@ int main(void) {
     test_refinement_ignores_self_loops();
     test_refinement_singleton_stays();
     test_er_unweighted();
+    test_tied_moves_converge();
 
     VERIFY_FINALLY_STACK();
 
