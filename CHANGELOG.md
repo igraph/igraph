@@ -16,6 +16,7 @@
 - igraph now requires plfit 0.9.4 or later when built with an external plfit library.
 - In `igraph_community_leiden_simple()`, the `IGRAPH_LEIDEN_OBJECTIVE_ER` objective function now uses a definition consistent with `IGRAPH_LEIDEN_OBJECTIVE_MODULARITY` for undirected graphs. The definition for directed graphs was already consistent. To exactly reproduce the behaviour of igraph 1.0.x with the `IGRAPH_LEIDEN_OBJECTIVE_ER` objective function for undirected graphs, set `resolution` to a value that is smaller by a factor of `n / (n+1)` than what you used in 1.0.x, where `n` is the vertex count. Note that igraph 1.0.x computed `p` using `igraph_density(..., loops=true)`, but did not document that self-loops were assumed possible. The definition that is used now is fully documented.
 - `igraph_sparse_adjacency()` and `igraph_sparse_weighted_adjacency()` now run in linear time in the `IGRAPH_ADJ_MAX`, `IGRAPH_ADJ_MIN`, `IGRAPH_ADJ_PLUS` and `IGRAPH_ADJ_UNDIRECTED` modes. Previously, they could take time quadratic in the number of vertices, e.g. for star graphs.
+- `igraph_distances_floyd_warshall()` with the `IGRAPH_FLOYD_WARSHALL_ORIGINAL` method and `igraph_widest_path_widths_floyd_warshall()` are about two to three times as fast. With some compilers, such as GCC, the largest speedup is achieved only at the highest optimization level (`-O3`).
 
 ### Fixed
 
