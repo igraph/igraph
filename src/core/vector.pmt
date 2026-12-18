@@ -1566,10 +1566,34 @@ igraph_error_t FUNCTION(igraph_vector, init_copy)(
  */
 
 BASE FUNCTION(igraph_vector, sum)(const TYPE(igraph_vector) *v) {
-    BASE res = ZERO;
-    const BASE *p;
     IGRAPH_ASSERT(v != NULL);
     IGRAPH_ASSERT(v->stor_begin != NULL);
+#if defined(BASE_IGRAPH_REAL)
+    /* Compilers do not vectorize a serial floating-point sum, as reordering
+     * the additions changes the result. Eight independent partial sums break
+     * the dependency chain and let the compiler use SIMD instructions.
+     * Partial sum k collects elements k, k+8, k+16, ...; the remaining
+     * elements at the end are added to the first one.
+     * The association order is fixed by the source, so the result does not
+     * depend on the target's vector width. This is not done for integer types:
+     * compilers already vectorize those, and fixing the number of accumulators
+     * makes them slower. */
+    const igraph_real_t *p = v->stor_begin;
+    const igraph_int_t n = v->end - v->stor_begin;
+    igraph_real_t s[8] = { 0 }; /* initialize all eight to zero */
+    igraph_int_t i = 0;
+    for (; i <= n - 8; i += 8) { /* not i + 8 <= n, which may overflow */
+        for (igraph_int_t k = 0; k < 8; k++) {
+            s[k] += p[i + k];
+        }
+    }
+    for (; i < n; i++) {
+        s[0] += p[i];
+    }
+    return ((s[0] + s[1]) + (s[2] + s[3])) + ((s[4] + s[5]) + (s[6] + s[7]));
+#else
+    BASE res = ZERO;
+    const BASE *p;
     for (p = v->stor_begin; p < v->end; p++) {
 #ifdef SUM
         SUM(res, res, *p);
@@ -1578,6 +1602,7 @@ BASE FUNCTION(igraph_vector, sum)(const TYPE(igraph_vector) *v) {
 #endif
     }
     return res;
+#endif
 }
 
 igraph_real_t FUNCTION(igraph_vector, sumsq)(const TYPE(igraph_vector) *v) {
