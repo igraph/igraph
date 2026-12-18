@@ -262,8 +262,16 @@ int main(void) {
                                1.0, /* gamma */
                                IGRAPH_SPINCOMM_IMP_ORIG,
                                /*gamma_minus =*/ 0);
-    printf("Modularity: %g\nTemperature: %g\n", modularity, temperature);
-    print_vector_int(&membership);
+    /* At zero temperature, each vertex moves to the spin with the lowest energy.
+     * Some spins have mathematically equal energies that differ by rounding, so the
+     * result depends on the platform and the compiler. Only check consistency. */
+    {
+        igraph_real_t expected_modularity;
+        IGRAPH_ASSERT(temperature == 0);
+        IGRAPH_ASSERT(igraph_vector_int_size(&membership) == igraph_vcount(&g));
+        igraph_modularity(&g, &membership, NULL, 1.0, IGRAPH_UNDIRECTED, &expected_modularity);
+        IGRAPH_ASSERT(fabs(modularity - expected_modularity) < 1e-10);
+    }
 
     printf("Negative implementation:\n");
     igraph_community_spinglass(&g,
