@@ -96,7 +96,8 @@
 /* Find sigma for this vertex by binary search */
 static igraph_error_t igraph_i_umap_find_sigma(const igraph_vector_t *distances,
         const igraph_vector_int_t *eids,
-        igraph_real_t rho, igraph_real_t *sigma_p, igraph_real_t target) {
+        igraph_real_t rho, igraph_real_t distance_scale,
+        igraph_real_t *sigma_p, igraph_real_t target) {
 
     igraph_real_t sigma = 1;
     igraph_real_t sum;
@@ -112,7 +113,7 @@ static igraph_error_t igraph_i_umap_find_sigma(const igraph_vector_t *distances,
         sum = 0;
         for (igraph_int_t j = 0; j < no_of_neis; j++) {
             eid = VECTOR(*eids)[j];
-            sum += exp(-(VECTOR(*distances)[eid] - rho) / sigma);
+            sum += exp(-((VECTOR(*distances)[eid] - rho) / distance_scale) / sigma);
         }
 
 #ifdef UMAP_DEBUG
@@ -254,6 +255,7 @@ igraph_error_t igraph_layout_umap_compute_weights(
 
     /* Iterate over vertices x, like in the paper */
     for (igraph_int_t i = 0; i < no_of_vertices; i++) {
+        igraph_real_t distance_scale = 1;
         /* Edges out of this vertex, e.g. to its k-nearest neighbors */
         IGRAPH_CHECK(igraph_incident(graph, &eids, i, IGRAPH_OUT, IGRAPH_LOOPS));
         no_of_neis = igraph_vector_int_size(&eids);
@@ -285,9 +287,15 @@ igraph_error_t igraph_layout_umap_compute_weights(
 
         /* Else, find sigma for this vertex, from its rho plus binary search */
         } else {
+            /* Search in units of the largest distance gap. Keeping sigma
+             * dimensionless avoids dependence on the absolute distance scale
+             * and underflow or overflow when updating very small or large sigmas. */
+            if (isfinite(dist_max)) {
+                distance_scale = dist_max - rho;
+            }
             sigma_target = log2(no_of_neis);
             IGRAPH_CHECK(igraph_i_umap_find_sigma(distances,
-                        &eids, rho, &sigma,
+                        &eids, rho, distance_scale, &sigma,
                         sigma_target));
         }
 
@@ -297,7 +305,7 @@ igraph_error_t igraph_layout_umap_compute_weights(
 
             /* Basically, nodes closer than rho have probability 1, the rest is
              * exponentially penalized keeping rough cardinality */
-            weight = sigma < 0 ? 1 : exp(-(VECTOR(*distances)[eid] - rho) / sigma);
+            weight = sigma < 0 ? 1 : exp(-((VECTOR(*distances)[eid] - rho) / distance_scale) / sigma);
 
             #ifdef UMAP_DEBUG
             if (distances != NULL)
