@@ -127,26 +127,26 @@ igraph_create:
 
 igraph_adjacency:
     PARAMS: |-
-        OUT GRAPH graph, MATRIX adjmatrix, ADJACENCY_MODE mode=DIRECTED, LOOPS loops=ONCE
+        OUT GRAPH graph, MATRIX adjmatrix, ADJACENCY_MODE mode=DIRECTED, LOOPS loops=TWICE
 
 igraph_sparse_adjacency:
     # adjmatrix is declared as INOUT because it might be modified during the
     # construction to eliminate duplicate elements from the representation
     PARAMS: |-
-        OUT GRAPH graph, INOUT SPARSEMAT adjmatrix, ADJACENCY_MODE mode=DIRECTED, LOOPS loops=ONCE
+        OUT GRAPH graph, INOUT SPARSEMAT adjmatrix, ADJACENCY_MODE mode=DIRECTED, LOOPS loops=TWICE
 
 igraph_sparse_weighted_adjacency:
     # adjmatrix is declared as INOUT because it might be modified during the
     # construction to eliminate duplicate elements from the representation
     PARAMS: |-
         OUT GRAPH graph, INOUT SPARSEMAT adjmatrix, ADJACENCY_MODE mode=DIRECTED,
-        OUT EDGE_WEIGHTS weights, LOOPS loops=ONCE
+        OUT EDGE_WEIGHTS weights, LOOPS loops=TWICE
     DEPS: weights ON graph
 
 igraph_weighted_adjacency:
     PARAMS: |-
         OUT GRAPH graph, MATRIX adjmatrix, ADJACENCY_MODE mode=DIRECTED,
-        OUT EDGE_WEIGHTS weights, LOOPS loops=ONCE
+        OUT EDGE_WEIGHTS weights, LOOPS loops=TWICE
     DEPS: weights ON graph
 
 igraph_star:
@@ -1923,13 +1923,13 @@ igraph_from_hrg_dendrogram:
 igraph_get_adjacency:
     PARAMS: |-
         GRAPH graph, OUT MATRIX res, GETADJACENCY type=BOTH,
-        OPTIONAL EDGE_WEIGHTS weights, LOOPS loops=ONCE
+        OPTIONAL EDGE_WEIGHTS weights, LOOPS loops=TWICE
     DEPS: weights ON graph
 
 igraph_get_adjacency_sparse:
     PARAMS: |-
         GRAPH graph, OUT SPARSEMAT sparsemat, GETADJACENCY type=BOTH,
-        OPTIONAL EDGE_WEIGHTS weights, LOOPS loops=ONCE
+        OPTIONAL EDGE_WEIGHTS weights, LOOPS loops=TWICE
     DEPS: weights ON graph
 
 igraph_get_edgelist:
