@@ -204,6 +204,20 @@ void test_round_trip(void) {
     }
     igraph_destroy(&graph);
 
+    /* Reading the adjacency matrix of a directed graph with IGRAPH_ADJ_PLUS
+     * gives the same result as igraph_to_undirected() with
+     * IGRAPH_TO_UNDIRECTED_EACH. */
+    igraph_small(&graph, 3, IGRAPH_DIRECTED, 0, 0, 0, 1, 1, 0, 1, 2, 2, 2, 2, 2, -1);
+    igraph_get_adjacency(&graph, &m, IGRAPH_GET_ADJACENCY_BOTH, NULL, IGRAPH_LOOPS_TWICE);
+    igraph_to_undirected(&graph, IGRAPH_TO_UNDIRECTED_EACH, NULL);
+    for (igraph_int_t j = 0; j < 2; j++) {
+        igraph_adjacency(&graph2, &m, IGRAPH_ADJ_PLUS, loops[j]);
+        igraph_is_same_graph(&graph, &graph2, &same);
+        IGRAPH_ASSERT(same);
+        igraph_destroy(&graph2);
+    }
+    igraph_destroy(&graph);
+
     igraph_matrix_destroy(&m);
 
     VERIFY_FINALLY_STACK();
