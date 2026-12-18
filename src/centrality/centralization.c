@@ -119,8 +119,8 @@ igraph_real_t igraph_centralization(const igraph_vector_t *scores,
  *     score is placed here.
  * \param theoretical_max Pointer to a real number or a null pointer. If
  *     not a null pointer, then the theoretical maximum graph
- *     centrality score for a graph with the same number of vertices is
- *     stored here.
+ *     centrality score for a graph with the same number of vertices and
+ *     no multi-edges is stored here.
  * \param normalized Boolean, whether to calculate a normalized
  *     centralization score. See \ref igraph_centralization() for how
  *     the normalization is done.
@@ -186,9 +186,11 @@ igraph_error_t igraph_centralization_degree(
  * arguments are considered.
  *
  * </para><para>
- * The most centralized structure is the star. More specifically, for
- * undirected graphs it is the star, for directed graphs it is the
- * in-star or the out-star.
+ * The most centralized structure is the star. For directed graphs, it is
+ * the in-star or the out-star with \c IGRAPH_IN or \c IGRAPH_OUT mode,
+ * and the star with mutual edges with \c IGRAPH_ALL mode. When self-loops
+ * are counted, the centre also has a self-loop. Graphs with multi-edges are
+ * not considered.
  *
  * \param graph A graph object or a null pointer, see the description
  *     above.
@@ -250,6 +252,8 @@ igraph_error_t igraph_centralization_degree_tmax(
         case IGRAPH_ALL:
             if (loops == IGRAPH_NO_LOOPS) {
                 *res = 2 * (real_nodes - 1) * (real_nodes - 2);
+            } else if (loops == IGRAPH_LOOPS_ONCE) {
+                *res = (real_nodes - 1) * (2 * real_nodes - 3);
             } else {
                 *res = 2 * (real_nodes - 1) * (real_nodes - 1);
             }
