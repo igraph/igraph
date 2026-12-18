@@ -94,88 +94,101 @@ igraph_error_t igraph_vector_round(const igraph_vector_t *from, igraph_vector_in
     return IGRAPH_SUCCESS;
 }
 
+/* Counting sort of indices into 'keys' by key value, used by
+ * igraph_i_vector_int_order() and igraph_vector_int_pair_order().
+ * All keys must be in [0, maxval]. If 'perm' is not NULL, the indices
+ * stored in 'perm' are sorted stably, i.e. ties keep their order in 'perm'.
+ * If 'perm' is NULL, all indices of 'keys' are sorted, and ties are put
+ * in decreasing order of the index. 'res' must not alias 'perm'. */
+static igraph_error_t igraph_i_vector_int_counting_order(
+        const igraph_vector_int_t *keys,
+        const igraph_vector_int_t *perm,
+        igraph_vector_int_t *res,
+        igraph_int_t maxval) {
+
+    const igraph_int_t size = igraph_vector_int_size(keys);
+    igraph_int_t bucket_count;
+    igraph_vector_int_t pos;
+
+    IGRAPH_ASSERT(perm == NULL || igraph_vector_int_size(perm) == size);
+
+    IGRAPH_SAFE_ADD(maxval, 1, &bucket_count);
+    IGRAPH_VECTOR_INT_INIT_FINALLY(&pos, bucket_count);
+    IGRAPH_CHECK(igraph_vector_int_resize(res, size));
+
+    /* Count the keys equal to k in pos[k], then turn the counts into an
+     * exclusive prefix sum, so that pos[k] is the position where the next
+     * index with key k goes. */
+    for (igraph_int_t i = 0; i < size; i++) {
+        VECTOR(pos)[VECTOR(*keys)[i]]++;
+    }
+    for (igraph_int_t k = 0, offset = 0; k < bucket_count; k++) {
+        const igraph_int_t count = VECTOR(pos)[k];
+        VECTOR(pos)[k] = offset;
+        offset += count;
+    }
+
+    if (perm) {
+        for (igraph_int_t i = 0; i < size; i++) {
+            const igraph_int_t idx = VECTOR(*perm)[i];
+            VECTOR(*res)[ VECTOR(pos)[ VECTOR(*keys)[idx] ]++ ] = idx;
+        }
+    } else {
+        for (igraph_int_t i = size - 1; i >= 0; i--) {
+            VECTOR(*res)[ VECTOR(pos)[ VECTOR(*keys)[i] ]++ ] = i;
+        }
+    }
+
+    igraph_vector_int_destroy(&pos);
+    IGRAPH_FINALLY_CLEAN(1);
+
+    return IGRAPH_SUCCESS;
+}
+
 /**
  * \ingroup vector
  * \function igraph_vector_int_pair_order
  * \brief Calculates the order of the elements in a pair of integer vectors of equal length.
  *
- * The smallest element will have order zero, the second smallest
- * order one, etc.
+ * Computes the permutation that sorts the pairs <code>(v[i], v2[i])</code>
+ * lexicographically: \p res will contain the indices of the pairs, from
+ * the smallest pair to the largest. Equal pairs are put in decreasing order
+ * of their index.
  *
- * \param v The original \ref igraph_vector_int_t object.
- * \param v2 A secondary key, another \ref igraph_vector_int_t object.
+ * \param v The primary key, an \ref igraph_vector_int_t object.
+ * \param v2 The secondary key, another \ref igraph_vector_int_t object of
+ *    the same length.
  * \param res An initialized \ref igraph_vector_int_t object, it will be
  *    resized to match the size of \p v. The result of the computation will
  *    be stored here.
- * \param nodes Hint, the largest element in \p v.
+ * \param nodes An upper bound (inclusive) on the elements of \p v and \p v2.
+ *    All elements must be non-negative. The time and memory requirements
+ *    grow with this value.
  * \return Error code:
- *         \c IGRAPH_ENOMEM: out of memory.
+ *         \c IGRAPH_ENOMEM: out of memory,
+ *         \c IGRAPH_EOVERFLOW: \p nodes is too large.
  *
- * Time complexity: O()
+ * Time complexity: O(n + nodes) where n is the length of \p v.
  */
 
 igraph_error_t igraph_vector_int_pair_order(const igraph_vector_int_t* v,
                                        const igraph_vector_int_t* v2,
                                        igraph_vector_int_t* res, igraph_int_t nodes) {
-    igraph_int_t edges = igraph_vector_int_size(v);
-    igraph_vector_int_t ptr;
-    igraph_vector_int_t rad;
-    igraph_int_t i, j;
+    const igraph_int_t size = igraph_vector_int_size(v);
+    igraph_vector_int_t tmp;
 
     IGRAPH_ASSERT(v != NULL);
     IGRAPH_ASSERT(v->stor_begin != NULL);
+    IGRAPH_ASSERT(igraph_vector_int_size(v2) == size);
 
-    IGRAPH_VECTOR_INT_INIT_FINALLY(&ptr, nodes + 1);
-    IGRAPH_VECTOR_INT_INIT_FINALLY(&rad, edges);
-    IGRAPH_CHECK(igraph_vector_int_resize(res, edges));
-
-    for (i = 0; i < edges; i++) {
-        igraph_int_t radix = VECTOR(*v2)[i];
-        if (VECTOR(ptr)[radix] != 0) {
-            VECTOR(rad)[i] = VECTOR(ptr)[radix];
-        }
-        VECTOR(ptr)[radix] = i + 1;
-    }
-
-    j = 0;
-    for (i = 0; i < nodes + 1; i++) {
-        if (VECTOR(ptr)[i] != 0) {
-            igraph_int_t next = VECTOR(ptr)[i] - 1;
-            VECTOR(*res)[j++] = next;
-            while (VECTOR(rad)[next] != 0) {
-                next = VECTOR(rad)[next] - 1;
-                VECTOR(*res)[j++] = next;
-            }
-        }
-    }
-
-    igraph_vector_int_null(&ptr);
-    igraph_vector_int_null(&rad);
-
-    for (i = 0; i < edges; i++) {
-        igraph_int_t edge = VECTOR(*res)[edges - i - 1];
-        igraph_int_t radix = VECTOR(*v)[edge];
-        if (VECTOR(ptr)[radix] != 0) {
-            VECTOR(rad)[edge] = VECTOR(ptr)[radix];
-        }
-        VECTOR(ptr)[radix] = edge + 1;
-    }
-
-    j = 0;
-    for (i = 0; i < nodes + 1; i++) {
-        if (VECTOR(ptr)[i] != 0) {
-            igraph_int_t next = VECTOR(ptr)[i] - 1;
-            VECTOR(*res)[j++] = next;
-            while (VECTOR(rad)[next] != 0) {
-                next = VECTOR(rad)[next] - 1;
-                VECTOR(*res)[j++] = next;
-            }
-        }
-    }
-
-    igraph_vector_int_destroy(&ptr);
-    igraph_vector_int_destroy(&rad);
-    IGRAPH_FINALLY_CLEAN(2);
+    /* Two-pass LSD radix sort: order by the secondary key first, then stably
+     * by the primary key. Elements with equal (v, v2) pairs end up in
+     * decreasing order of their index. */
+    IGRAPH_VECTOR_INT_INIT_FINALLY(&tmp, size);
+    IGRAPH_CHECK(igraph_i_vector_int_counting_order(v2, NULL, &tmp, nodes));
+    IGRAPH_CHECK(igraph_i_vector_int_counting_order(v, &tmp, res, nodes));
+    igraph_vector_int_destroy(&tmp);
+    IGRAPH_FINALLY_CLEAN(1);
 
     return IGRAPH_SUCCESS;
 }
@@ -183,56 +196,25 @@ igraph_error_t igraph_vector_int_pair_order(const igraph_vector_int_t* v,
 /**
  * \function igraph_i_vector_int_order
  *
+ * Elements with equal values are put in decreasing order of their index.
+ *
  * \param v Integer vector with non-negative entries.
  * \param res The indices of the elements of \p v will be written here
  *    in sorted order.
- * \param maxval The largest value in \p v must be provided here.
+ * \param maxval An upper bound (inclusive) on the values in \p v.
  * \return Error code.
  *
- * Time complexity: O(maxval).
+ * Time complexity: O(n + maxval) where n is the length of \p v.
  */
 igraph_error_t igraph_i_vector_int_order(
         const igraph_vector_int_t *v,
         igraph_vector_int_t *res,
         igraph_int_t maxval) {
 
-    const igraph_int_t size = igraph_vector_int_size(v);
-    igraph_vector_int_t ptr;
-    igraph_vector_int_t rad;
-    igraph_int_t j;
-
     IGRAPH_ASSERT(v != NULL);
     IGRAPH_ASSERT(v->stor_begin != NULL);
 
-    IGRAPH_VECTOR_INT_INIT_FINALLY(&ptr, maxval + 1);
-    IGRAPH_VECTOR_INT_INIT_FINALLY(&rad, size);
-    IGRAPH_CHECK(igraph_vector_int_resize(res, size));
-
-    for (igraph_int_t i = 0; i < size; i++) {
-        igraph_int_t radix = VECTOR(*v)[i];
-        if (VECTOR(ptr)[radix] != 0) {
-            VECTOR(rad)[i] = VECTOR(ptr)[radix];
-        }
-        VECTOR(ptr)[radix] = i + 1;
-    }
-
-    j = 0;
-    for (igraph_int_t i = 0; i < maxval + 1; i++) {
-        if (VECTOR(ptr)[i] != 0) {
-            igraph_int_t next = VECTOR(ptr)[i] - 1;
-            VECTOR(*res)[j++] = next;
-            while (VECTOR(rad)[next] != 0) {
-                next = VECTOR(rad)[next] - 1;
-                VECTOR(*res)[j++] = next;
-            }
-        }
-    }
-
-    igraph_vector_int_destroy(&ptr);
-    igraph_vector_int_destroy(&rad);
-    IGRAPH_FINALLY_CLEAN(2);
-
-    return IGRAPH_SUCCESS;
+    return igraph_i_vector_int_counting_order(v, NULL, res, maxval);
 }
 
 /**
