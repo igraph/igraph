@@ -29,7 +29,7 @@
 #include "core/interruption.h"
 #include "math/safe_intop.h"
 
-#include <math.h> /* for sqrt and floor */
+#include <math.h> /* for sqrt, floor and trunc */
 
 /**
  * \function igraph_preference_game
@@ -57,7 +57,8 @@
  *   \p fixed_sizes argument.
  * \param fixed_sizes Boolean. If true, then the number of vertices with a
  *   given vertex type is fixed and the \p type_dist argument gives these
- *   numbers for each vertex type. If true, and \p type_dist is \c NULL,
+ *   numbers for each vertex type. They must be integers that add up to
+ *   \p nodes. If true, and \p type_dist is \c NULL,
  *   then the function tries to make vertex groups of the same size. If this
  *   is not possible, then some groups will have an extra vertex.
  * \param pref_matrix Matrix giving the connection probabilities for
@@ -142,6 +143,15 @@ igraph_error_t igraph_preference_game(igraph_t *graph, igraph_int_t nodes,
     }
 
     if (fixed_sizes && type_dist) {
+        /* Group sizes are cast to integers below, so they must be exact
+         * integers. They are already known to be non-negative and not NaN. */
+        for (igraph_int_t k = 0; k < types; k++) {
+            const igraph_real_t size = VECTOR(*type_dist)[k];
+            if (size != trunc(size)) {
+                IGRAPH_ERRORF("Group sizes must be integers when fixed_sizes is true, got %.17g.",
+                              IGRAPH_EINVAL, size);
+            }
+        }
         if (igraph_vector_sum(type_dist) != nodes) {
             IGRAPH_ERROR("Invalid group sizes, their sum must match the number of vertices.", IGRAPH_EINVAL);
         }
