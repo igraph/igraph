@@ -272,6 +272,18 @@ int main(void) {
 
     test_eids_parameter();
 
+    /* Normalized scores of self-loops on a single vertex are 0. */
+    {
+        igraph_t g1;
+        igraph_vector_t res;
+        igraph_small(&g1, 1, IGRAPH_UNDIRECTED, 0, 0, -1);
+        igraph_vector_init(&res, 0);
+        igraph_edge_betweenness(&g1, NULL, &res, igraph_ess_all(IGRAPH_EDGEORDER_ID), IGRAPH_UNDIRECTED, true);
+        IGRAPH_ASSERT(igraph_vector_size(&res) == 1 && VECTOR(res)[0] == 0);
+        igraph_vector_destroy(&res);
+        igraph_destroy(&g1);
+    }
+
     VERIFY_FINALLY_STACK();
 
     return 0;
