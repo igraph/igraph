@@ -742,6 +742,7 @@ add_legacy_tests(
 # eigen.at
 add_legacy_tests(
   FOLDER tests/unit NAMES
+  igraph_eigen_adjacency
   igraph_eigen_matrix
   igraph_eigen_matrix2
   igraph_eigen_matrix3
