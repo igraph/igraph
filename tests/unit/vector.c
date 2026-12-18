@@ -339,6 +339,38 @@ int main(void) {
     igraph_vector_int_destroy(&v6);
     igraph_vector_int_destroy(&v4);
 
+    /* Ties, including duplicate pairs, which must come out in decreasing
+     * index order. This determines the order of multi-edges in the edge index. */
+    {
+        igraph_vector_int_t key1, key2, order, expected;
+        igraph_vector_int_init_int(&key1, 7, 1, 0, 1, 0, 1, 0, 2);
+        igraph_vector_int_init_int(&key2, 7, 2, 1, 2, 2, 0, 0, 0);
+        igraph_vector_int_init(&order, 0);
+
+        igraph_vector_int_pair_order(&key1, &key2, &order, 2);
+        igraph_vector_int_init_int(&expected, 7, 5, 1, 3, 4, 2, 0, 6);
+        IGRAPH_ASSERT(igraph_vector_int_all_e(&order, &expected));
+        igraph_vector_int_destroy(&expected);
+
+        igraph_i_vector_int_order(&key1, &order, 2);
+        igraph_vector_int_init_int(&expected, 7, 5, 3, 1, 4, 2, 0, 6);
+        IGRAPH_ASSERT(igraph_vector_int_all_e(&order, &expected));
+        igraph_vector_int_destroy(&expected);
+
+        igraph_i_vector_int_order(&key2, &order, 2);
+        igraph_vector_int_init_int(&expected, 7, 6, 5, 4, 1, 3, 2, 0);
+        IGRAPH_ASSERT(igraph_vector_int_all_e(&order, &expected));
+        igraph_vector_int_destroy(&expected);
+
+        /* The number of buckets, nodes + 1, is not representable. */
+        CHECK_ERROR(igraph_vector_int_pair_order(&key1, &key2, &order, IGRAPH_INTEGER_MAX), IGRAPH_EOVERFLOW);
+        CHECK_ERROR(igraph_i_vector_int_order(&key1, &order, IGRAPH_INTEGER_MAX), IGRAPH_EOVERFLOW);
+
+        igraph_vector_int_destroy(&order);
+        igraph_vector_int_destroy(&key1);
+        igraph_vector_int_destroy(&key2);
+    }
+
     printf("Test fill\n");
 
     igraph_vector_init(&v, 100);
