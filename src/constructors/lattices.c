@@ -301,7 +301,7 @@ igraph_error_t igraph_triangular_lattice(
     if (igraph_vector_int_any_smaller(dims, 0)) {
         IGRAPH_ERROR("Lattice dimensions must not be negative.", IGRAPH_EINVAL);
     }
-    /* If a coordinate of dims is 0 the result is an empty graph. */
+    /* If a coordinate of dims is 0 the result is the null graph. */
     if (igraph_vector_int_contains(dims, 0)) {
         return igraph_empty(graph, 0, directed);
     }
@@ -588,7 +588,7 @@ igraph_error_t igraph_hexagonal_lattice(
     if (igraph_vector_int_any_smaller(dims, 0)) {
         IGRAPH_ERROR("Lattice dimensions must not be negative.", IGRAPH_EINVAL);
     }
-    /* If a coordinate of dims is 0 the result is an empty graph. */
+    /* If a coordinate of dims is 0 the result is the null graph. */
     if (igraph_vector_int_any_smaller(dims, 1)) {
         return igraph_empty(graph, 0, directed);
     }

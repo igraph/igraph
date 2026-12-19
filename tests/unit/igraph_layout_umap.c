@@ -203,7 +203,7 @@ void check_graph_singleton(const igraph_matrix_t *layout) {
 
 
 int main(void) {
-    igraph_t graph, empty_graph, singleton_graph;
+    igraph_t graph, null_graph, singleton_graph;
     igraph_vector_t distances, weights;
     igraph_matrix_t layout;
     igraph_t graph1, graph2, graph3;
@@ -219,21 +219,21 @@ int main(void) {
     igraph_layout_umap(&graph, &layout, false, NULL, 0.01, 100, true);
     igraph_destroy(&graph);
 
-    /* Check simple graphs (empty, singleton) */
-    igraph_small(&empty_graph, 0, IGRAPH_UNDIRECTED, -1);
+    /* Check simple graphs (null, singleton) */
+    igraph_small(&null_graph, 0, IGRAPH_UNDIRECTED, -1);
     igraph_small(&singleton_graph, 1, IGRAPH_UNDIRECTED, -1);
 
     printf("Check error for negative min_dist.\n");
-    CHECK_ERROR(igraph_layout_umap(&empty_graph, &layout, 0, NULL, -0.01, 500, 0), IGRAPH_EINVAL);
+    CHECK_ERROR(igraph_layout_umap(&null_graph, &layout, 0, NULL, -0.01, 500, 0), IGRAPH_EINVAL);
 
     printf("Check error for negative epochs.\n");
-    CHECK_ERROR(igraph_layout_umap(&empty_graph, &layout, 0, NULL, 0.01, -1, 0), IGRAPH_EINVAL);
+    CHECK_ERROR(igraph_layout_umap(&null_graph, &layout, 0, NULL, 0.01, -1, 0), IGRAPH_EINVAL);
 
     printf("Check error for seed layout with wrong dimensions.\n");
-    CHECK_ERROR(igraph_layout_umap(&empty_graph, &layout, 1, NULL, 0.01, 500, 0), IGRAPH_EINVAL);
+    CHECK_ERROR(igraph_layout_umap(&null_graph, &layout, 1, NULL, 0.01, 500, 0), IGRAPH_EINVAL);
 
-    printf("Empty graph:\n");
-    IGRAPH_ASSERT(igraph_layout_umap(&empty_graph, &layout, 0, NULL, 0.01, 500, 0) == IGRAPH_SUCCESS);
+    printf("Null graph:\n");
+    IGRAPH_ASSERT(igraph_layout_umap(&null_graph, &layout, 0, NULL, 0.01, 500, 0) == IGRAPH_SUCCESS);
     igraph_matrix_print(&layout);
 
     printf("Singleton graph:\n");
@@ -245,7 +245,7 @@ int main(void) {
     check_graph_singleton(&layout);
 
     igraph_destroy(&singleton_graph);
-    igraph_destroy(&empty_graph);
+    igraph_destroy(&null_graph);
 
     /* Check a small graph with two main groups of vertices */
     igraph_small(&graph, 12, IGRAPH_UNDIRECTED,

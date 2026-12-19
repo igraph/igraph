@@ -98,7 +98,7 @@ int main(void) {
 
     igraph_rng_seed(igraph_rng_default(), 42);
 
-    printf("Empty graph.\n");
+    printf("Null graph.\n");
     igraph_empty(&g, 0, IGRAPH_UNDIRECTED);
     igraph_matrix_init(&result, 0, 0);
 
