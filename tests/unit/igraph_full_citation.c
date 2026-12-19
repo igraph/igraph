@@ -46,7 +46,7 @@ int main(void) {
     IGRAPH_ASSERT(igraph_ecount(&g) == 0);
     igraph_destroy(&g);
 
-    /*    Directed, 0 vertices, empty graph    */
+    /*    Directed, 0 vertices, null graph     */
     IGRAPH_ASSERT(igraph_full_citation(&g, 0 /*n_vertices*/, 1 /*directed*/) == IGRAPH_SUCCESS);
     IGRAPH_ASSERT(igraph_vcount(&g) == 0);
     igraph_destroy(&g);

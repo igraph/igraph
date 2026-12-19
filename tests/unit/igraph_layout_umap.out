@@ -1,7 +1,7 @@
 Check error for negative min_dist.
 Check error for negative epochs.
 Check error for seed layout with wrong dimensions.
-Empty graph:
+Null graph:
 Singleton graph:
 UMAP layout seems fine.
 Singleton graph, use seed:

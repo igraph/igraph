@@ -167,7 +167,7 @@ int main(void) {
     igraph_vector_init(&capacity, 0);
     igraph_vector_init(&flow, 0);
 
-    /* empty undirected graph */
+    /* undirected null graph */
     igraph_empty(&g, 0, 0);
     IGRAPH_ASSERT(igraph_gomory_hu_tree(&g, &tree, &flow, &capacity) == IGRAPH_SUCCESS);
     IGRAPH_ASSERT(igraph_vcount(&tree) == 0);

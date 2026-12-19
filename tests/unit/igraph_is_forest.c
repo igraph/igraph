@@ -43,7 +43,7 @@ int main(void) {
     igraph_bool_t res;
     igraph_neimode_t mode;
 
-    printf("Empty Graph\n");
+    printf("Null Graph\n");
     mode=IGRAPH_ALL;
     res=1;
     igraph_empty(&graph, 0, 0);

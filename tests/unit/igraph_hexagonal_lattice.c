@@ -23,12 +23,12 @@ int main(void) {
     igraph_t graph;
     igraph_vector_int_t dimvector;
 
-    /* empty graph */
+    /* null graph */
     IGRAPH_CHECK(igraph_vector_int_init(&dimvector, 2));
     VECTOR(dimvector)[0] = 3;
 
     IGRAPH_CHECK(igraph_hexagonal_lattice(&graph, &dimvector, true, false));
-    printf("Empty graph:\n");
+    printf("Null graph:\n");
     print_graph_canon(&graph);
 
     igraph_destroy(&graph);

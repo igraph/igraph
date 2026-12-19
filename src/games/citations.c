@@ -426,7 +426,7 @@ igraph_error_t igraph_citing_cited_type_game(igraph_t *graph, igraph_int_t nodes
                       no_of_types);
     }
 
-    /* return an empty graph if nodes is zero */
+    /* return the null graph if nodes is zero */
     if (nodes == 0) {
         return igraph_empty(graph, 0, directed);
     }

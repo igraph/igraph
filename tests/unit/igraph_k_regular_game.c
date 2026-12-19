@@ -175,7 +175,7 @@ int main(void) {
         return 9;
     }
 
-    /* empty graph */
+    /* null graph */
     if (igraph_k_regular_game(&g, 0, 0, 0, 0)) {
         return 10;
     }

@@ -31,7 +31,7 @@ int main(void) {
 
     igraph_rng_seed(igraph_rng_default(), 247);
 
-    /* Empty graph */
+    /* Null graph */
     igraph_small(&g, 0, IGRAPH_UNDIRECTED, -1);
     igraph_vector_int_init(&membership, 0);
     igraph_vector_int_push_back(&membership, 1);

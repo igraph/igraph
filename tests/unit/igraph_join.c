@@ -50,7 +50,7 @@ int main(void) {
     igraph_destroy(&right);
     igraph_destroy(&joined);
 
-    /* Empty graphs; the result is the null graph. */
+    /* Null graphs; the result is the null graph. */
     igraph_small(&left, 0, IGRAPH_UNDIRECTED, -1);
     igraph_small(&right, 0, IGRAPH_UNDIRECTED, -1);
     igraph_join(&joined, &left, &right);
@@ -60,7 +60,7 @@ int main(void) {
     igraph_destroy(&right);
     igraph_destroy(&joined);
 
-    /* Empty graph joined with non-empty; the result is the non-empty. */
+    /* Null graph joined with a non-null graph; the result is the non-null graph. */
     igraph_small(&left, 4, IGRAPH_UNDIRECTED, 0,1, 1,2, 2,2, -1);
     igraph_small(&right, 0, IGRAPH_UNDIRECTED, -1);
     igraph_join(&joined, &left, &right);

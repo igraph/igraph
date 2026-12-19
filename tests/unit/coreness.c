@@ -156,8 +156,8 @@ int main(void) {
 
     igraph_rng_seed(igraph_rng_default(), 137);
 
-    /* Empty and singleton graph */
-    printf("Empty graph.\n");
+    /* Null and singleton graph */
+    printf("Null graph.\n");
     igraph_empty(&g, 0, IGRAPH_UNDIRECTED);
     test_graph(&g, /* print = */ 1);
     igraph_destroy(&g);

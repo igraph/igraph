@@ -52,7 +52,7 @@ int main(void) {
 
     igraph_rng_seed(igraph_rng_default(), 42);
 
-    printf("Empty graph.\n");
+    printf("Null graph.\n");
     igraph_small(&g, 0, 0, -1);
     igraph_matrix_init(&result, 0, 0);
     IGRAPH_ASSERT(igraph_layout_fruchterman_reingold(&g, &result, /*use_seed*/ 0,

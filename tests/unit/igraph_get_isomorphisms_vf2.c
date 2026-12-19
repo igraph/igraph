@@ -83,13 +83,13 @@ int main(void) {
     igraph_cycle_graph(&cycle_loop, 5, /*directed*/ false, /*mutual*/ false);
     igraph_add_edge(&cycle_loop, 2, 2);
 
-    printf("Two empty graphs:\n");
+    printf("Two null graphs:\n");
     check_print_destroy_simple(&g_0, &g_0);
 
     printf("Two singleton graphs:\n");
     check_print_destroy_simple(&g_1, &g_1);
 
-    printf("Empty and singleton graphs:\n");
+    printf("Null and singleton graphs:\n");
     check_print_destroy_simple(&g_0, &g_1);
 
     printf("Two cycles:\n");
