@@ -92,6 +92,16 @@
     </listitem>
     <listitem>
       <para>
+        <emphasis role="strong">empty graph</emphasis> or
+        <emphasis role="strong">edgeless graph</emphasis>: A graph with
+        no edges. It may have any number of vertices. It is the
+        complement of the complete graph on the same vertices. Note that
+        some authors use <quote>empty graph</quote> to mean the null
+        graph.
+      </para>
+    </listitem>
+    <listitem>
+      <para>
         <emphasis role="strong">finalizer stack</emphasis>: A global
         stack used internally by igraph to keep track of currently
         allocated objects and their destructors, so that they can be
@@ -154,6 +164,19 @@
         edge connecting the same two vertices. In a directed graph,
         <literal>a -&gt; b, a -&gt; b</literal> are considered parallel
         edges, but <literal>a -&gt; b, a &lt;- b</literal> are not.
+      </para>
+    </listitem>
+    <listitem>
+      <para>
+        <emphasis role="strong">mutual edges</emphasis> or
+        <emphasis role="strong">reciprocal edges</emphasis>: A pair of
+        directed edges connecting the same two vertices in opposite
+        directions, such as <literal>a -&gt; b, b -&gt; a</literal>. The
+        <emphasis role="strong">reciprocity</emphasis> of a directed
+        graph is the fraction of its connections that are mutual. igraph
+        functions differ in whether they consider a directed self-loop
+        mutual with itself; their documentation specifies which
+        convention they use.
       </para>
     </listitem>
     <listitem>
