@@ -27,6 +27,7 @@
 #include "igraph_iterators.h"
 #include "igraph_progress.h"
 #include "igraph_random.h"
+#include "igraph_components.h"
 #include "igraph_structural.h"
 
 #include "core/interruption.h"
@@ -38,6 +39,119 @@
 /* Threshold that defines when to switch over to using adjacency lists during
  * rewiring */
 #define REWIRE_ADJLIST_THRESHOLD 10
+
+static igraph_error_t rewire_adjlist_try_swap(
+        igraph_adjlist_t *al,
+        igraph_vector_int_t *alledges,
+        igraph_int_t no_of_edges,
+        igraph_bool_t directed,
+        igraph_bool_t loops,
+        igraph_bool_t *swapped,
+        igraph_int_t *out_eid0,
+        igraph_int_t *out_a,
+        igraph_int_t *out_b,
+        igraph_int_t *out_eid1,
+        igraph_int_t *out_c,
+        igraph_int_t *out_d) {
+
+    igraph_int_t eid0, eid1, a, b, c, d, dummy;
+    igraph_bool_t ok = true;
+
+    eid0 = RNG_INTEGER(0, no_of_edges - 1);
+    do {
+        eid1 = RNG_INTEGER(0, no_of_edges - 1);
+    } while (eid0 == eid1);
+
+    a = VECTOR(*alledges)[eid0 * 2];
+    b = VECTOR(*alledges)[eid0 * 2 + 1];
+    c = VECTOR(*alledges)[eid1 * 2];
+    d = VECTOR(*alledges)[eid1 * 2 + 1];
+
+    if (!directed && RNG_BOOL()) {
+        dummy = c; c = d; d = dummy;
+        VECTOR(*alledges)[eid1 * 2] = c;
+        VECTOR(*alledges)[eid1 * 2 + 1] = d;
+    }
+
+    if (!loops && (a == b || c == d)) {
+        ok = false;
+    } else if (a == c || b == d) {
+        ok = false;
+    } else {
+        ok = loops || (a != d && b != c);
+        ok = ok && (directed || a != b || c != d);
+    }
+
+    if (ok && igraph_adjlist_has_edge(al, a, d, directed)) {
+        ok = false;
+    }
+    if (ok && igraph_adjlist_has_edge(al, c, b, directed)) {
+        ok = false;
+    }
+
+    if (ok) {
+        IGRAPH_CHECK(igraph_adjlist_replace_edge(al, a, b, d, directed));
+        IGRAPH_CHECK(igraph_adjlist_replace_edge(al, c, d, b, directed));
+        VECTOR(*alledges)[eid0 * 2 + 1] = d;
+        VECTOR(*alledges)[eid1 * 2 + 1] = b;
+    }
+
+    *swapped = ok;
+    if (out_eid0) *out_eid0 = eid0;
+    if (out_a) *out_a = a;
+    if (out_b) *out_b = b;
+    if (out_eid1) *out_eid1 = eid1;
+    if (out_c) *out_c = c;
+    if (out_d) *out_d = d;
+    return IGRAPH_SUCCESS;
+}
+
+static igraph_bool_t is_edgelist_connected(
+        const igraph_vector_int_t *alledges,
+        igraph_int_t no_of_nodes,
+        igraph_vector_int_t *parent) {
+
+    const igraph_int_t no_of_edges = igraph_vector_int_size(alledges) / 2;
+    igraph_int_t comps = no_of_nodes;
+    igraph_int_t *p = VECTOR(*parent);
+
+    if (no_of_nodes <= 1) {
+        return true;
+    }
+
+    igraph_vector_int_fill(parent, -1);
+
+    for (igraph_int_t i = 0; i < no_of_edges; i++) {
+        igraph_int_t u = VECTOR(*alledges)[i * 2];
+        igraph_int_t v = VECTOR(*alledges)[i * 2 + 1];
+
+        while (p[u] >= 0) {
+            if (p[p[u]] >= 0) {
+                p[u] = p[p[u]];
+            }
+            u = p[u];
+        }
+        while (p[v] >= 0) {
+            if (p[p[v]] >= 0) {
+                p[v] = p[p[v]];
+            }
+            v = p[v];
+        }
+        if (u != v) {
+            if (p[u] > p[v]) {
+                igraph_int_t tmp = u; u = v; v = tmp;
+            }
+            p[u] += p[v];
+            p[v] = u;
+            comps--;
+            if (comps == 1) {
+                return true;
+            }
+        }
+    }
+
+    return comps == 1;
+}
 
 /* Not declared static so that the testsuite can use it, but not part of the public API. */
 igraph_error_t igraph_i_rewire(igraph_t *graph, igraph_int_t n, igraph_bool_t loops, igraph_bool_t use_adjlist, igraph_rewiring_stats_t *stats) {
@@ -264,4 +378,120 @@ igraph_error_t igraph_rewire(igraph_t *graph, igraph_int_t n, igraph_edge_type_s
     }
 
     return igraph_i_rewire(graph, n, allowed_edge_types & IGRAPH_LOOPS_SW, use_adjlist, stats);
+}
+
+
+igraph_error_t igraph_i_rewire_connected(
+        igraph_t *graph, igraph_int_t n,
+        igraph_edge_type_sw_t allowed_edge_types,
+        igraph_rewiring_stats_t *stats) {
+
+    const igraph_int_t no_of_nodes = igraph_vcount(graph);
+    const igraph_int_t no_of_edges = igraph_ecount(graph);
+    const igraph_bool_t loops = (allowed_edge_types & IGRAPH_LOOPS_SW) != 0;
+    igraph_bool_t is_connected;
+    igraph_adjlist_t al;
+    igraph_vector_int_t alledges, uf_parent, history;
+    igraph_int_t num_swaps = 0, num_successful_swaps = 0;
+    igraph_int_t window = 1;
+    const igraph_int_t max_window = (no_of_edges > 4) ? (no_of_edges / 4) : 1;
+
+    if ((allowed_edge_types & IGRAPH_I_MULTI_EDGES_SW) ||
+        (allowed_edge_types & IGRAPH_I_MULTI_LOOPS_SW)) {
+        IGRAPH_ERROR("Rewiring multigraphs is not yet implemented.", IGRAPH_UNIMPLEMENTED);
+    }
+    if (igraph_is_directed(graph)) {
+        IGRAPH_ERROR("Connectivity-preserving rewiring supports only undirected graphs.", IGRAPH_UNIMPLEMENTED);
+    }
+
+    if (no_of_nodes > 1) {
+        IGRAPH_CHECK(igraph_is_connected(graph, &is_connected, IGRAPH_WEAK));
+        if (!is_connected) {
+            IGRAPH_ERROR("Input graph must be connected.", IGRAPH_EINVAL);
+        }
+    }
+
+    if (stats) {
+        memset(stats, 0, sizeof(igraph_rewiring_stats_t));
+    }
+
+    if (no_of_edges < 2 || n <= 0) {
+        return IGRAPH_SUCCESS;
+    }
+
+    IGRAPH_CHECK(igraph_adjlist_init(graph, &al, IGRAPH_OUT, IGRAPH_LOOPS_ONCE, IGRAPH_MULTIPLE));
+    IGRAPH_FINALLY(igraph_adjlist_destroy, &al);
+    IGRAPH_VECTOR_INT_INIT_FINALLY(&alledges, no_of_edges * 2);
+    IGRAPH_CHECK(igraph_get_edgelist(graph, &alledges, /*bycol=*/ false));
+    IGRAPH_VECTOR_INT_INIT_FINALLY(&uf_parent, no_of_nodes);
+    IGRAPH_VECTOR_INT_INIT_FINALLY(&history, 0);
+
+    while (num_swaps < n) {
+        igraph_int_t win_trials = (n - num_swaps < window) ? (n - num_swaps) : window;
+        igraph_int_t win_successes = 0;
+
+        IGRAPH_ALLOW_INTERRUPTION();
+        igraph_vector_int_clear(&history);
+
+        for (igraph_int_t i = 0; i < win_trials; i++) {
+            igraph_bool_t swapped = false;
+            igraph_int_t eid0, a, b, eid1, c, d;
+            IGRAPH_CHECK(rewire_adjlist_try_swap(
+                &al, &alledges, no_of_edges, /*directed=*/ false, loops,
+                &swapped, &eid0, &a, &b, &eid1, &c, &d));
+            if (swapped) {
+                IGRAPH_CHECK(igraph_vector_int_push_back(&history, eid0));
+                IGRAPH_CHECK(igraph_vector_int_push_back(&history, a));
+                IGRAPH_CHECK(igraph_vector_int_push_back(&history, b));
+                IGRAPH_CHECK(igraph_vector_int_push_back(&history, eid1));
+                IGRAPH_CHECK(igraph_vector_int_push_back(&history, c));
+                IGRAPH_CHECK(igraph_vector_int_push_back(&history, d));
+                win_successes++;
+            }
+        }
+
+        if (win_successes == 0 || is_edgelist_connected(&alledges, no_of_nodes, &uf_parent)) {
+            num_swaps += win_trials;
+            num_successful_swaps += win_successes;
+            if (window < max_window) {
+                window = (window * 2 <= max_window) ? (window * 2) : max_window;
+            }
+        } else {
+            for (igraph_int_t k = igraph_vector_int_size(&history) - 6; k >= 0; k -= 6) {
+                igraph_int_t eid0 = VECTOR(history)[k];
+                igraph_int_t a    = VECTOR(history)[k + 1];
+                igraph_int_t b    = VECTOR(history)[k + 2];
+                igraph_int_t eid1 = VECTOR(history)[k + 3];
+                igraph_int_t c    = VECTOR(history)[k + 4];
+                igraph_int_t d    = VECTOR(history)[k + 5];
+                IGRAPH_CHECK(igraph_adjlist_replace_edge(&al, a, d, b, false));
+                IGRAPH_CHECK(igraph_adjlist_replace_edge(&al, c, b, d, false));
+                VECTOR(alledges)[eid0 * 2] = a;
+                VECTOR(alledges)[eid0 * 2 + 1] = b;
+                VECTOR(alledges)[eid1 * 2] = c;
+                VECTOR(alledges)[eid1 * 2 + 1] = d;
+            }
+            if (win_trials == 1) {
+                /* Single disconnecting trial counts as a rejected MCMC self-step. */
+                num_swaps += 1;
+            } else {
+                window = (window / 2 >= 1) ? (window / 2) : 1;
+            }
+        }
+    }
+
+    IGRAPH_CHECK(igraph_delete_edges(graph, igraph_ess_all(IGRAPH_EDGEORDER_ID)));
+    IGRAPH_CHECK(igraph_add_edges(graph, &alledges, 0));
+
+    igraph_vector_int_destroy(&history);
+    igraph_vector_int_destroy(&uf_parent);
+    igraph_vector_int_destroy(&alledges);
+    igraph_adjlist_destroy(&al);
+    IGRAPH_FINALLY_CLEAN(4);
+
+    if (stats) {
+        stats->successful_swaps = num_successful_swaps;
+    }
+
+    return IGRAPH_SUCCESS;
 }

@@ -120,10 +120,6 @@ add_library(
   games/chung_lu.c
   games/citations.c
   games/correlated.c
-  games/degree_sequence_vl/gengraph_degree_sequence.cpp
-  games/degree_sequence_vl/gengraph_graph_molloy_hash.cpp
-  games/degree_sequence_vl/gengraph_graph_molloy_optimized.cpp
-  games/degree_sequence_vl/gengraph_mr-connected.cpp
   games/degree_sequence.c
   games/dotproduct.c
   games/erdos_renyi.c
