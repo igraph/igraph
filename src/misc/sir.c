@@ -124,7 +124,7 @@ igraph_error_t igraph_sir(const igraph_t *graph, igraph_real_t beta,
     igraph_bool_t simple;
 
     if (no_of_nodes == 0) {
-        IGRAPH_ERROR("Cannot run SIR model on empty graph.", IGRAPH_EINVAL);
+        IGRAPH_ERROR("The graph must have at least one vertex to run the SIR model.", IGRAPH_EINVAL);
     }
     if (beta < 0) {
         IGRAPH_ERROR("The infection rate beta must be non-negative in SIR model.", IGRAPH_EINVAL);

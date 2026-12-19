@@ -506,11 +506,10 @@ static igraph_error_t igraph_i_barabasi_game_psumtree(igraph_t *graph,
  * \param start_from Either a \c NULL pointer, or a graph. In the former
  *        case, the starting configuration is a single vertex.
  *        In the latter case, the graph is a starting configuration.
- *        The graph must be non-empty, i.e. it must have at least one
- *        vertex. If a graph is supplied here and the \p outseq
- *        argument is also given, then \p outseq should only contain
- *        information on the vertices that are not in the \p
- *        start_from graph.
+ *        The graph must have at least one vertex. If a graph is
+ *        supplied here and the \p outseq argument is also given, then
+ *        \p outseq should only contain information on the vertices that
+ *        are not in the \p start_from graph.
  * \return Error code:
  *         \c IGRAPH_EINVAL: invalid \p n, \p m, \p A or \p outseq parameter.
  *
@@ -545,7 +544,7 @@ igraph_error_t igraph_barabasi_game(igraph_t *graph, igraph_int_t n,
         IGRAPH_ERROR("Starting graph has too many vertices.", IGRAPH_EINVAL);
     }
     if (start_from && start_nodes == 0) {
-        IGRAPH_ERROR("Cannot start from an empty graph.", IGRAPH_EINVAL);
+        IGRAPH_ERROR("The starting graph must have at least one vertex.", IGRAPH_EINVAL);
     }
     if (outseq && igraph_vector_int_size(outseq) != newn) {
         IGRAPH_ERROR("Invalid out-degree sequence length.", IGRAPH_EINVAL);
