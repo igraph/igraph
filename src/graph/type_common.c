@@ -36,12 +36,8 @@
  *
  * </para><para>
  * The most basic constructor, all the other constructors should call
- * this to create a minimal graph object. Our use of the term "empty graph"
- * in the above description should be distinguished from the mathematical
- * definition of the empty or null graph. Strictly speaking, the empty or null
- * graph in graph theory is the graph with no vertices and no edges. However
- * by "empty graph" as used in \a igraph we mean a graph having zero or more
- * vertices, but no edges.
+ * this to create a minimal graph object. In igraph, an empty graph is a
+ * graph with no edges and any number of vertices.
  * \param graph Pointer to a not-yet initialized graph object.
  * \param n The number of vertices in the graph, a non-negative
  *          integer number is expected.
