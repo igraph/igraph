@@ -132,7 +132,7 @@ igraph_error_t igraph_star(igraph_t *graph, igraph_int_t n, igraph_star_mode_t m
         }
     }
 
-    IGRAPH_CHECK(igraph_create(graph, &edges, 0,
+    IGRAPH_CHECK(igraph_create(graph, &edges, n,
                                (mode != IGRAPH_STAR_UNDIRECTED)));
     igraph_vector_int_destroy(&edges);
     IGRAPH_FINALLY_CLEAN(1);

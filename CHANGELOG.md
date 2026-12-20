@@ -70,6 +70,7 @@
 - `igraph_sparsemat_max()`, `igraph_sparsemat_min()` and `igraph_sparsemat_minmax()` never looked at the last stored entry of the matrix, and returned a wrong result when it held the extremum. As a consequence, `igraph_sparse_adjacency()` did not reject a negative entry when it was the last stored one, and silently ignored it.
 - `igraph_blas_dnrm2()` returned an error code in place of the norm for vectors longer than the largest BLAS integer, because it reported an error although it cannot return an error code. It now supports such vectors (#3030).
 - `igraph_sparse_adjacency()` and `igraph_sparse_weighted_adjacency()` silently left out edges whose matrix entry was stored only in the lower triangle, in the `IGRAPH_ADJ_MAX` mode, and in the `IGRAPH_ADJ_PLUS` and `IGRAPH_ADJ_MIN` (for negative entries) modes of the weighted version. This bug was present since these functions were added in 0.10.0. The weighted `IGRAPH_ADJ_MAX` and `IGRAPH_ADJ_MIN` modes now also pass NaN entries through to the weights, like `igraph_weighted_adjacency()`.
+- `igraph_star()` and `igraph_wheel()` incorrectly returned the null graph when requesting a vertex count of `n=1`. Now they return the singleton graph.
 
 #### Crashes and memory errors
 
