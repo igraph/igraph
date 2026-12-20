@@ -33,9 +33,11 @@
 
 /* Internal functions */
 
-static igraph_error_t igraph_i_create_start_vectors(
-        igraph_vector_int_t *res, igraph_vector_int_t *el,
-        igraph_vector_int_t *index, igraph_int_t nodes);
+static void igraph_i_build_edge_index(
+        const igraph_vector_int_t *from, const igraph_vector_int_t *to,
+        igraph_vector_int_t *oi, igraph_vector_int_t *ii,
+        igraph_vector_int_t *os, igraph_vector_int_t *is,
+        igraph_int_t vcount);
 
 /**
  * \section about_basic_interface
@@ -310,12 +312,10 @@ igraph_error_t igraph_add_edges(
     /* oi & ii */
     IGRAPH_FINALLY_ENTER();
     {
-        CHECK_ERR(igraph_vector_int_init(&newoi, no_of_edges));
+        CHECK_ERR(igraph_vector_int_init(&newoi, new_no_of_edges));
         IGRAPH_FINALLY(igraph_vector_int_destroy, &newoi);
-        CHECK_ERR(igraph_vector_int_init(&newii, no_of_edges));
+        CHECK_ERR(igraph_vector_int_init(&newii, new_no_of_edges));
         IGRAPH_FINALLY(igraph_vector_int_destroy, &newii);
-        CHECK_ERR(igraph_vector_int_pair_order(&graph->from, &graph->to, &newoi, graph->n));
-        CHECK_ERR(igraph_vector_int_pair_order(&graph->to, &graph->from, &newii, graph->n));
 
         /* Attributes */
         if (graph->attr) {
@@ -323,9 +323,10 @@ igraph_error_t igraph_add_edges(
             CHECK_ERR(igraph_i_attribute_add_edges(graph, edges, attr));
         }
 
-        /* os & is, its length does not change, error safe */
-        igraph_i_create_start_vectors(&graph->os, &graph->from, &newoi, graph->n);
-        igraph_i_create_start_vectors(&graph->is, &graph->to, &newii, graph->n);
+        /* oi, ii, os & is. This overwrites os and is, and cannot fail,
+         * so it must come after all steps that may fail. */
+        igraph_i_build_edge_index(&graph->from, &graph->to, &newoi, &newii,
+                                  &graph->os, &graph->is, graph->n);
 
         /* everything went fine */
         igraph_vector_int_destroy(&graph->oi);
@@ -543,11 +544,9 @@ igraph_error_t igraph_delete_edges(igraph_t *graph, igraph_es_t edges) {
         }
     }
 
-    /* Create index, this might require additional memory */
+    /* Allocate the index; it is filled in once all steps that may fail are done */
     IGRAPH_VECTOR_INT_INIT_FINALLY(&newoi, remaining_edges);
     IGRAPH_VECTOR_INT_INIT_FINALLY(&newii, remaining_edges);
-    IGRAPH_CHECK(igraph_vector_int_pair_order(&newfrom, &newto, &newoi, no_of_nodes));
-    IGRAPH_CHECK(igraph_vector_int_pair_order(&newto, &newfrom, &newii, no_of_nodes));
 
     /* Edge attributes, we need an index that gives the IDs of the
        original edges for every new edge.
@@ -579,9 +578,9 @@ igraph_error_t igraph_delete_edges(igraph_t *graph, igraph_es_t edges) {
     IGRAPH_FREE(mark);
     IGRAPH_FINALLY_CLEAN(1);
 
-    /* Create start vectors, no memory is needed for this */
-    igraph_i_create_start_vectors(&graph->os, &graph->from, &graph->oi, no_of_nodes);
-    igraph_i_create_start_vectors(&graph->is, &graph->to,   &graph->ii, no_of_nodes);
+    /* Create the index, no memory is needed for this */
+    igraph_i_build_edge_index(&graph->from, &graph->to, &graph->oi, &graph->ii,
+                              &graph->os, &graph->is, no_of_nodes);
 
     /* modification successful, clear the cached properties of the graph.
      *
@@ -721,16 +720,9 @@ igraph_error_t igraph_delete_vertices_map(
         }
     }
 
-    /* update oi & ii */
-    IGRAPH_CHECK(igraph_vector_int_pair_order(&newgraph.from, &newgraph.to, &newgraph.oi,
-                                         remaining_vertices));
-    IGRAPH_CHECK(igraph_vector_int_pair_order(&newgraph.to, &newgraph.from, &newgraph.ii,
-                                         remaining_vertices));
-
-    IGRAPH_CHECK(igraph_i_create_start_vectors(&newgraph.os, &newgraph.from,
-                                       &newgraph.oi, remaining_vertices));
-    IGRAPH_CHECK(igraph_i_create_start_vectors(&newgraph.is, &newgraph.to,
-                                       &newgraph.ii, remaining_vertices));
+    /* oi, ii, os & is */
+    igraph_i_build_edge_index(&newgraph.from, &newgraph.to, &newgraph.oi, &newgraph.ii,
+                              &newgraph.os, &newgraph.is, remaining_vertices);
 
     newgraph.cache = IGRAPH_CALLOC(1, igraph_i_property_cache_t);
     IGRAPH_CHECK_OOM(newgraph.cache, "Cannot delete vertices.");
@@ -1070,51 +1062,82 @@ igraph_error_t igraph_neighbors(
 
 /**
  * \ingroup internal
+ *
+ * Builds the index of a graph, i.e. \c oi, \c ii, \c os and \c is, from its
+ * edge list \p from and \p to. \p oi and \p ii must have the same length as
+ * \p from and \p to, and \p os and \p is must have length <code>vcount + 1</code>.
+ * Their previous contents are overwritten. No argument may be NULL.
+ *
+ * \c oi orders edges by (from, to) and \c ii by (to, from), with ties
+ * broken by decreasing edge ID. <code>os[v]</code> and <code>is[v]</code>
+ * are the positions in \c oi and \c ii where the out- and in-edges of
+ * vertex \c v start.
+ *
+ * This function does not allocate memory and cannot fail. Callers rely on
+ * this to keep the graph consistent when an earlier step fails.
+ *
+ * Time complexity: O(|V| + |E|).
  */
+static void igraph_i_build_edge_index(
+        const igraph_vector_int_t *from, const igraph_vector_int_t *to,
+        igraph_vector_int_t *oi, igraph_vector_int_t *ii,
+        igraph_vector_int_t *os, igraph_vector_int_t *is,
+        igraph_int_t vcount) {
 
-static igraph_error_t igraph_i_create_start_vectors(
-        igraph_vector_int_t *res, igraph_vector_int_t *el,
-        igraph_vector_int_t *iindex, igraph_int_t nodes) {
+    const igraph_int_t ecount = igraph_vector_int_size(from);
+    const igraph_int_t *pfrom = VECTOR(*from);
+    const igraph_int_t *pto = VECTOR(*to);
+    igraph_int_t *poi = VECTOR(*oi);
+    igraph_int_t *pii = VECTOR(*ii);
+    igraph_int_t *pos = VECTOR(*os);
+    igraph_int_t *pis = VECTOR(*is);
 
-# define EDGE(i) (VECTOR(*el)[ VECTOR(*iindex)[(i)] ])
+    IGRAPH_ASSERT(igraph_vector_int_size(to) == ecount);
+    IGRAPH_ASSERT(igraph_vector_int_size(oi) == ecount);
+    IGRAPH_ASSERT(igraph_vector_int_size(ii) == ecount);
+    IGRAPH_ASSERT(igraph_vector_int_size(os) == vcount + 1);
+    IGRAPH_ASSERT(igraph_vector_int_size(is) == vcount + 1);
 
-    igraph_int_t no_of_nodes;
-    igraph_int_t no_of_edges;
-    igraph_int_t i, j, idx;
-
-    no_of_nodes = nodes;
-    no_of_edges = igraph_vector_int_size(el);
-
-    /* result */
-
-    IGRAPH_CHECK(igraph_vector_int_resize(res, nodes + 1));
-
-    /* create the index */
-
-    if (no_of_edges == 0) {
-        /* empty graph */
-        igraph_vector_int_null(res);
-    } else {
-        idx = -1;
-        for (i = 0; i <= EDGE(0); i++) {
-            idx++; VECTOR(*res)[idx] = 0;
-        }
-        for (i = 1; i < no_of_edges; i++) {
-            igraph_int_t n = EDGE(i) - EDGE(VECTOR(*res)[idx]);
-            for (j = 0; j < n; j++) {
-                idx++; VECTOR(*res)[idx] = i;
-            }
-        }
-        j = EDGE(VECTOR(*res)[idx]);
-        for (i = 0; i < no_of_nodes - j; i++) {
-            idx++; VECTOR(*res)[idx] = no_of_edges;
-        }
+    /* Count degrees. os[v] counts the out-edges of v, is[v + 1] the in-edges of v. */
+    memset(pos, 0, sizeof(igraph_int_t) * (vcount + 1));
+    memset(pis, 0, sizeof(igraph_int_t) * (vcount + 1));
+    for (igraph_int_t e = 0; e < ecount; e++) {
+        pos[pfrom[e]]++;
+        pis[pto[e] + 1]++;
     }
 
-    /* clean */
+    /* Prefix sums. Now os[v] is the end of the out-bucket of v, and is[v] is the
+     * start of the in-bucket of v. */
+    for (igraph_int_t v = 1; v <= vcount; v++) {
+        pos[v] += pos[v - 1];
+        pis[v] += pis[v - 1];
+    }
 
-# undef EDGE
-    return IGRAPH_SUCCESS;
+    /* Three passes of a stable counting sort, each placing edges into buckets.
+     * The first pass establishes decreasing edge ID as the tie-breaking
+     * order. The next two passes preserve it by traversing their input
+     * backwards and filling each bucket from its end. */
+
+    /* Sort by 'to', with ties in decreasing edge ID. Afterwards, is[v] is the end
+     * of the in-bucket of v. */
+    for (igraph_int_t e = ecount - 1; e >= 0; e--) {
+        pii[pis[pto[e]]++] = e;
+    }
+
+    /* Sort by (from, to): walk backwards through the 'to' order and fill each
+     * out-bucket from its end. Afterwards, os[v] is the start of the out-bucket
+     * of v, as required. */
+    for (igraph_int_t i = ecount - 1; i >= 0; i--) {
+        const igraph_int_t e = pii[i];
+        poi[--pos[pfrom[e]]] = e;
+    }
+
+    /* Sort by (to, from) in the same way. Afterwards, is[v] is the start of the
+     * in-bucket of v, as required. */
+    for (igraph_int_t i = ecount - 1; i >= 0; i--) {
+        const igraph_int_t e = poi[i];
+        pii[--pis[pto[e]]] = e;
+    }
 }
 
 /**
