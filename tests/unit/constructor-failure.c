@@ -58,6 +58,38 @@
 #define CHECK_DESTROY(funcall) \
     do { CHECK1(funcall); CHECK2(funcall); } while (0)
 
+/* Checks that 'index' is a permutation of the edges that orders them by
+ * (key1, key2), and that 'start' gives the start of each key1 bucket. */
+void verify_index(
+        const igraph_vector_int_t *key1, const igraph_vector_int_t *key2,
+        const igraph_vector_int_t *index, const igraph_vector_int_t *start,
+        igraph_int_t vcount, igraph_int_t ecount) {
+
+    igraph_vector_bool_t seen;
+    igraph_vector_bool_init(&seen, ecount);
+
+    IGRAPH_ASSERT(VECTOR(*start)[0] == 0);
+    IGRAPH_ASSERT(VECTOR(*start)[vcount] == ecount);
+    for (igraph_int_t v = 0; v < vcount; v++) {
+        IGRAPH_ASSERT(VECTOR(*start)[v] <= VECTOR(*start)[v + 1]);
+        IGRAPH_ASSERT(VECTOR(*start)[v + 1] <= ecount);
+        for (igraph_int_t i = VECTOR(*start)[v]; i < VECTOR(*start)[v + 1]; i++) {
+            const igraph_int_t e = VECTOR(*index)[i];
+            IGRAPH_ASSERT(0 <= e && e < ecount && !VECTOR(seen)[e]);
+            VECTOR(seen)[e] = true;
+            IGRAPH_ASSERT(VECTOR(*key1)[e] == v);
+            if (i > VECTOR(*start)[v]) {
+                IGRAPH_ASSERT(VECTOR(*key2)[VECTOR(*index)[i - 1]] <= VECTOR(*key2)[e]);
+            }
+        }
+    }
+    for (igraph_int_t e = 0; e < ecount; e++) {
+        IGRAPH_ASSERT(VECTOR(seen)[e]);
+    }
+
+    igraph_vector_bool_destroy(&seen);
+}
+
 void verify_graph(const igraph_t *graph, igraph_int_t vcount, igraph_int_t ecount) {
     IGRAPH_ASSERT(igraph_vector_int_size(&graph->from) == ecount);
     IGRAPH_ASSERT(igraph_vector_int_size(&graph->to) == ecount);
@@ -65,6 +97,10 @@ void verify_graph(const igraph_t *graph, igraph_int_t vcount, igraph_int_t ecoun
     IGRAPH_ASSERT(igraph_vector_int_size(&graph->ii) == ecount);
     IGRAPH_ASSERT(igraph_vector_int_size(&graph->os) == vcount + 1);
     IGRAPH_ASSERT(igraph_vector_int_size(&graph->is) == vcount + 1);
+
+    /* Check the contents of the index as well, not only its size. */
+    verify_index(&graph->from, &graph->to, &graph->oi, &graph->os, vcount, ecount);
+    verify_index(&graph->to, &graph->from, &graph->ii, &graph->is, vcount, ecount);
 }
 
 int main(void) {
