@@ -71,7 +71,8 @@ void igraph_ncol_yylex_destroy_wrapper (void *scanner ) {
  *        assigned to vertex names in the order of their appearance in
  *        the <code>.ncol</code> file. If it is not \c NULL and some unknown
  *        vertex names are found in the <code>.ncol</code> file then new vertex
- *        IDs will be assigned to them.
+ *        IDs will be assigned to them. Predefined names that do not appear
+ *        in the file become isolated vertices.
  * \param names Boolean value. If \c true, the symbolic names of the
  *        vertices will be added to the graph as a vertex attribute
  *        called \quote name\endquote.
@@ -212,11 +213,9 @@ igraph_error_t igraph_read_graph_ncol(igraph_t *graph, FILE *instream,
         pweight = &weight;
     }
 
-    if (igraph_vector_int_empty(&edges)) {
-        no_of_nodes = 0;
-    } else {
-        no_of_nodes = igraph_vector_int_max(&edges) + 1;
-    }
+    /* Predefined names that do not appear in the file are isolated vertices,
+     * so the vertex count must be taken from the trie, not from the edges. */
+    no_of_nodes = igraph_trie_size(&trie);
 
     /* Create graph */
     IGRAPH_CHECK(igraph_empty(graph, 0, directed));
