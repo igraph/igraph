@@ -600,8 +600,10 @@ igraph_error_t igraph_subgraph_from_edges(
         }
     }
 
+    /* 'vremain' is below 'res' on the finally stack: pop both, then put 'res' back. */
     igraph_bitset_destroy(&vremain);
-    IGRAPH_FINALLY_CLEAN(1);
+    IGRAPH_FINALLY_CLEAN(2);
+    IGRAPH_FINALLY(igraph_destroy, res);
 
     /* Delete the unnecessary vertices */
     if (delete_vertices) {

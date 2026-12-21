@@ -356,7 +356,6 @@ static igraph_error_t igraph_i_community_multilevel_step(
     IGRAPH_VECTOR_INT_INIT_FINALLY(&links_community, 0);
     IGRAPH_VECTOR_INIT_FINALLY(&links_weight, 0);
     IGRAPH_VECTOR_INT_INIT_FINALLY(&edges, 0);
-    IGRAPH_VECTOR_INT_INIT_FINALLY(&temp_membership, vcount);
     IGRAPH_CHECK(igraph_vector_int_resize(membership, vcount));
 
     /* Initialize list of communities from graph vertices */
@@ -368,6 +367,10 @@ static igraph_error_t igraph_i_community_multilevel_step(
     communities.item = IGRAPH_CALLOC(vcount, igraph_i_multilevel_community);
     IGRAPH_CHECK_OOM(communities.item, "Multi-level community structure detection failed.");
     IGRAPH_FINALLY(igraph_free, communities.item);
+
+    /* 'temp_membership' must be on the finally stack above 'communities.item',
+     * as it is destroyed first. */
+    IGRAPH_VECTOR_INT_INIT_FINALLY(&temp_membership, vcount);
 
     /* Still initializing the communities data structure */
     for (igraph_int_t i = 0; i < vcount; i++) {

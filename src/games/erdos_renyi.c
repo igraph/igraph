@@ -329,10 +329,11 @@ static igraph_error_t gnm_simple(
     } else {
         igraph_int_t slen;
 
+        /* 'edges' must be on the finally stack below 's', as 's' is destroyed first. */
+        IGRAPH_VECTOR_INT_INIT_FINALLY(&edges, 0);
         IGRAPH_VECTOR_INIT_FINALLY(&s, 0);
         IGRAPH_CHECK(igraph_i_random_sample_real(&s, 0, maxedges - 1, m));
 
-        IGRAPH_VECTOR_INT_INIT_FINALLY(&edges, 0);
         IGRAPH_CHECK(igraph_vector_int_reserve(&edges, igraph_vector_size(&s) * 2));
 
         slen = igraph_vector_size(&s);
@@ -783,6 +784,8 @@ igraph_error_t igraph_erdos_renyi_game_gnp(
             return gnp_large(graph, n, p, directed, loops, multiple, ecount_estimate);
         }
 
+        /* 'edges' must be on the finally stack below 's', as 's' is destroyed first. */
+        IGRAPH_VECTOR_INT_INIT_FINALLY(&edges, 0);
         IGRAPH_VECTOR_INIT_FINALLY(&s, 0);
         IGRAPH_CHECK(igraph_vector_reserve(&s, ecount_estimate));
 
@@ -799,7 +802,6 @@ igraph_error_t igraph_erdos_renyi_game_gnp(
             IGRAPH_ERROR("Overflow in number of edges.", IGRAPH_EOVERFLOW);
         }
 
-        IGRAPH_VECTOR_INT_INIT_FINALLY(&edges, 0);
         IGRAPH_CHECK(igraph_vector_int_reserve(&edges, 2*ecount));
 
         iter = 0;

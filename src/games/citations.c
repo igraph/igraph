@@ -432,6 +432,8 @@ igraph_error_t igraph_citing_cited_type_game(igraph_t *graph, igraph_int_t nodes
     }
 
     IGRAPH_VECTOR_INT_INIT_FINALLY(&edges, 0);
+    /* 'sums' must be on the finally stack below 'str', as 'str' is destroyed first. */
+    IGRAPH_VECTOR_INIT_FINALLY(&sums, no_of_types);
 
     str.sumtrees = sumtrees = IGRAPH_CALLOC(no_of_types, igraph_psumtree_t);
     if (!sumtrees) {
@@ -443,7 +445,6 @@ igraph_error_t igraph_citing_cited_type_game(igraph_t *graph, igraph_int_t nodes
         IGRAPH_CHECK(igraph_psumtree_init(&sumtrees[i], nodes));
         str.no++;
     }
-    IGRAPH_VECTOR_INIT_FINALLY(&sums, no_of_types);
 
     IGRAPH_SAFE_MULT(nodes, edges_per_step, &no_of_edges);
     IGRAPH_SAFE_MULT(no_of_edges, 2, &no_of_edge_endpoints);
