@@ -288,6 +288,8 @@ igraph_error_t igraph_layout_sugiyama(
     igraph_bool_t directed = igraph_is_directed(graph);
     igraph_int_t no_of_components;  /* number of components of the original graph */
     igraph_vector_int_t membership;         /* components of the original graph */
+    igraph_vector_int_t comp_start, comp_vertices; /* vertices of each component */
+    igraph_vector_int_t old2new_vertex_ids;
     igraph_vector_int_t layers_own;  /* layer indices after having eliminated empty layers */
     igraph_real_t dx = 0;   /* displacement of the current component on the X axis */
     igraph_vector_t layer_to_y; /* mapping from layer indices to final Y coordinates */
@@ -343,14 +345,42 @@ igraph_error_t igraph_layout_sugiyama(
     /* 2. Find the connected components. */
     IGRAPH_CHECK(igraph_connected_components(graph, &membership, 0, &no_of_components, IGRAPH_WEAK));
 
+    /* List the vertices of each component, in increasing order of vertex IDs. The
+     * vertices of component c are comp_vertices[comp_start[c]] to
+     * comp_vertices[comp_start[c+1] - 1]. This avoids a pass over all vertices for
+     * each component, which would take quadratic time for graphs with many components. */
+    IGRAPH_VECTOR_INT_INIT_FINALLY(&comp_start, no_of_components + 1);
+    IGRAPH_VECTOR_INT_INIT_FINALLY(&comp_vertices, no_of_nodes);
+    for (i = 0; i < no_of_nodes; i++) {
+        VECTOR(comp_start)[VECTOR(membership)[i] + 1]++;
+    }
+    for (comp_idx = 0; comp_idx < no_of_components; comp_idx++) {
+        VECTOR(comp_start)[comp_idx + 1] += VECTOR(comp_start)[comp_idx];
+    }
+    for (i = 0; i < no_of_nodes; i++) {
+        VECTOR(comp_vertices)[VECTOR(comp_start)[VECTOR(membership)[i]]++] = i;
+    }
+    /* Each comp_start[c] now points to the start of component c+1; shift them back. */
+    for (comp_idx = no_of_components; comp_idx > 0; comp_idx--) {
+        VECTOR(comp_start)[comp_idx] = VECTOR(comp_start)[comp_idx - 1];
+    }
+    VECTOR(comp_start)[0] = 0;
+
+    /* Mapping from the old vertex IDs to the new ones, shared by all components.
+     * Only entries of vertices in the current component are set and read. */
+    IGRAPH_VECTOR_INT_INIT_FINALLY(&old2new_vertex_ids, no_of_nodes);
+
     /* 3. For each component... */
     dx = 0;
     for (comp_idx = 0; comp_idx < no_of_components; comp_idx++) {
         /* Extract the edges of the comp_idx'th component and add dummy nodes for edges
          * spanning more than one layer. */
-        igraph_int_t component_size, next_new_vertex_id;
-        igraph_vector_int_t old2new_vertex_ids;
-        igraph_vector_int_t new2old_vertex_ids;
+        igraph_int_t next_new_vertex_id;
+        const igraph_int_t component_size =
+            VECTOR(comp_start)[comp_idx + 1] - VECTOR(comp_start)[comp_idx];
+        /* new2old_vertex_ids[i] is the old ID of the vertex with new ID i */
+        const igraph_int_t *new2old_vertex_ids = VECTOR(comp_vertices) + VECTOR(comp_start)[comp_idx];
+        igraph_int_t min_layer;
         igraph_vector_int_t new_vertex_id_to_edge_id;
         igraph_vector_int_t new_layers;
         igraph_vector_int_t edgelist;
@@ -358,23 +388,15 @@ igraph_error_t igraph_layout_sugiyama(
 
         IGRAPH_VECTOR_INT_INIT_FINALLY(&edgelist, 0);
         IGRAPH_VECTOR_INT_INIT_FINALLY(&neis, 0);
-        IGRAPH_VECTOR_INT_INIT_FINALLY(&new2old_vertex_ids, no_of_nodes);
-        IGRAPH_VECTOR_INT_INIT_FINALLY(&old2new_vertex_ids, no_of_nodes);
         IGRAPH_VECTOR_INT_INIT_FINALLY(&new_vertex_id_to_edge_id, 0);
-        IGRAPH_VECTOR_INT_INIT_FINALLY(&new_layers, 0);
-
-        igraph_vector_int_fill(&old2new_vertex_ids, -1);
+        IGRAPH_VECTOR_INT_INIT_FINALLY(&new_layers, component_size);
 
         /* Construct a mapping from the old vertex IDs to the new ones */
-        for (i = 0, next_new_vertex_id = 0; i < no_of_nodes; i++) {
-            if (VECTOR(membership)[i] == comp_idx) {
-                IGRAPH_CHECK(igraph_vector_int_push_back(&new_layers, VECTOR(layers_own)[i]));
-                VECTOR(new2old_vertex_ids)[next_new_vertex_id] = i;
-                VECTOR(old2new_vertex_ids)[i] = next_new_vertex_id;
-                next_new_vertex_id++;
-            }
+        for (i = 0; i < component_size; i++) {
+            VECTOR(new_layers)[i] = VECTOR(layers_own)[new2old_vertex_ids[i]];
+            VECTOR(old2new_vertex_ids)[new2old_vertex_ids[i]] = i;
         }
-        component_size = next_new_vertex_id;
+        next_new_vertex_id = component_size;
 
         /* Entries for the dummy vertices are appended below, so they must start at
          * index component_size, which is the new ID of the first dummy vertex.
@@ -383,13 +405,10 @@ igraph_error_t igraph_layout_sugiyama(
 
         /* Construct a proper layering of the component in new_graph where each edge
          * points downwards and spans exactly one layer. */
-        for (i = 0; i < no_of_nodes; i++) {
-            if (VECTOR(membership)[i] != comp_idx) {
-                continue;
-            }
+        for (igraph_int_t v = 0; v < component_size; v++) {
+            i = new2old_vertex_ids[v];
 
-            /* Okay, this vertex is in the component we are considering.
-             * Add the neighbors of this vertex, excluding loops */
+            /* Add the neighbors of this vertex, excluding loops */
             IGRAPH_CHECK(igraph_incident(graph, &neis, i, IGRAPH_OUT, IGRAPH_LOOPS));
             j = igraph_vector_int_size(&neis);
             for (k = 0; k < j; k++) {
@@ -437,6 +456,13 @@ igraph_error_t igraph_layout_sugiyama(
             }
         }
 
+        /* Shift the layer indices so that the topmost layer of the component is 0.
+         * The layers of a component form a contiguous range, so the layering of
+         * the component then has no empty layers. Without this, each component would
+         * be processed with the layer count of the whole graph. */
+        min_layer = igraph_vector_int_min(&new_layers);
+        igraph_vector_int_add_constant(&new_layers, -min_layer);
+
         /* At this point, we have the subgraph with the dummy nodes and
          * edges, so we can run Sugiyama's algorithm on it. */
         {
@@ -481,9 +507,9 @@ igraph_error_t igraph_layout_sugiyama(
 
             /* First we arrange the "real" vertices */
             for (i = 0; i < component_size; i++) {
-                k = VECTOR(new2old_vertex_ids)[i];
+                k = new2old_vertex_ids[i];
                 MATRIX(*res, k, 0) = MATRIX(layout, i, 0) + dx;
-                MATRIX(*res, k, 1) = VECTOR(layer_to_y)[(igraph_int_t) MATRIX(layout, i, 1)];
+                MATRIX(*res, k, 1) = VECTOR(layer_to_y)[(igraph_int_t) MATRIX(layout, i, 1) + min_layer];
             }
 
             /* Next we arrange the "dummy" vertices that become control points in the
@@ -511,12 +537,12 @@ igraph_error_t igraph_layout_sugiyama(
                     if (flipped) {
                         for (k = j - i - 1; i < j; k--, i++) {
                             MATRIX(*control_points, k, 0) = MATRIX(layout, i, 0) + dx;
-                            MATRIX(*control_points, k, 1) = VECTOR(layer_to_y)[(igraph_int_t) MATRIX(layout, i, 1)];
+                            MATRIX(*control_points, k, 1) = VECTOR(layer_to_y)[(igraph_int_t) MATRIX(layout, i, 1) + min_layer];
                         }
                     } else {
                         for (k = 0; i < j; k++, i++) {
                             MATRIX(*control_points, k, 0) = MATRIX(layout, i, 0) + dx;
-                            MATRIX(*control_points, k, 1) = VECTOR(layer_to_y)[(igraph_int_t) MATRIX(layout, i, 1)];
+                            MATRIX(*control_points, k, 1) = VECTOR(layer_to_y)[(igraph_int_t) MATRIX(layout, i, 1) + min_layer];
                         }
                     }
                 }
@@ -539,17 +565,18 @@ igraph_error_t igraph_layout_sugiyama(
 
         igraph_vector_int_destroy(&new_layers);
         igraph_vector_int_destroy(&new_vertex_id_to_edge_id);
-        igraph_vector_int_destroy(&old2new_vertex_ids);
-        igraph_vector_int_destroy(&new2old_vertex_ids);
-        igraph_vector_int_destroy(&edgelist);
         igraph_vector_int_destroy(&neis);
-        IGRAPH_FINALLY_CLEAN(6);
+        igraph_vector_int_destroy(&edgelist);
+        IGRAPH_FINALLY_CLEAN(4);
     }
 
+    igraph_vector_int_destroy(&old2new_vertex_ids);
+    igraph_vector_int_destroy(&comp_vertices);
+    igraph_vector_int_destroy(&comp_start);
     igraph_vector_int_destroy(&layers_own);
     igraph_vector_destroy(&layer_to_y);
     igraph_vector_int_destroy(&membership);
-    IGRAPH_FINALLY_CLEAN(3);
+    IGRAPH_FINALLY_CLEAN(6);
 
     return IGRAPH_SUCCESS;
 }
