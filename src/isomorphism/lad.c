@@ -592,13 +592,13 @@ static igraph_error_t igraph_i_lad_initDomains(bool initialDomains,
         if (VECTOR(D->nbVal)[u] == 0) {
             *empty = true;  /* empty domain */
 
-            igraph_free(val);
-            igraph_bitset_destroy(&dom);
-
             /* On this branch, 'val' and 'matching' are unused.
              * We init them anyway so that we can have a consistent destructor. */
             IGRAPH_VECTOR_INT_INIT_FINALLY(&D->val, 0);
             IGRAPH_VECTOR_INT_INIT_FINALLY(&D->matching, 0);
+
+            igraph_free(val);
+            igraph_bitset_destroy(&dom);
             IGRAPH_FINALLY_CLEAN(12);
 
             return IGRAPH_SUCCESS;

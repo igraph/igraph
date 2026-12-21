@@ -482,6 +482,12 @@ igraph_error_t igraph_sparsemat_index(const igraph_sparsemat_t *A,
     IGRAPH_FINALLY_CLEAN(1);
     IGRAPH_FINALLY(igraph_sparsemat_destroy, &II);
 
+    /* Multiply with the first index matrix */
+    IGRAPH_CHECK(igraph_sparsemat_multiply(&II, A, &tmp));
+    igraph_sparsemat_destroy(&II);
+    IGRAPH_FINALLY_CLEAN(1);
+    IGRAPH_FINALLY(igraph_sparsemat_destroy, &tmp);
+
     /* Create second index matrix */
     IGRAPH_CHECK(igraph_sparsemat_init(&JJ2, ncol, idx_cols, idx_cols));
     IGRAPH_FINALLY(igraph_sparsemat_destroy, &JJ2);
@@ -493,11 +499,7 @@ igraph_error_t igraph_sparsemat_index(const igraph_sparsemat_t *A,
     IGRAPH_FINALLY_CLEAN(1);
     IGRAPH_FINALLY(igraph_sparsemat_destroy, &JJ);
 
-    /* Multiply */
-    IGRAPH_CHECK(igraph_sparsemat_multiply(&II, A, &tmp));
-    igraph_sparsemat_destroy(&II);
-    IGRAPH_FINALLY_CLEAN(1);
-    IGRAPH_FINALLY(igraph_sparsemat_destroy, &tmp);
+    /* Multiply with the second index matrix */
     IGRAPH_CHECK(igraph_sparsemat_multiply(&tmp, &JJ, myres));
     igraph_sparsemat_destroy(&tmp);
     igraph_sparsemat_destroy(&JJ);

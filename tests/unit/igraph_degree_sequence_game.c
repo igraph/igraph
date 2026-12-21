@@ -261,6 +261,15 @@ int main(void) {
     CHECK_ERROR(igraph_degree_sequence_game(&g, &outdeg, &empty, IGRAPH_DEGSEQ_VL), IGRAPH_EINVAL);
     CHECK_ERROR(igraph_degree_sequence_game(&g, &empty, &empty, IGRAPH_DEGSEQ_VL), IGRAPH_EINVAL);
 
+    /* Too many edges: must be reported before any allocation size is computed. */
+    {
+        igraph_vector_int_t huge;
+        igraph_vector_int_init(&huge, 1);
+        VECTOR(huge)[0] = IGRAPH_ECOUNT_MAX + 1;
+        CHECK_ERROR(igraph_degree_sequence_game(&g, &huge, &huge, IGRAPH_DEGSEQ_CONFIGURATION), IGRAPH_EOVERFLOW);
+        igraph_vector_int_destroy(&huge);
+    }
+
     igraph_vector_int_destroy(&rg_degrees);
     igraph_vector_int_destroy(&degrees);
     igraph_vector_int_destroy(&empty);
