@@ -360,11 +360,10 @@ igraph_error_t igraph_layout_sugiyama(
         IGRAPH_VECTOR_INT_INIT_FINALLY(&neis, 0);
         IGRAPH_VECTOR_INT_INIT_FINALLY(&new2old_vertex_ids, no_of_nodes);
         IGRAPH_VECTOR_INT_INIT_FINALLY(&old2new_vertex_ids, no_of_nodes);
-        IGRAPH_VECTOR_INT_INIT_FINALLY(&new_vertex_id_to_edge_id, no_of_nodes);
+        IGRAPH_VECTOR_INT_INIT_FINALLY(&new_vertex_id_to_edge_id, 0);
         IGRAPH_VECTOR_INT_INIT_FINALLY(&new_layers, 0);
 
         igraph_vector_int_fill(&old2new_vertex_ids, -1);
-        igraph_vector_int_fill(&new_vertex_id_to_edge_id, -1);
 
         /* Construct a mapping from the old vertex IDs to the new ones */
         for (i = 0, next_new_vertex_id = 0; i < no_of_nodes; i++) {
@@ -376,6 +375,11 @@ igraph_error_t igraph_layout_sugiyama(
             }
         }
         component_size = next_new_vertex_id;
+
+        /* Entries for the dummy vertices are appended below, so they must start at
+         * index component_size, which is the new ID of the first dummy vertex.
+         * Entries for the real vertices are never read. */
+        IGRAPH_CHECK(igraph_vector_int_resize(&new_vertex_id_to_edge_id, component_size));
 
         /* Construct a proper layering of the component in new_graph where each edge
          * points downwards and spans exactly one layer. */
@@ -488,12 +492,12 @@ igraph_error_t igraph_layout_sugiyama(
              * are always consecutive in `new_vertex_id_to_edge_id` so we can count the number
              * of waypoints in an edg easily */
             if (routing) {
-                IGRAPH_CHECK(igraph_vector_int_push_back(&new_vertex_id_to_edge_id, -1));   /* sentinel */
                 while (i < next_new_vertex_id) {
                     eid = VECTOR(new_vertex_id_to_edge_id)[i];
 
-                    /* Find out how many control points we have for this edge */
-                    for (j = i; VECTOR(new_vertex_id_to_edge_id)[j] == eid; j++);
+                    /* Find out how many control points we have for this edge. No sentinel
+                     * is used to end the scan, as any value could be a valid (encoded) eid. */
+                    for (j = i; j < next_new_vertex_id && VECTOR(new_vertex_id_to_edge_id)[j] == eid; j++) { }
 
                     /* Is this edge flipped in the layered graph? If so, recover the original eid */
                     flipped = eid < 0;
