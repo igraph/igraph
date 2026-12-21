@@ -763,8 +763,6 @@ igraph_error_t igraph_community_fastgreedy(const igraph_t *graph,
             communities.e[to].maxdq = &pairs[i + 1];
         }
     }
-    igraph_eit_destroy(&edgeit);
-    IGRAPH_FINALLY_CLEAN(1);
 
     /* Sorting community neighbor lists by community IDs */
     debug("Sorting community neighbor lists\n");
@@ -1047,10 +1045,11 @@ igraph_error_t igraph_community_fastgreedy(const igraph_t *graph,
 
     debug("Freeing memory\n");
     IGRAPH_FREE(pairs);
+    igraph_eit_destroy(&edgeit); /* below 'pairs' on the finally stack, so it is destroyed here */
     IGRAPH_FREE(dq);
     igraph_i_fastgreedy_community_list_destroy(&communities);
     igraph_vector_destroy(&a);
-    IGRAPH_FINALLY_CLEAN(4);
+    IGRAPH_FINALLY_CLEAN(5);
 
     if (membership) {
         IGRAPH_CHECK(igraph_community_to_membership(merges,

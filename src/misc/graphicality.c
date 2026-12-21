@@ -979,9 +979,13 @@ static igraph_error_t igraph_i_is_graphical_directed_simple(const igraph_vector_
         VECTOR(in_degree_counts)[indeg]++;
     }
 
+    /* 'in_degree_cumcounts' is at the bottom of the finally stack:
+     * pop all four entries, then put back the two vectors that are still needed. */
     igraph_vector_int_destroy(&in_degree_counts);
     igraph_vector_int_destroy(&in_degree_cumcounts);
-    IGRAPH_FINALLY_CLEAN(2);
+    IGRAPH_FINALLY_CLEAN(4);
+    IGRAPH_FINALLY(igraph_vector_int_destroy, &sorted_out_degrees);
+    IGRAPH_FINALLY(igraph_vector_int_destroy, &sorted_in_degrees);
 
     /* Be optimistic, then check whether the Fulkerson–Chen–Anstee condition
      * holds for every k. In particular, for every k in [0; n), it must be true

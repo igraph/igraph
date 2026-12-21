@@ -93,14 +93,15 @@ igraph_error_t igraph_tree_from_parent_vector(
         return igraph_empty(graph, 0, directed);
     }
 
-    IGRAPH_VECTOR_INT_INIT_FINALLY(&seen, no_of_nodes);
-
     /* A tree has no_of_nodes - 1 edges but a forest has fewer. In order to support
      * the use case of extracting small sub-trees of large graphs, we only reserve
      * the full amount of memory needed for a tree when the graph is small.
-     * This also eliminates the need to check for integer overflow. */
+     * This also eliminates the need to check for integer overflow.
+     * 'edges' must be on the finally stack below 'seen', as 'seen' is destroyed first. */
     IGRAPH_VECTOR_INT_INIT_FINALLY(&edges, no_of_nodes > 1024 ? 2048 : 2*(no_of_nodes-1));
     igraph_vector_int_clear(&edges);
+
+    IGRAPH_VECTOR_INT_INIT_FINALLY(&seen, no_of_nodes);
 
     igraph_int_t c=1;
     for (igraph_int_t i=0; i < no_of_nodes; i++) {
