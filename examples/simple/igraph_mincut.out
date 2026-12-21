@@ -1,12 +1,21 @@
-mincut value: 4
-first partition:  2 3 6 7
-second partition: 0 1 4 5
-edges in the cut: 1-2 (3), 5-6 (1), 
-mincut value: 1
-first partition:  1
-second partition: 0 2 3 4 5
-edges in the cut: 1-2 (1), 
-mincut value: 0
-first partition:  0
-second partition: 1 2 3 4
-edges in the cut: 
+Minimum cut value: 4
+First partition:  2 3 6 7
+Second partition: 0 1 4 5
+Edges in the cut: 1-2 (3) 5-6 (1)
+Size of the cut:  4
+Connected after removing the cut: no
+
+Minimum cut value: 1
+First partition:  1
+Second partition: 0 2
+Edges in the cut: 1-2 (1)
+Size of the cut:  1
+Connected after removing the cut: no
+
+Minimum cut value: 0
+First partition:  0
+Second partition: 1 2 3 4
+Edges in the cut:
+Size of the cut:  0
+Connected after removing the cut: no
+
