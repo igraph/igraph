@@ -1633,8 +1633,8 @@ igraph_error_t igraph_mincut(const igraph_t *graph,
 
     if (igraph_is_directed(graph)) {
         if (partition || partition2 || cut) {
-            igraph_i_mincut_directed(graph, value, partition, partition2, cut,
-                                     capacity);
+            IGRAPH_CHECK(igraph_i_mincut_directed(graph, value, partition, partition2, cut,
+                                                  capacity));
         } else {
             return igraph_mincut_value(graph, value, capacity);
         }
