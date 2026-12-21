@@ -53,8 +53,9 @@
  * It can take any value within the interval [-1, 1].
  *
  * </para><para>
- * Undirected graphs are effectively treated as directed ones with all-reciprocal
- * edges. Thus, self-loops are taken into account twice in undirected graphs.
+ * Undirected graphs are effectively treated as directed graphs where all edges
+ * are reciprocal. Thus, self-loops are taken into account twice in undirected
+ * graphs.
  *
  * </para><para>
  * References:
