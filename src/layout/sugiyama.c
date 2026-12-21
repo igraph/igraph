@@ -701,7 +701,7 @@ static igraph_error_t igraph_i_layout_sugiyama_calculate_barycenters(const igrap
         m = igraph_vector_int_size(&neis);
         if (m == 0) {
             /* No neighbors in this direction. Just use the current X coordinate */
-            VECTOR(*barycenters)[i] = MATRIX(*layout, i, 0);
+            VECTOR(*barycenters)[i] = MATRIX(*layout, VECTOR(*layer_members)[i], 0);
         } else {
             for (j = 0; j < m; j++) {
                 VECTOR(*barycenters)[i] += MATRIX(*layout, VECTOR(neis)[j], 0);

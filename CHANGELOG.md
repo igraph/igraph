@@ -138,6 +138,7 @@
 
 #### Other fixes
 
+- The crossing minimisation step of `igraph_layout_sugiyama()` moved vertices without neighbours in the adjacent layer to an arbitrary position within their layer, instead of keeping them in place. This could result in more edge crossings than necessary. Layouts of many graphs differ from those of earlier versions.
 - `igraph_community_leading_eigenvector()`, `igraph_hub_and_authority_scores()`, `igraph_eigenvector_centrality()` and other functions using `igraph_arpack_rssolve()` could fail with an ARPACK error, such as "No shifts could be applied" or "No eigenvalues to sufficient accuracy", on small graphs whose largest eigenvalue is repeated. This happened depending on the random seed, for example for the leading eigenvector method on two disjoint copies of a complete graph, or for hub scores of a perfect matching on 6 vertices. When `ncv` is not set, `igraph_arpack_rssolve()` now uses `ncv = min(n, max(2 nev + 1, 20))`, like SciPy and Arpack.jl.
 - `igraph_read_graph_dl()` now reads many DL files that it previously rejected with a parse error, including several widely used social network datasets.
 - `igraph_read_graph_graphml()` took time quadratic in the number of vertices or edges that have attribute values, because it grew each attribute record, and the list of edge IDs, by one element at a time. With glibc's allocator this was barely noticeable, but with allocators that copy memory on every reallocation, such as AddressSanitizer's, reading large files was very slow.
