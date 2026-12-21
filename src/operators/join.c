@@ -78,6 +78,7 @@ igraph_error_t igraph_join(igraph_t *res,
     }
 
     IGRAPH_CHECK(igraph_disjoint_union(res,left,right));
+    IGRAPH_FINALLY(igraph_destroy, res);
     IGRAPH_SAFE_MULT(no_of_nodes_left, no_of_nodes_right ,&no_of_new_edges);
     IGRAPH_SAFE_MULT(no_of_new_edges, 2 ,&no_of_new_edges);
     if (directed_left) {
@@ -100,7 +101,7 @@ igraph_error_t igraph_join(igraph_t *res,
     IGRAPH_CHECK(igraph_add_edges(res, &new_edges, NULL));
 
     igraph_vector_int_destroy(&new_edges);
-    IGRAPH_FINALLY_CLEAN(1);
+    IGRAPH_FINALLY_CLEAN(2); /* +1 for res */
 
     return IGRAPH_SUCCESS;
 }

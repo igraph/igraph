@@ -459,6 +459,7 @@ igraph_error_t igraph_square_lattice(
     } /* for i<no_of_nodes */
 
     IGRAPH_CHECK(igraph_create(graph, &edges, no_of_nodes, directed));
+    IGRAPH_FINALLY(igraph_destroy, graph);
     if (nei >= 2) {
         IGRAPH_CHECK(igraph_connect_neighborhood(graph, nei, IGRAPH_ALL));
     }
@@ -467,7 +468,7 @@ igraph_error_t igraph_square_lattice(
     IGRAPH_FREE(coords);
     IGRAPH_FREE(weights);
     igraph_vector_int_destroy(&edges);
-    IGRAPH_FINALLY_CLEAN(3);
+    IGRAPH_FINALLY_CLEAN(4); /* +1 for graph */
 
     return IGRAPH_SUCCESS;
 }

@@ -251,11 +251,12 @@ static igraph_error_t fast_heur_undirected(
      * because we did not add edges in both directions in the adjacency list.
      * We will use igraph_to_undirected in an extra step. */
     IGRAPH_CHECK(igraph_adjlist(graph, &al, IGRAPH_OUT, 1));
+    IGRAPH_FINALLY(igraph_destroy, graph);
     IGRAPH_CHECK(igraph_to_undirected(graph, IGRAPH_TO_UNDIRECTED_EACH, 0));
 
     /* Clear the adjacency list */
     igraph_adjlist_destroy(&al);
-    IGRAPH_FINALLY_CLEAN(1);
+    IGRAPH_FINALLY_CLEAN(2); /* +1 for graph */
 
     return IGRAPH_SUCCESS;
 }

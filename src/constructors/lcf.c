@@ -21,6 +21,7 @@
 
 #include "igraph_constructors.h"
 
+#include "igraph_interface.h"
 #include "igraph_operators.h"
 
 #include "math/safe_intop.h"
@@ -98,9 +99,10 @@ igraph_error_t igraph_lcf(igraph_t *graph, igraph_int_t n,
     }
 
     IGRAPH_CHECK(igraph_create(graph, &edges, no_of_nodes, IGRAPH_UNDIRECTED));
+    IGRAPH_FINALLY(igraph_destroy, graph);
     IGRAPH_CHECK(igraph_simplify(graph, true, true, NULL));
     igraph_vector_int_destroy(&edges);
-    IGRAPH_FINALLY_CLEAN(1);
+    IGRAPH_FINALLY_CLEAN(2); /* +1 for graph */
 
     return IGRAPH_SUCCESS;
 }

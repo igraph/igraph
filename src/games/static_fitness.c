@@ -305,16 +305,19 @@ igraph_error_t igraph_static_fitness_game(igraph_t *graph, igraph_int_t no_of_ed
          * because we did not add edges in both directions in the adjacency list.
          * We will use igraph_to_undirected in an extra step. */
         IGRAPH_CHECK(igraph_adjlist(graph, &al, IGRAPH_OUT, 1));
+        IGRAPH_FINALLY(igraph_destroy, graph);
         if (!directed) {
             IGRAPH_CHECK(igraph_to_undirected(graph, IGRAPH_TO_UNDIRECTED_EACH, 0));
         }
 
         /* Clear the adjacency list */
         igraph_adjlist_destroy(&al);
-        IGRAPH_FINALLY_CLEAN(1);
+        IGRAPH_FINALLY_CLEAN(2); /* +1 for graph */
     }
 
+    IGRAPH_FINALLY(igraph_destroy, graph);
     IGRAPH_PROGRESS("Static fitness game", 100.0, NULL);
+    IGRAPH_FINALLY_CLEAN(1);
 
     /* Cleanup before we create the graph */
     if (directed) {
