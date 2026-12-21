@@ -130,11 +130,12 @@ igraph_error_t igraph_empty_attrs(
 
     /* init attributes */
     IGRAPH_CHECK(igraph_i_attribute_init(graph, attr));
+    IGRAPH_FINALLY(igraph_i_attribute_destroy, graph);
 
     /* add the vertices */
     IGRAPH_CHECK(igraph_add_vertices(graph, n, 0));
 
-    IGRAPH_FINALLY_CLEAN(8);
+    IGRAPH_FINALLY_CLEAN(9);
     return IGRAPH_SUCCESS;
 }
 
