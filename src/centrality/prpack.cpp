@@ -45,11 +45,12 @@ igraph_error_t igraph_i_personalized_pagerank_prpack(const igraph_t *graph, igra
     double *u = nullptr;
     std::unique_ptr<double[]> v;
 
-    if (reset) {
-        if (igraph_vector_size(reset) != no_of_nodes) {
-            IGRAPH_ERROR("Invalid length of reset vector when calculating personalized PageRank scores.", IGRAPH_EINVAL);
-        }
+    if (reset && igraph_vector_size(reset) != no_of_nodes) {
+        IGRAPH_ERROR("Invalid length of reset vector when calculating personalized PageRank scores.", IGRAPH_EINVAL);
+    }
 
+    /* The reset vector of the null graph is empty. Ignore it, as there is nothing to personalize. */
+    if (reset && no_of_nodes > 0) {
         /* Normalize reset vector so the sum is 1 */
         double reset_min = igraph_vector_min(reset);
         if (reset_min < 0) {
