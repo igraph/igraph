@@ -360,7 +360,13 @@ static igraph_error_t igraph_i_graphlets(const igraph_t *graph,
     igraph_vector_destroy(&clique_thr);
     IGRAPH_FINALLY_CLEAN(1);
 
-    IGRAPH_CHECK(igraph_vector_ptr_resize(cliques, igraph_vector_ptr_size(cliques) + nocliques));
+    const igraph_int_t old_clique_count = igraph_vector_ptr_size(cliques);
+    IGRAPH_CHECK(igraph_vector_ptr_resize(cliques, old_clique_count + nocliques));
+    /* The new slots are filled from the end. Set them to NULL first, so that
+     * the destructor of 'cliques' skips any slot not yet filled on error. */
+    for (igraph_int_t j = old_clique_count; j < old_clique_count + nocliques; j++) {
+        VECTOR(*cliques)[j] = NULL;
+    }
     for (igraph_int_t i = 0, j = igraph_vector_ptr_size(cliques) - 1; i < nocliques; i++, j--) {
         igraph_vector_int_t *cl = IGRAPH_CALLOC(1, igraph_vector_int_t);
         IGRAPH_CHECK_OOM(cl, "Cannot find graphlets.");
