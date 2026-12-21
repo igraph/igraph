@@ -83,11 +83,13 @@ static igraph_error_t neighbor_helper(
 
     const igraph_vector_int_t edge_view = igraph_vector_int_view(edges.data(), edges.size());
     IGRAPH_CHECK(igraph_create(graph, &edge_view, point_count, true));
+    IGRAPH_FINALLY(igraph_destroy, graph);
 
     if (! directed) {
         IGRAPH_CHECK(igraph_to_undirected(graph, IGRAPH_TO_UNDIRECTED_COLLAPSE, NULL));
     }
 
+    IGRAPH_FINALLY_CLEAN(1);
     return IGRAPH_SUCCESS;
 }
 

@@ -158,6 +158,7 @@ igraph_error_t igraph_attribute_record_init_copy(
     igraph_attribute_record_t *to, const igraph_attribute_record_t *from
 ) {
     IGRAPH_CHECK(igraph_attribute_record_init(to, from->name, from->type));
+    IGRAPH_FINALLY(igraph_attribute_record_destroy, to);
 
     switch (from->type) {
         case IGRAPH_ATTRIBUTE_NUMERIC:
@@ -178,6 +179,8 @@ igraph_error_t igraph_attribute_record_init_copy(
         default:
             break;
     }
+
+    IGRAPH_FINALLY_CLEAN(1);
 
     return IGRAPH_SUCCESS;
 }

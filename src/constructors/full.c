@@ -225,6 +225,7 @@ igraph_error_t igraph_full_multipartite(igraph_t *graph,
     }
 
     IGRAPH_CHECK(igraph_create(graph, &edges, VECTOR(n_acc)[no_of_types], directed));
+    IGRAPH_FINALLY(igraph_destroy, graph);
 
     if (types) {
         IGRAPH_CHECK(igraph_vector_int_resize(types, VECTOR(n_acc)[no_of_types]));
@@ -241,7 +242,7 @@ igraph_error_t igraph_full_multipartite(igraph_t *graph,
 
     igraph_vector_int_destroy(&edges);
     igraph_vector_int_destroy(&n_acc);
-    IGRAPH_FINALLY_CLEAN(2);
+    IGRAPH_FINALLY_CLEAN(3); /* +1 for graph */
 
     return IGRAPH_SUCCESS;
 }

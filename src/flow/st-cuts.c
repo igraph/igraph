@@ -600,7 +600,9 @@ igraph_error_t igraph_dominator_tree(const igraph_t *graph,
         igraph_vector_int_destroy(&edges);
         IGRAPH_FINALLY_CLEAN(1);
 
+        IGRAPH_FINALLY(igraph_destroy, domtree);
         IGRAPH_CHECK(igraph_i_attribute_copy(domtree, graph, true, true, /*edges=*/ false));
+        IGRAPH_FINALLY_CLEAN(1);
     }
 
     if (!dom) {

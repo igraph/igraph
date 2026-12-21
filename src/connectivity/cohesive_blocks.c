@@ -283,8 +283,10 @@ igraph_error_t igraph_cohesive_blocks(const igraph_t *graph,
     /* Put the input graph in the queue */
     graph_copy = IGRAPH_CALLOC(1, igraph_t);
     IGRAPH_CHECK_OOM(graph_copy, "Insufficient memory for cohesive blocking.");
+    IGRAPH_FINALLY(igraph_free, graph_copy);
 
     IGRAPH_CHECK(igraph_copy(graph_copy, graph));
+    IGRAPH_FINALLY_CLEAN(1); /* ownership of 'graph_copy' passed to 'Q' */
     VECTOR(Q)[0] = graph_copy;
     VECTOR(Qparent)[0] = -1;  /* Has no parent */
     IGRAPH_CHECK(igraph_vertex_connectivity(graph, &conn, /*checks=*/ true));
