@@ -632,12 +632,13 @@ static igraph_error_t leiden_aggregate(
     igraph_bitset_t neighbor_cluster_added;
     igraph_int_t c, degree, nb_neigh_clusters;
 
+    /* Initialize new edges. 'aggregated_edges' must be on the finally stack
+     * below 'refined_clusters', as 'refined_clusters' is destroyed first. */
+    IGRAPH_VECTOR_INT_INIT_FINALLY(&aggregated_edges, 0);
+
     /* Get refined clusters */
     IGRAPH_VECTOR_INT_LIST_INIT_FINALLY(&refined_clusters, nb_refined_clusters);
     IGRAPH_CHECK(leiden_get_clusters(refined_membership, &refined_clusters));
-
-    /* Initialize new edges */
-    IGRAPH_VECTOR_INT_INIT_FINALLY(&aggregated_edges, 0);
 
     /* We clear the aggregated edge weights, we will push each new edge weight */
     igraph_vector_clear(aggregated_edge_weights);

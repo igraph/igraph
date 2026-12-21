@@ -316,6 +316,12 @@ static igraph_error_t igraph_i_graphlets(const igraph_t *graph,
     igraph_vector_t clique_thr, next_thr;
     igraph_i_subclique_next_free_t freedata = { NULL, NULL, NULL, 0 };
 
+    /* 'next_thr' and 'freedata' are needed until the end, so they must be on
+     * the finally stack below 'mycliques' and 'clique_thr', which are destroyed
+     * earlier. 'freedata' is filled in once igraph_i_subclique_next() succeeds. */
+    IGRAPH_VECTOR_INIT_FINALLY(&next_thr, 0);
+    IGRAPH_FINALLY(igraph_i_subclique_next_free, &freedata);
+
     IGRAPH_VECTOR_INT_LIST_INIT_FINALLY(&mycliques, 0);
     IGRAPH_VECTOR_INT_INIT_FINALLY(&subv, 0);
 
@@ -335,7 +341,6 @@ static igraph_error_t igraph_i_graphlets(const igraph_t *graph,
     const igraph_int_t nocliques = igraph_vector_int_list_size(&mycliques);
 
     /* Get the next cliques and thresholds */
-    IGRAPH_VECTOR_INIT_FINALLY(&next_thr, 0);
     IGRAPH_VECTOR_INIT_FINALLY(&clique_thr, 0);
 
     IGRAPH_CHECK(igraph_i_subclique_next(
@@ -347,7 +352,6 @@ static igraph_error_t igraph_i_graphlets(const igraph_t *graph,
     freedata.resultids = newids;
     freedata.resultweights = newweights;
     freedata.nc = nocliques;
-    IGRAPH_FINALLY(igraph_i_subclique_next_free, &freedata);
 
     /* Store cliques at the current level */
 

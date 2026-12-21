@@ -468,6 +468,9 @@ igraph_error_t igraph_read_graph_gml(igraph_t *graph, FILE *instream) {
     IGRAPH_CHECK(igraph_attribute_record_list_init(&eattrs, 0));
     IGRAPH_FINALLY(igraph_attribute_record_list_destroy, &eattrs);
 
+    /* 'edges' must be on the finally stack below the tries, as these are destroyed first. */
+    IGRAPH_VECTOR_INT_INIT_FINALLY(&edges, 0);
+
     IGRAPH_TRIE_INIT_FINALLY(&trie, 0);
     IGRAPH_TRIE_INIT_FINALLY(&vattrnames, 0);
     IGRAPH_TRIE_INIT_FINALLY(&eattrnames, 0);
@@ -636,7 +639,7 @@ igraph_error_t igraph_read_graph_gml(igraph_t *graph, FILE *instream) {
     IGRAPH_CHECK(allocate_attributes(&gattrs, 1, "graph"));
 
     /* Add edges, edge attributes and vertex attributes */
-    IGRAPH_VECTOR_INT_INIT_FINALLY(&edges, no_of_edges * 2);
+    IGRAPH_CHECK(igraph_vector_int_resize(&edges, no_of_edges * 2));
     node_no = 0;
     for (i = 0; i < gtree_length; i++) {
         const char *name;

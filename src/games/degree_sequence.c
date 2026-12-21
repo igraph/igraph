@@ -60,6 +60,13 @@ static igraph_error_t configuration(
 
     no_of_nodes = igraph_vector_int_size(out_seq);
     no_of_edges = directed ? outsum : outsum / 2;
+    if (no_of_edges > IGRAPH_ECOUNT_MAX) {
+        IGRAPH_ERROR("Overflow in number of edges.", IGRAPH_EOVERFLOW);
+    }
+
+    /* 'edges' must be on the finally stack below the bags, as the bags are freed first. */
+    IGRAPH_VECTOR_INT_INIT_FINALLY(&edges, 0);
+    IGRAPH_CHECK(igraph_vector_int_reserve(&edges, no_of_edges * 2));
 
     bag1 = IGRAPH_CALLOC(outsum, igraph_int_t);
     IGRAPH_CHECK_OOM(bag1, "Insufficient memory for sampling from configuration model.");
@@ -80,9 +87,6 @@ static igraph_error_t configuration(
             }
         }
     }
-
-    IGRAPH_VECTOR_INT_INIT_FINALLY(&edges, 0);
-    IGRAPH_CHECK(igraph_vector_int_reserve(&edges, no_of_edges * 2));
 
     if (directed) {
         for (igraph_int_t i = 0; i < no_of_edges; i++) {
@@ -108,12 +112,12 @@ static igraph_error_t configuration(
         }
     }
 
-    IGRAPH_FREE(bag1);
-    IGRAPH_FINALLY_CLEAN(1);
     if (directed) {
         IGRAPH_FREE(bag2);
         IGRAPH_FINALLY_CLEAN(1);
     }
+    IGRAPH_FREE(bag1);
+    IGRAPH_FINALLY_CLEAN(1);
 
     IGRAPH_CHECK(igraph_create(graph, &edges, no_of_nodes, directed));
     igraph_vector_int_destroy(&edges);
