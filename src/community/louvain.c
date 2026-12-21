@@ -97,9 +97,13 @@ static igraph_error_t igraph_i_multilevel_simplify_multiple(igraph_t *graph, igr
     igraph_bool_t directed = igraph_is_directed(graph);
     igraph_vector_int_t edges;
     igraph_i_multilevel_link *links;
+    igraph_t new_graph;
 
     /* Make sure there's enough space in eids to store the new edge IDs */
     IGRAPH_CHECK(igraph_vector_int_resize(eids, ecount));
+
+    /* 'edges' must be on the finally stack below 'links', as 'links' is freed first. */
+    IGRAPH_VECTOR_INT_INIT_FINALLY(&edges, 0);
 
     links = IGRAPH_CALLOC(ecount, igraph_i_multilevel_link);
     IGRAPH_CHECK_OOM(links, "Multi-level community structure detection failed.");
@@ -114,7 +118,6 @@ static igraph_error_t igraph_i_multilevel_simplify_multiple(igraph_t *graph, igr
     igraph_qsort(links, (size_t) ecount, sizeof(igraph_i_multilevel_link),
                  igraph_i_multilevel_link_cmp);
 
-    IGRAPH_VECTOR_INT_INIT_FINALLY(&edges, 0);
     for (igraph_int_t i = 0; i < ecount; i++) {
         if (links[i].from == last_from && links[i].to == last_to) {
             VECTOR(*eids)[links[i].id] = l;
@@ -135,8 +138,11 @@ static igraph_error_t igraph_i_multilevel_simplify_multiple(igraph_t *graph, igr
     IGRAPH_FREE(links);
     IGRAPH_FINALLY_CLEAN(1);
 
+    /* The caller owns 'graph' and may have it on the finally stack, so it must
+     * stay valid if creating the new graph fails. Replace it only on success. */
+    IGRAPH_CHECK(igraph_create(&new_graph, &edges, igraph_vcount(graph), directed));
     igraph_destroy(graph);
-    IGRAPH_CHECK(igraph_create(graph, &edges, igraph_vcount(graph), directed));
+    *graph = new_graph;
 
     igraph_vector_int_destroy(&edges);
     IGRAPH_FINALLY_CLEAN(1);
@@ -264,6 +270,7 @@ static igraph_error_t igraph_i_multilevel_shrink(igraph_t *graph, igraph_vector_
     igraph_int_t no_of_nodes = igraph_vcount(graph);
     igraph_int_t no_of_edges = igraph_ecount(graph);
     igraph_bool_t directed = igraph_is_directed(graph);
+    igraph_t new_graph;
 
     IGRAPH_ASSERT(igraph_vector_int_size(membership) == no_of_nodes);
 
@@ -281,10 +288,13 @@ static igraph_error_t igraph_i_multilevel_shrink(igraph_t *graph, igraph_vector_
         VECTOR(edges)[i] = VECTOR(*membership)[ VECTOR(edges)[i] ];
     }
 
-    /* Create the new graph */
-    igraph_destroy(graph);
+    /* Create the new graph. The caller owns 'graph' and may have it on the
+     * finally stack, so it must stay valid if creating the new graph fails.
+     * Replace it only on success. */
     no_of_nodes = igraph_vector_int_max(membership) + 1;
-    IGRAPH_CHECK(igraph_create(graph, &edges, no_of_nodes, directed));
+    IGRAPH_CHECK(igraph_create(&new_graph, &edges, no_of_nodes, directed));
+    igraph_destroy(graph);
+    *graph = new_graph;
 
     igraph_vector_int_destroy(&edges);
     IGRAPH_FINALLY_CLEAN(1);
