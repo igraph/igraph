@@ -256,7 +256,7 @@ static INLINE igraph_real_t igraph_i_median_4(igraph_real_t x1,
  *              the result and will be resized as needed. The coordinates of the
  *              vertices in the layout will be stored in the rows of the matrix,
  *              one row per vertex.
- * \param routing Pointer to an uninitialized list of matrices or \c NULL.
+ * \param routing Pointer to an initialized list of matrices or \c NULL.
  *                When not \c NULL, the list will be resized as needed such
  *                that there will be one matrix for each edge of the graph,
  *                and the matrix will hold the additional control points that
