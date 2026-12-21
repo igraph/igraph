@@ -415,11 +415,10 @@ static igraph_error_t igraph_i_community_multilevel_step(
 
             ni = VECTOR(node_order)[i];
 
-            igraph_i_multilevel_community_links(graph, &communities,
-                                                ni, &edges,
-                                                &weight_all, &weight_inside,
-                                                &weight_loop, &links_community,
-                                                &links_weight);
+            IGRAPH_CHECK(igraph_i_multilevel_community_links(
+                    graph, &communities, ni, &edges,
+                    &weight_all, &weight_inside, &weight_loop,
+                    &links_community, &links_weight));
 
             old_id = VECTOR(*(communities.membership))[ni];
             new_id = old_id;
