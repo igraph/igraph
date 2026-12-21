@@ -17,6 +17,7 @@
 */
 
 #include "igraph_games.h"
+#include "igraph_components.h"
 
 #include "igraph_adjlist.h"
 #include "igraph_bitset_list.h"
@@ -31,7 +32,7 @@
 
 #include "core/interruption.h"
 #include "core/set.h"
-#include "games/degree_sequence_vl/degree_sequence_vl.h"
+#include "operators/rewire_internal.h"
 #include "math/safe_intop.h"
 
 static igraph_error_t configuration(
@@ -832,6 +833,38 @@ igraph_error_t edge_switching(
  * \example examples/simple/igraph_degree_sequence_game.c
  */
 
+static igraph_error_t degree_sequence_vl(
+        igraph_t *graph,
+        const igraph_vector_int_t *out_seq,
+        const igraph_vector_int_t *in_seq) {
+
+    igraph_bool_t is_connected;
+    igraph_int_t n_trials;
+
+    if (in_seq && igraph_vector_int_size(in_seq) != 0) {
+        IGRAPH_ERROR("The Viger-Latapy sampler supports only undirected graphs.", IGRAPH_EINVAL);
+    }
+
+    IGRAPH_CHECK(igraph_realize_degree_sequence(graph, out_seq, NULL, IGRAPH_SIMPLE_SW, IGRAPH_REALIZE_DEGSEQ_SMALLEST));
+    IGRAPH_FINALLY(igraph_destroy, graph);
+
+    if (igraph_vcount(graph) > 1) {
+        IGRAPH_CHECK(igraph_is_connected(graph, &is_connected, IGRAPH_WEAK));
+        if (!is_connected) {
+            IGRAPH_ERROR("Cannot make a connected graph from the given degree sequence.", IGRAPH_EINVAL);
+        }
+    }
+
+    n_trials = 10 * igraph_ecount(graph);
+    if (n_trials < 100) {
+        n_trials = 100;
+    }
+    IGRAPH_CHECK(igraph_i_rewire_connected(graph, n_trials, IGRAPH_SIMPLE_SW, NULL));
+
+    IGRAPH_FINALLY_CLEAN(1);
+    return IGRAPH_SUCCESS;
+}
+
 igraph_error_t igraph_degree_sequence_game(
         igraph_t *graph,
         const igraph_vector_int_t *out_degrees,
@@ -843,7 +876,7 @@ igraph_error_t igraph_degree_sequence_game(
         return configuration(graph, out_degrees, in_degrees);
 
     case IGRAPH_DEGSEQ_VL:
-        return igraph_i_degree_sequence_game_vl(graph, out_degrees, in_degrees);
+        return degree_sequence_vl(graph, out_degrees, in_degrees);
 
     case IGRAPH_DEGSEQ_FAST_HEUR_SIMPLE:
         if (! in_degrees) {

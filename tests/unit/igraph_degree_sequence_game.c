@@ -36,6 +36,17 @@ igraph_bool_t compare_degrees(const igraph_vector_int_t* expected, const igraph_
     return true;
 }
 
+static int vl_edge_mask(const igraph_t *g) {
+    int mask = 0;
+    const igraph_int_t m = igraph_ecount(g);
+    for (igraph_int_t i = 0; i < m; i++) {
+        igraph_int_t u = IGRAPH_FROM(g, i), v = IGRAPH_TO(g, i);
+        if (u > v) { igraph_int_t t = u; u = v; v = t; }
+        mask |= (1 << (int)(u * 5 + v));
+    }
+    return mask;
+}
+
 int main(void) {
     igraph_t g, rg;
     igraph_bool_t is_simple, is_connected;
@@ -254,6 +265,63 @@ int main(void) {
 
     /* This degree sequence contains a zero degree, so it cannot be realized by a connected graph. */
     CHECK_ERROR(igraph_degree_sequence_game(&g, &indeg, NULL, IGRAPH_DEGSEQ_VL), IGRAPH_EINVAL);
+
+    /* Cannot be realized as a connected graph (sum of degrees < 2*(n-1)) */
+    {
+        const igraph_int_t disc_arr[] = {1, 1, 1, 1};
+        const igraph_vector_int_t disc_deg = igraph_vector_int_view(disc_arr, 4);
+        CHECK_ERROR(igraph_degree_sequence_game(&g, &disc_deg, NULL, IGRAPH_DEGSEQ_VL), IGRAPH_EINVAL);
+    }
+
+    /* Issue #1071: {1, 2, 2, 1} must produce both distinct labeled realizations */
+    {
+        const igraph_int_t arr[] = {1, 2, 2, 1};
+        const igraph_vector_int_t deg = igraph_vector_int_view(arr, 4);
+        int seen[4] = {0};
+        int nseen = 0;
+        for (int t = 0; t < 200; t++) {
+            igraph_degree_sequence_game(&g, &deg, NULL, IGRAPH_DEGSEQ_VL);
+            int m = vl_edge_mask(&g);
+            int found = 0;
+            for (int k = 0; k < nseen; k++) {
+                if (seen[k] == m) { found = 1; break; }
+            }
+            if (!found) {
+                IGRAPH_ASSERT(nseen < 4);
+                seen[nseen++] = m;
+            }
+            igraph_destroy(&g);
+        }
+        IGRAPH_ASSERT(nseen == 2);
+    }
+
+    /* Issue #1073: {3, 2, 2, 2, 3} must sample all 7 labeled realizations uniformly */
+    {
+        const igraph_int_t arr[] = {3, 2, 2, 2, 3};
+        const igraph_vector_int_t deg = igraph_vector_int_view(arr, 5);
+        int seen[16] = {0}, counts[16] = {0};
+        int nseen = 0;
+        const int trials = 3500;
+        for (int t = 0; t < trials; t++) {
+            igraph_degree_sequence_game(&g, &deg, NULL, IGRAPH_DEGSEQ_VL);
+            int m = vl_edge_mask(&g);
+            int found = -1;
+            for (int k = 0; k < nseen; k++) {
+                if (seen[k] == m) { found = k; break; }
+            }
+            if (found < 0) {
+                IGRAPH_ASSERT(nseen < 16);
+                found = nseen;
+                seen[nseen++] = m;
+            }
+            counts[found]++;
+            igraph_destroy(&g);
+        }
+        IGRAPH_ASSERT(nseen == 7);
+        for (int k = 0; k < nseen; k++) {
+            IGRAPH_ASSERT(counts[k] > 350 && counts[k] < 650);
+        }
+    }
 
     igraph_vector_int_destroy(&rg_degrees);
     igraph_vector_int_destroy(&degrees);
