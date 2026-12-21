@@ -283,28 +283,28 @@ igraph_error_t igraph_diversity(const igraph_t *graph, const igraph_vector_t *we
  * \function igraph_reciprocity
  * \brief Calculates the reciprocity of a directed graph.
  *
- * In a directed graph, the measure of reciprocity defines the proportion of
- * mutual connections. It is most commonly defined as the probability that the
- * opposite counterpart of a randomly chosen directed edge is also included in
- * the graph. In adjacency matrix notation:
+ * In a directed graph, reciprocity measures the tendency of vertices to form
+ * mutual connections. Two variants are supported, selected by \p mode.
+ *
+ * </para><para>
+ * With \c IGRAPH_RECIPROCITY_DEFAULT, the result is the fraction of edges that
+ * are mutual, i.e. the probability that the reverse of a randomly chosen edge
+ * is also present in the graph. In adjacency matrix notation:
  * <code>1 - (sum_ij |A_ij - A_ji|) / (2 sum_ij A_ij)</code>.
  * In multigraphs, each parallel edge between two vertices must have its own
- * separate reciprocal edge, in accordance with the above formula. This measure
- * is calculated if the \p mode argument is \c IGRAPH_RECIPROCITY_DEFAULT.
+ * separate reverse edge, in accordance with the above formula.
+ *
+ * </para><para>
+ * With \c IGRAPH_RECIPROCITY_RATIO, the result is the fraction of connected
+ * vertex pairs that are mutually connected. Unordered vertex pairs are
+ * classified as unconnected, asymmetrically connected or mutually connected,
+ * as in the dyad census, and the number of mutually connected pairs is divided
+ * by the number of connected pairs. This interpretation applies to graphs
+ * without multi-edges. Prior to igraph 0.6, only this measure was available.
  *
  * </para><para>
  * For directed graphs with no edges, NaN is returned.
  * For undirected graphs, 1 is returned unconditionally.
- *
- * </para><para>
- * Prior to igraph version 0.6, another measure was implemented, defined as the
- * probability of having mutual connections between a vertex pair if we know
- * that there is a (possibly non-mutual) connection between them. In other
- * words, (unordered) vertex pairs are classified into three groups:
- * (1) disconnected, (2) non-reciprocally connected, (3) reciprocally connected.
- * The result is the size of group (3), divided by the sum of group
- * sizes (2)+(3). This measure is calculated if \p mode is
- * \c IGRAPH_RECIPROCITY_RATIO.
  *
  * \param graph The graph object.
  * \param res Pointer to an \c igraph_real_t which will contain the result.
@@ -320,6 +320,10 @@ igraph_error_t igraph_diversity(const igraph_t *graph, const igraph_vector_t *we
  *
  * Time complexity: O(|V|+|E|), |V| is the number of vertices,
  * |E| is the number of edges.
+ *
+ * \sa \ref igraph_dyad_census() to count mutual, asymmetric and unconnected
+ * vertex pairs; \ref igraph_is_mutual() to check which edges are mutual;
+ * \ref igraph_has_mutual() to check whether a graph has any mutual edges.
  *
  * \example examples/simple/igraph_reciprocity.c
  */
