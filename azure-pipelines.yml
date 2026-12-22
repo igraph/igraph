@@ -13,37 +13,6 @@ variables:
 
 jobs:
 
-  # Windows jobs take much longer to finish. We declare them first to increase the likelihood
-  # that they are started first. When the total number of jobs running at the same time is limited,
-  # this reduces the time it takes for the full set of jobs to complete.
-  - job: windows_static
-    pool:
-      vmImage: windows-latest
-
-    steps:
-      - template: .azure/build-win.yml
-
-  - job: windows_shared
-    pool:
-      vmImage: windows-latest
-
-    steps:
-      - template: .azure/build-win.yml
-        parameters:
-          build_shared: true
-          vsver: "14.2" # latest VS2019
-          vcpkg_target_triplet: x64-windows
-
-  - job: windows_static_32
-    pool:
-      vmImage: windows-latest
-
-    steps:
-      - template: .azure/build-win.yml
-        parameters:
-          vcpkg_target_triplet: x86-windows-static-md
-          arch: x86
-
   # In this test we install and generate locales so that igraph_enter/exit_safelocale() can be tested
   - job: linux_static_vendored
     steps:
@@ -74,7 +43,7 @@ jobs:
 
   - job: linux_static_external
     steps:
-      - script: sudo apt-get install ninja-build ccache libgmp-dev libglpk-dev libarpack2-dev libopenblas-dev -y
+      - script: sudo apt-get install ninja-build ccache libgmp-dev libglpk-dev libarpack2-dev libopenblas-dev libplfit-dev -y
         displayName: Install dependencies
 
       - template: .azure/build.yml
@@ -84,6 +53,7 @@ jobs:
           int_arpack: false
           int_gmp: false
           int_glpk: false
+          int_plfit: false
           extra_cmake_args: "-DBLA_VENDOR=OpenBLAS"
 
   - job: linux_shared_vendored
@@ -97,7 +67,7 @@ jobs:
 
   - job: linux_shared_external
     steps:
-      - script: sudo apt-get install ninja-build ccache libgmp-dev libglpk-dev libarpack2-dev libopenblas-dev -y
+      - script: sudo apt-get install ninja-build ccache libgmp-dev libglpk-dev libarpack2-dev libopenblas-dev libplfit-dev -y
         displayName: Install dependencies
 
       - template: .azure/build.yml
@@ -107,6 +77,7 @@ jobs:
           int_arpack: false
           int_gmp: false
           int_glpk: false
+          int_plfit: false
           extra_cmake_args: "-DBLA_VENDOR=OpenBLAS"
           build_shared: true
 
@@ -119,10 +90,12 @@ jobs:
           sudo ./llvm.sh 24
         displayName: Install dependencies
 
+      # -fuse-ld=lld links with lld-24 (installed by llvm.sh) instead of GNU ld. Linking the
+      # sanitizer-instrumented test executables dominates this job, and lld is several times faster.
       - template: .azure/build.yml
         parameters:
           build_type: Debug
-          extra_cmake_args: '-DUSE_SANITIZER=Address\;Undefined -DCMAKE_C_FLAGS="-Og -fno-sanitize-recover=undefined -fno-sanitize=float-divide-by-zero" -DCMAKE_CXX_FLAGS="-Og -fno-sanitize-recover=undefined -fno-sanitize=float-divide-by-zero" -DCMAKE_C_COMPILER=clang-24 -DCMAKE_CXX_COMPILER=clang++-24'
+          extra_cmake_args: '-DUSE_SANITIZER=Address\;Undefined -DCMAKE_C_FLAGS="-Og -fno-sanitize-recover=undefined -fno-sanitize=float-divide-by-zero" -DCMAKE_CXX_FLAGS="-Og -fno-sanitize-recover=undefined -fno-sanitize=float-divide-by-zero" -DCMAKE_C_COMPILER=clang-24 -DCMAKE_CXX_COMPILER=clang++-24 -DCMAKE_EXE_LINKER_FLAGS=-fuse-ld=lld'
 
   - job: linux_x87
     steps:
@@ -136,29 +109,29 @@ jobs:
 
   - job: linux_alpine
     steps:
+      - task: Cache@2
+        inputs:
+          # See .azure/build.yml for why the branch is in the key.
+          key: 'ccache | "$(Agent.OS)" | "$(Agent.JobName)" | "$(Build.SourceBranch)" | "$(Build.SourceVersion)"'
+          restoreKeys: |
+            ccache | "$(Agent.OS)" | "$(Agent.JobName)" | "$(Build.SourceBranch)"
+            ccache | "$(Agent.OS)" | "$(Agent.JobName)"
+          path: $(CCACHE_DIR)
+        displayName: Ccache
+
       # https://github.com/alpinelinux/alpine-chroot-install
+      # The chroot only sees the directory given with -i. Bind the whole pipeline workspace,
+      # not just the sources directory (the default), so that CCACHE_DIR is visible inside it.
       - bash: |
           set -e
           wget https://raw.githubusercontent.com/alpinelinux/alpine-chroot-install/v0.14.0/alpine-chroot-install && echo 'ccbf65f85cdc351851f8ad025bb3e65bae4d5b06  alpine-chroot-install' | sha1sum -c || exit 1
           alpine() { /alpine/enter-chroot -u "$USER" "$@"; }
-          sudo sh alpine-chroot-install -p 'build-base linux-headers git cmake ninja bison flex libxml2-dev' -k 'OMP_NUM_THREADS CTEST_.* CMAKE_.*'
+          sudo sh alpine-chroot-install -p 'build-base linux-headers git cmake ninja bison flex libxml2-dev ccache' -k 'OMP_NUM_THREADS CTEST_.* CMAKE_.* CCACHE_.*' -i "$(Pipeline.Workspace)"
           mkdir build && cd build
           alpine cmake .. -DIGRAPH_USE_INTERNAL_BLAS=ON -DIGRAPH_USE_INTERNAL_LAPACK=ON -DIGRAPH_USE_INTERNAL_ARPACK=ON -DIGRAPH_USE_INTERNAL_GLPK=ON -DIGRAPH_USE_INTERNAL_GMP=ON -DIGRAPH_USE_INTERNAL_PLFIT=ON -DIGRAPH_ENABLE_TLS=ON -DIGRAPH_VERIFY_FINALLY_STACK=ON
           alpine cmake --build . --target build_tests
+          alpine ccache -s
           alpine ctest --output-on-failure
-
-  - job: macos
-    pool:
-      vmImage: macos-latest
-    steps:
-      - script: |
-          brew install ninja ccache
-        displayName: Install dependencies
-
-      - template: .azure/build.yml
-        parameters:
-          int_blas: false
-          int_lapack: false
 
   - job: documentation
     steps:

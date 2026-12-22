@@ -1,6 +1,6 @@
 /*
    igraph library.
-   Copyright (C) 2021  The igraph development team <igraph@igraph.org>
+   Copyright (C) 2021-2026  The igraph development team <igraph@igraph.org>
 
    This program is free software; you can redistribute it and/or modify
    it under the terms of the GNU General Public License as published by
@@ -37,42 +37,42 @@ int main(void) {
 
     printf("Null graph:\n");
     igraph_empty(&graph, 0, IGRAPH_UNDIRECTED);
-    print_and_destroy(&graph, 1);
+    print_and_destroy(&graph, true);
 
     printf("\nSingleton graph:\n");
     igraph_empty(&graph, 1, IGRAPH_DIRECTED);
-    print_and_destroy(&graph, 1);
+    print_and_destroy(&graph, true);
 
     printf("\n2-vertex empty graph, unconn=true:\n");
     igraph_empty(&graph, 2, IGRAPH_UNDIRECTED);
-    print_and_destroy(&graph, 1);
+    print_and_destroy(&graph, true);
 
     printf("\n2-vertex empty graph, unconn=false:\n");
     igraph_empty(&graph, 2, IGRAPH_UNDIRECTED);
-    print_and_destroy(&graph, 0);
+    print_and_destroy(&graph, false);
 
     printf("\nSmallest bifurcating directed tree, unconn=true:\n");
     igraph_small(&graph, 2, IGRAPH_DIRECTED,
                  0,1, 0,2, -1);
-    print_and_destroy(&graph, 1);
+    print_and_destroy(&graph, true);
 
     printf("\nSmallest bifurcating directed tree, unconn=false:\n");
     igraph_small(&graph, 2, IGRAPH_DIRECTED,
                  0,1, 0,2, -1);
-    print_and_destroy(&graph, 1);
+    print_and_destroy(&graph, false);
 
     printf("\nUndirected 11-cycle:\n");
-    igraph_ring(&graph, 11, IGRAPH_UNDIRECTED, 0, 1);
-    print_and_destroy(&graph, 1);
+    igraph_ring(&graph, 11, IGRAPH_UNDIRECTED, /* mutual */ false, /* circular */ true);
+    print_and_destroy(&graph, true);
 
     printf("\nDirected 6-cycle:\n");
-    igraph_ring(&graph, 11, IGRAPH_DIRECTED, 0, 1);
-    print_and_destroy(&graph, 1);
+    igraph_ring(&graph, 6, IGRAPH_DIRECTED, /* mutual */ false, /* circular */ true);
+    print_and_destroy(&graph, true);
 
     /* Result verified by szhorvat on 2021-03-04. */
     printf("\nDe Bruijn graph, n=3 and m=5:\n");
     igraph_de_bruijn(&graph, 3, 5);
-    print_and_destroy(&graph, 1);
+    print_and_destroy(&graph, true);
 
     VERIFY_FINALLY_STACK();
 

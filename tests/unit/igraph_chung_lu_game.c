@@ -152,6 +152,20 @@ int main(void) {
     IGRAPH_ASSERT(!multi);
     igraph_destroy(&g);
 
+    /* Out- and in-weight sums that differ only by floating point rounding
+     * must be accepted: 0.1 + 0.2 + 0.3 != 0.3 + 0.2 + 0.1 */
+    {
+        const igraph_real_t outw[] = { 0.1, 0.2, 0.3 };
+        const igraph_real_t inw[]  = { 0.3, 0.2, 0.1 };
+        const igraph_vector_t outv = igraph_vector_view(outw, 3);
+        const igraph_vector_t inv  = igraph_vector_view(inw, 3);
+
+        igraph_chung_lu_game(&g, &outv, &inv, true, IGRAPH_CHUNG_LU_ORIGINAL);
+        IGRAPH_ASSERT(igraph_is_directed(&g));
+        IGRAPH_ASSERT(igraph_vcount(&g) == 3);
+        igraph_destroy(&g);
+    }
+
     /* Invalid input */
 
     /* Bad variant */

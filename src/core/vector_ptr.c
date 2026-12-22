@@ -209,6 +209,9 @@ void igraph_vector_ptr_destroy_all(igraph_vector_ptr_t* v) {
  * \function igraph_vector_ptr_reserve
  * \brief Reserves memory for a pointer vector for later use.
  *
+ * \param v The pointer vector.
+ * \param capacity The number of elements to reserve memory for. If it is
+ *     not bigger than the current size then nothing happens.
  * \return Error code.
  */
 
@@ -661,6 +664,8 @@ igraph_error_t igraph_vector_ptr_append(igraph_vector_ptr_t *to, const igraph_ve
  * igraph_vector_ptr_destroy_all() or \ref igraph_vector_ptr_free_all()
  * is called.
  *
+ * \param v The pointer vector.
+ * \param func The new item destructor, or \c NULL to remove the current one.
  * \return The old item destructor.
  *
  * Time complexity: O(1).
@@ -684,6 +689,7 @@ igraph_finally_func_t* igraph_vector_ptr_set_item_destructor(
  * igraph_vector_ptr_destroy_all() or \ref igraph_vector_ptr_free_all()
  * is called.
  *
+ * \param v The pointer vector.
  * \return The current item destructor.
  *
  * Time complexity: O(1).
@@ -699,7 +705,9 @@ typedef int cmp_t (const void *, const void *);
  * Comparison function passed to qsort_r from  igraph_vector_ptr_sort_ind
  */
 static int igraph_vector_ptr_i_sort_ind_cmp(void *thunk, const void *p1, const void *p2) {
-    cmp_t *cmp = (cmp_t *) thunk;
+    /* thunk points to the function pointer because ISO C does not allow converting
+     * a function pointer to void*. */
+    cmp_t *cmp = *(cmp_t **) thunk;
     uintptr_t *pa = (uintptr_t*) p1;
     uintptr_t *pb = (uintptr_t*) p2;
     void **item_a_ptr = (void**) *pa;
@@ -714,17 +722,16 @@ static int igraph_vector_ptr_i_sort_ind_cmp(void *thunk, const void *p1, const v
  *
  * Takes an unsorted array \c v as input and computes an array of
  * indices inds such that v[ inds[i] ], with i increasing from 0, is
- * an ordered array (either ascending or descending, depending on
- * \v order). The order of indices for identical elements is not
- * defined.
+ * an ordered array (in the order defined by \p cmp). The order of
+ * indices for identical elements is not defined.
  *
  * \param v the array to be sorted
  * \param inds the output array of indices. This must be initialized,
  *         but will be resized
  * \param cmp a comparator function that takes two elements of the pointer
  *        vector being sorted (these are constant pointers on their own)
- *        and returns a negative value if the item \em "pointed to" by the
- *        first pointer is smaller than the item \em "pointed to" by the
+ *        and returns a negative value if the item \emb "pointed to"\eme by the
+ *        first pointer is smaller than the item \emb "pointed to"\eme by the
  *        second pointer, a positive value if it is larger, or zero if the
  *        two items are equal
  * \return Error code.
@@ -758,7 +765,7 @@ igraph_error_t igraph_vector_ptr_sort_ind(igraph_vector_ptr_t *v,
 
     first = vind[0];
 
-    igraph_qsort_r(vind, n, sizeof(vind[0]), (void*)cmp, igraph_vector_ptr_i_sort_ind_cmp);
+    igraph_qsort_r(vind, n, sizeof(vind[0]), (void*) &cmp, igraph_vector_ptr_i_sort_ind_cmp);
 
     for (i = 0; i < n; i++) {
         VECTOR(*inds)[i] = (vind[i] - first) / sizeof(uintptr_t);
@@ -796,8 +803,8 @@ igraph_error_t igraph_vector_ptr_sort_ind(igraph_vector_ptr_t *v,
  * than the vector being permuted, in which case the elements whose indices do
  * not occur in the index vector will be removed from the vector.
  *
- * \param v    the vector to permute
- * \param ind  the index vector
+ * \param v The vector to permute.
+ * \param index The index vector.
  *
  * \return Error code:
  *         \c IGRAPH_ENOMEM if there is not enough memory.

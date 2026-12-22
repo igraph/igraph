@@ -48,7 +48,6 @@
 #include "igraph_components.h"
 #include "igraph_error.h"
 #include "igraph_interface.h"
-#include "igraph_random.h"
 
 #include "core/interruption.h"
 #include "core/exceptions.h"
@@ -94,13 +93,13 @@ static igraph_error_t igraph_i_community_spinglass_negative(
  *
  * </para><para>
  * Statistical Mechanics of
- * Community Detection, http://arxiv.org/abs/cond-mat/0603718 .
+ * Community Detection, https://arxiv.org/abs/cond-mat/0603718 .
  *
  * </para><para>
  * From version 0.6, igraph also supports an extension to
  * the algorithm that allows negative edge weights. This is described
  * in V. A. Traag and Jeroen Bruggeman: Community detection in networks
- * with positive and negative links, http://arxiv.org/abs/0811.2329 .
+ * with positive and negative links, https://arxiv.org/abs/0811.2329 .
  *
  * \param graph The input graph, it may be directed but the direction
  *     of the edges is ignored by the algorithm.
@@ -249,10 +248,10 @@ static igraph_error_t igraph_i_community_spinglass_orig(
                 IGRAPH_EINVAL);
         }
     }
-    if (coolfact < 0 || coolfact >= 1.0) {
+    if (!(coolfact >= 0 && coolfact < 1.0)) {
         IGRAPH_ERROR("Cooling factor must be positive and strictly smaller than 1.", IGRAPH_EINVAL);
     }
-    if (gamma < 0.0) {
+    if (!(gamma >= 0.0)) {
         IGRAPH_ERROR("Gamma value must not be negative.", IGRAPH_EINVAL);
     }
     if ( !(starttemp == 0 && stoptemp == 0) ) {
@@ -352,7 +351,7 @@ static igraph_error_t igraph_i_community_spinglass_orig(
         }
     } /* while loop */
 
-    pm.WriteClusters(modularity, temperature, csize, membership, kT, gamma);
+    IGRAPH_CHECK(pm.WriteClusters(modularity, temperature, csize, membership, kT, gamma));
 
     return IGRAPH_SUCCESS;
 }
@@ -367,7 +366,7 @@ static igraph_error_t igraph_i_community_spinglass_orig(
  *
  * </para><para>
  * Statistical Mechanics of
- * Community Detection, http://arxiv.org/abs/cond-mat/0603718 .
+ * Community Detection, https://arxiv.org/abs/cond-mat/0603718 .
  *
  * </para><para>
  * This function calculates the community of a single vertex without
@@ -451,7 +450,7 @@ igraph_error_t igraph_community_spinglass_single(const igraph_t *graph,
             }
             use_weights = 1;
         }
-        if (gamma < 0.0) {
+        if (!(gamma >= 0.0)) {
             IGRAPH_ERROR("Invalid gamma value.", IGRAPH_EINVAL);
         }
         if (vertex < 0 || vertex >= igraph_vcount(graph)) {
@@ -478,8 +477,8 @@ igraph_error_t igraph_community_spinglass_single(const igraph_t *graph,
            the degree of the nodes is not in the weight property, stupid!!! */
         pm.assign_initial_conf(-1);
         snprintf(startnode, sizeof(startnode) / sizeof(startnode[0]), "%" IGRAPH_PRId "", vertex + 1);
-        pm.FindCommunityFromStart(gamma, startnode, community,
-                                   cohesion, adhesion, inner_links, outer_links);
+        IGRAPH_CHECK(pm.FindCommunityFromStart(gamma, startnode, community,
+                                   cohesion, adhesion, inner_links, outer_links));
     );
 
     return IGRAPH_SUCCESS;
@@ -529,10 +528,10 @@ static igraph_error_t igraph_i_community_spinglass_negative(
         }
         use_weights = true;
     }
-    if (coolfact < 0 || coolfact >= 1.0) {
+    if (!(coolfact >= 0 && coolfact < 1.0)) {
         IGRAPH_ERROR("Cooling factor must be positive and strictly smaller than 1.", IGRAPH_EINVAL);
     }
-    if (gamma < 0.0) {
+    if (!(gamma >= 0.0)) {
         IGRAPH_ERROR("Gamma value must not be negative.", IGRAPH_EINVAL);
     }
     if ( !(starttemp == 0 && stoptemp == 0) ) {
@@ -627,9 +626,9 @@ static igraph_error_t igraph_i_community_spinglass_negative(
     igraph_real_t polarization;
     IGRAPH_MATRIX_INIT_FINALLY(&adhesion, 0, 0);
     IGRAPH_MATRIX_INIT_FINALLY(&normalized_adhesion, 0, 0);
-    pm.WriteClusters(modularity, temperature, csize, membership,
+    IGRAPH_CHECK(pm.WriteClusters(modularity, temperature, csize, membership,
                       &adhesion, &normalized_adhesion, &polarization,
-                      kT, d_p, d_n);
+                      kT, d_p, d_n));
     igraph_matrix_destroy(&normalized_adhesion);
     igraph_matrix_destroy(&adhesion);
     IGRAPH_FINALLY_CLEAN(2);

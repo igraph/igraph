@@ -228,7 +228,7 @@ igraph_error_t igraph_i_rewire(igraph_t *graph, igraph_int_t n, igraph_bool_t lo
  * Two arbitrary edges are picked uniformly at random, namely
  * <code>(a, b)</code> and <code>(c, d)</code>, then they are replaced
  * by <code>(a, d)</code> and <code>(b, c)</code> if this preserves the
- * constraints specified by \p mode.
+ * constraints specified by \p allowed_edge_types.
  *
  * \param graph The graph object to be rewired.
  * \param n Number of rewiring trials to perform.

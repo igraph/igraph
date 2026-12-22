@@ -31,24 +31,25 @@ int main(void) {
 
     igraph_vector_t elems;
     igraph_2wheap_t Q;
-    igraph_int_t i;
+    igraph_int_t i, elem_count;
     igraph_real_t prev = IGRAPH_INFINITY;
 
     igraph_rng_seed(igraph_rng_default(), 42); /* make tests deterministic */
 
     igraph_vector_init(&elems, 100);
-    for (i = 0; i < igraph_vector_size(&elems); i++) {
+    elem_count = igraph_vector_size(&elems);
+    for (i = 0; i < elem_count; i++) {
         VECTOR(elems)[i] = RNG_UNIF01();
     }
 
-    igraph_2wheap_init(&Q, igraph_vector_size(&elems));
-    for (i = 0; i < igraph_vector_size(&elems); i++) {
+    igraph_2wheap_init(&Q, elem_count);
+    for (i = 0; i < elem_count; i++) {
         igraph_2wheap_push_with_index(&Q, i, VECTOR(elems)[i]);
     }
 
     /*****/
 
-    for (i = 0; i < igraph_vector_size(&elems); i++) {
+    for (i = 0; i < elem_count; i++) {
         if (VECTOR(elems)[i] != igraph_2wheap_get(&Q, i)) {
             return 1;
         }
@@ -56,7 +57,7 @@ int main(void) {
 
     /*****/
 
-    for (i = 0; i < igraph_vector_size(&elems); i++) {
+    for (i = 0; i < elem_count; i++) {
         igraph_int_t j;
         igraph_real_t tmp = igraph_2wheap_max(&Q);
         if (tmp > prev) {
@@ -73,23 +74,23 @@ int main(void) {
 
     /*****/
 
-    for (i = 0; i < igraph_vector_size(&elems); i++) {
+    for (i = 0; i < elem_count; i++) {
         igraph_2wheap_push_with_index(&Q, i, VECTOR(elems)[i]);
     }
-    if (igraph_2wheap_size(&Q) != igraph_vector_size(&elems)) {
+    if (igraph_2wheap_size(&Q) != elem_count) {
         return 5;
     }
-    for (i = 0; i < igraph_vector_size(&elems); i++) {
+    for (i = 0; i < elem_count; i++) {
         VECTOR(elems)[i] = RNG_UNIF01();
         igraph_2wheap_modify(&Q, i, VECTOR(elems)[i]);
     }
-    for (i = 0; i < igraph_vector_size(&elems); i++) {
+    for (i = 0; i < elem_count; i++) {
         if (VECTOR(elems)[i] != igraph_2wheap_get(&Q, i)) {
             return 6;
         }
     }
     prev = IGRAPH_INFINITY;
-    for (i = 0; i < igraph_vector_size(&elems); i++) {
+    for (i = 0; i < elem_count; i++) {
         igraph_int_t j;
         igraph_real_t tmp = igraph_2wheap_max(&Q);
         if (tmp > prev) {

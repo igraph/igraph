@@ -48,7 +48,7 @@ IGRAPH_BEGIN_C_DECLS
  * </para>
  *
  * <para>
- * See more about LAPACK at http://www.netlib.org/lapack/
+ * See more about LAPACK at https://netlib.org/lapack/
  * </para>
  */
 

@@ -1093,11 +1093,11 @@ static igraph_error_t igraph_i_cattributes_sn_random(const igraph_attribute_reco
         if (n == 0) {
             IGRAPH_CHECK(igraph_strvector_set(newv, i, ""));
         } else if (n == 1) {
-            tmp = igraph_strvector_get(oldv, 0);
+            tmp = igraph_strvector_get(oldv, VECTOR(*idx)[0]);
             IGRAPH_CHECK(igraph_strvector_set(newv, i, tmp));
         } else {
             igraph_int_t r = RNG_INTEGER(0, n - 1);
-            tmp = igraph_strvector_get(oldv, r);
+            tmp = igraph_strvector_get(oldv, VECTOR(*idx)[r]);
             IGRAPH_CHECK(igraph_strvector_set(newv, i, tmp));
         }
     }
@@ -1164,7 +1164,7 @@ static igraph_error_t igraph_i_cattributes_cs_concat(const igraph_attribute_reco
         const char *tmp;
         char *tmp2;
         for (igraph_int_t j = 0; j < n; j++) {
-            tmp = igraph_strvector_get(oldv, j);
+            tmp = igraph_strvector_get(oldv, VECTOR(*idx)[j]);
             len += strlen(tmp);
         }
         tmp2 = IGRAPH_CALLOC(len + 1, char);
@@ -1172,7 +1172,7 @@ static igraph_error_t igraph_i_cattributes_cs_concat(const igraph_attribute_reco
         IGRAPH_FINALLY(igraph_free, tmp2);
         len = 0;
         for (igraph_int_t j = 0; j < n; j++) {
-            tmp = igraph_strvector_get(oldv, j);
+            tmp = igraph_strvector_get(oldv, VECTOR(*idx)[j]);
             strcpy(tmp2 + len, tmp);
             len += strlen(tmp);
         }
@@ -1205,7 +1205,7 @@ static igraph_error_t igraph_i_cattributes_cs_func(const igraph_attribute_record
         for (igraph_int_t j = 0; j < n; j++) {
             igraph_int_t x = VECTOR(*idx)[j];
             const char *elem = igraph_strvector_get(oldv, x);
-            IGRAPH_CHECK(igraph_strvector_set(newv, j, elem));
+            IGRAPH_CHECK(igraph_strvector_set(&values, j, elem));
         }
 
         char *res;
@@ -1543,11 +1543,8 @@ static igraph_bool_t igraph_i_cattribute_has_attr(const igraph_t *graph,
     case IGRAPH_ATTRIBUTE_EDGE:
         return igraph_i_cattribute_find_index(&at->eal, name) >= 0;
     default:
-        IGRAPH_ERROR("Unknown attribute element type.", IGRAPH_EINVAL);
-        break;
+        IGRAPH_FATAL("Unknown attribute element type.");
     }
-
-    return false;
 }
 
 static igraph_error_t igraph_i_cattribute_get_type(const igraph_t *graph,
@@ -2528,7 +2525,7 @@ igraph_error_t igraph_cattribute_VAS_set(igraph_t *graph, const char *name,
  *
  * The attribute will be added if not present already. If present it
  * will be overwritten. The same \p value is set for all edges
- * included in \p vid.
+ * included in \p eid.
  * \param graph The graph.
  * \param name Name of the attribute.
  * \param eid Edges for which to set the attribute.
@@ -2559,7 +2556,7 @@ igraph_error_t igraph_cattribute_EAN_set(igraph_t *graph, const char *name,
  *
  * The attribute will be added if not present already. If present it
  * will be overwritten. The same \p value is set for all edges
- * included in \p vid.
+ * included in \p eid.
  * \param graph The graph.
  * \param name Name of the attribute.
  * \param eid Edges for which to set the attribute.
@@ -2590,7 +2587,7 @@ igraph_error_t igraph_cattribute_EAB_set(igraph_t *graph, const char *name,
  *
  * The attribute will be added if not present already. If present it
  * will be overwritten. The same \p value is set for all edges
- * included in \p vid.
+ * included in \p eid.
  * \param graph The graph.
  * \param name Name of the attribute.
  * \param eid Edges for which to set the attribute.

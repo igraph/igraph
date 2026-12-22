@@ -27,7 +27,8 @@ int main(void) {
     igraph_int_t i;
 
     igraph_vector_bool_init(&types, igraph_vector_int_max(&edges) + 1);
-    for (i = 0; i < igraph_vector_bool_size(&types); i++) {
+    const igraph_int_t vcount = igraph_vector_bool_size(&types);
+    for (i = 0; i < vcount; i++) {
         VECTOR(types)[i] = i % 2;
     }
     /* Not a bipartite graph, vertices 2 and 4 are connected */

@@ -229,6 +229,27 @@ static igraph_error_t check_name(const char *name) {
     return IGRAPH_SUCCESS;
 }
 
+/* Validates the names of all vertices that will be written: all vertices
+ * if 'isolates' is true, otherwise only those that have incident edges.
+ * Each name is checked only once, so the cost does not grow with the
+ * number of edges incident to a vertex with a long name. */
+static igraph_error_t check_names(const igraph_t *graph, const igraph_strvector_t *nvec,
+                                  igraph_bool_t isolates) {
+    const igraph_int_t vcount = igraph_vcount(graph);
+
+    for (igraph_int_t v = 0; v < vcount; v++) {
+        if (!isolates) {
+            igraph_int_t deg;
+            IGRAPH_CHECK(igraph_degree_1(graph, &deg, v, IGRAPH_ALL, IGRAPH_LOOPS));
+            if (deg == 0) {
+                continue;
+            }
+        }
+        IGRAPH_CHECK(check_name(igraph_strvector_get(nvec, v)));
+    }
+    return IGRAPH_SUCCESS;
+}
+
 
 /**
  * \ingroup loadsave
@@ -332,6 +353,7 @@ igraph_error_t igraph_write_graph_lgl(const igraph_t *graph, FILE *outstream,
         IGRAPH_CHECK(igraph_i_attribute_get_string_vertex_attr(graph, names,
                      igraph_vss_all(),
                      &nvec));
+        IGRAPH_CHECK(check_names(graph, &nvec, isolates));
         while (!IGRAPH_EIT_END(it)) {
             igraph_int_t edge = IGRAPH_EIT_GET(it);
             igraph_int_t from, to;
@@ -340,14 +362,12 @@ igraph_error_t igraph_write_graph_lgl(const igraph_t *graph, FILE *outstream,
 
             IGRAPH_CHECK(igraph_edge(graph, edge, &from, &to));
             str2 = igraph_strvector_get(&nvec, to);
-            IGRAPH_CHECK(check_name(str2));
 
             if (from == actvertex) {
                 ret = fprintf(outstream, "%s\n", str2);
             } else {
                 actvertex = from;
                 str1 = igraph_strvector_get(&nvec, from);
-                IGRAPH_CHECK(check_name(str1));
                 ret = fprintf(outstream, "# %s\n%s\n", str1, str2);
             }
             if (ret < 0) {
@@ -397,6 +417,7 @@ igraph_error_t igraph_write_graph_lgl(const igraph_t *graph, FILE *outstream,
         IGRAPH_CHECK(igraph_i_attribute_get_string_vertex_attr(graph, names,
                      igraph_vss_all(),
                      &nvec));
+        IGRAPH_CHECK(check_names(graph, &nvec, isolates));
         while (!IGRAPH_EIT_END(it)) {
             igraph_int_t edge = IGRAPH_EIT_GET(it);
             igraph_int_t from, to;
@@ -405,14 +426,12 @@ igraph_error_t igraph_write_graph_lgl(const igraph_t *graph, FILE *outstream,
 
             IGRAPH_CHECK(igraph_edge(graph, edge, &from, &to));
             str2 = igraph_strvector_get(&nvec, to);
-            IGRAPH_CHECK(check_name(str2));
 
             if (from == actvertex) {
                 ret = fprintf(outstream, "%s ", str2);
             } else {
                 actvertex = from;
                 str1 = igraph_strvector_get(&nvec, from);
-                IGRAPH_CHECK(check_name(str1));
                 ret = fprintf(outstream, "# %s\n%s ", str1, str2);
             }
             if (ret < 0) {
@@ -448,7 +467,6 @@ igraph_error_t igraph_write_graph_lgl(const igraph_t *graph, FILE *outstream,
                     IGRAPH_CHECK(igraph_i_attribute_get_string_vertex_attr(graph, names,
                                  igraph_vss_1(i), &nvec));
                     str = igraph_strvector_get(&nvec, 0);
-                    IGRAPH_CHECK(check_name(str));
                     ret = fprintf(outstream, "# %s\n", str);
                 }
             }

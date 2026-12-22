@@ -31,7 +31,7 @@
 int main(void) {
     igraph_t g;
     igraph_matrix_t coords, dist_mat;
-    igraph_int_t i, j;
+    igraph_int_t i, j, nrow;
 
     igraph_rng_seed(igraph_rng_default(), 42); /* make tests deterministic */
 
@@ -45,13 +45,14 @@ int main(void) {
     igraph_kary_tree(&g, 10, 2, IGRAPH_TREE_UNDIRECTED);
     igraph_matrix_init(&coords, 0, 0);
     igraph_layout_mds(&g, &coords, 0, 2);
+    nrow = igraph_matrix_nrow(&coords);
     if (MATRIX(coords, 0, 0) > 0) {
-        for (i = 0; i < igraph_matrix_nrow(&coords); i++) {
+        for (i = 0; i < nrow; i++) {
             MATRIX(coords, i, 0) *= -1;
         }
     }
     if (MATRIX(coords, 0, 1) < 0) {
-        for (i = 0; i < igraph_matrix_nrow(&coords); i++) {
+        for (i = 0; i < nrow; i++) {
             MATRIX(coords, i, 1) *= -1;
         }
     }

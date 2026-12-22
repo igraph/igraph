@@ -38,7 +38,8 @@ int main(void) {
                  8, 9, 9, 10,
                  -1);
     igraph_decompose(&g, &complist, IGRAPH_WEAK, 3, 2);
-    for (i = 0; i < igraph_graph_list_size(&complist); i++) {
+    const igraph_int_t component_count = igraph_graph_list_size(&complist);
+    for (i = 0; i < component_count; i++) {
         component = igraph_graph_list_get_ptr(&complist, i);
         igraph_write_graph_edgelist(component, stdout);
     }

@@ -29,7 +29,7 @@
 #include "core/interruption.h"
 #include "math/safe_intop.h"
 
-#include <math.h> /* for sqrt and floor */
+#include <math.h> /* for sqrt, floor and trunc */
 
 /**
  * \function igraph_preference_game
@@ -57,7 +57,8 @@
  *   \p fixed_sizes argument.
  * \param fixed_sizes Boolean. If true, then the number of vertices with a
  *   given vertex type is fixed and the \p type_dist argument gives these
- *   numbers for each vertex type. If true, and \p type_dist is \c NULL,
+ *   numbers for each vertex type. They must be integers that add up to
+ *   \p nodes. If true, and \p type_dist is \c NULL,
  *   then the function tries to make vertex groups of the same size. If this
  *   is not possible, then some groups will have an extra vertex.
  * \param pref_matrix Matrix giving the connection probabilities for
@@ -142,6 +143,15 @@ igraph_error_t igraph_preference_game(igraph_t *graph, igraph_int_t nodes,
     }
 
     if (fixed_sizes && type_dist) {
+        /* Group sizes are cast to integers below, so they must be exact
+         * integers. They are already known to be non-negative and not NaN. */
+        for (igraph_int_t k = 0; k < types; k++) {
+            const igraph_real_t size = VECTOR(*type_dist)[k];
+            if (size != trunc(size)) {
+                IGRAPH_ERRORF("Group sizes must be integers when fixed_sizes is true, got %.17g.",
+                              IGRAPH_EINVAL, size);
+            }
+        }
         if (igraph_vector_sum(type_dist) != nodes) {
             IGRAPH_ERROR("Invalid group sizes, their sum must match the number of vertices.", IGRAPH_EINVAL);
         }
@@ -443,15 +453,13 @@ igraph_error_t igraph_asymmetric_preference_game(igraph_t *graph, igraph_int_t n
         }
     }
 
-    IGRAPH_VECTOR_INIT_FINALLY(&cumdist, no_in_types * no_out_types + 1);
-
     if (node_type_in_vec) {
         nodetypes_in = node_type_in_vec;
         IGRAPH_CHECK(igraph_vector_int_resize(nodetypes_in, nodes));
     } else {
         nodetypes_in = IGRAPH_CALLOC(1, igraph_vector_int_t);
         IGRAPH_CHECK_OOM(nodetypes_in, "Insufficient memory for asymmetric preference game.");
-        IGRAPH_FINALLY(igraph_free, &nodetypes_in);
+        IGRAPH_FINALLY(igraph_free, nodetypes_in);
         IGRAPH_VECTOR_INT_INIT_FINALLY(nodetypes_in, nodes);
     }
 
@@ -461,12 +469,14 @@ igraph_error_t igraph_asymmetric_preference_game(igraph_t *graph, igraph_int_t n
     } else {
         nodetypes_out = IGRAPH_CALLOC(1, igraph_vector_int_t);
         IGRAPH_CHECK_OOM(nodetypes_out, "Insufficient memory for asymmetric preference game.");
-        IGRAPH_FINALLY(igraph_free, &nodetypes_out);
+        IGRAPH_FINALLY(igraph_free, nodetypes_out);
         IGRAPH_VECTOR_INT_INIT_FINALLY(nodetypes_out, nodes);
     }
 
+    IGRAPH_VECTOR_INT_INIT_FINALLY(&edges, 0);
     IGRAPH_VECTOR_INT_LIST_INIT_FINALLY(&vids_by_intype, no_in_types);
     IGRAPH_VECTOR_INT_LIST_INIT_FINALLY(&vids_by_outtype, no_out_types);
+    IGRAPH_VECTOR_INIT_FINALLY(&cumdist, no_in_types * no_out_types + 1);
 
     VECTOR(cumdist)[0] = 0;
     k = 0;
@@ -503,7 +513,6 @@ igraph_error_t igraph_asymmetric_preference_game(igraph_t *graph, igraph_int_t n
     igraph_vector_destroy(&cumdist);
     IGRAPH_FINALLY_CLEAN(1);
 
-    IGRAPH_VECTOR_INT_INIT_FINALLY(&edges, 0);
     IGRAPH_VECTOR_INIT_FINALLY(&s, 0);
     IGRAPH_VECTOR_INT_INIT_FINALLY(&intersect, 0);
     for (i = 0; i < no_out_types; i++) {
@@ -585,11 +594,15 @@ igraph_error_t igraph_asymmetric_preference_game(igraph_t *graph, igraph_int_t n
         }
     }
 
-    igraph_vector_destroy(&s);
     igraph_vector_int_destroy(&intersect);
-    igraph_vector_int_list_destroy(&vids_by_intype);
+    igraph_vector_destroy(&s);
     igraph_vector_int_list_destroy(&vids_by_outtype);
+    igraph_vector_int_list_destroy(&vids_by_intype);
     IGRAPH_FINALLY_CLEAN(4);
+
+    IGRAPH_CHECK(igraph_create(graph, &edges, nodes, IGRAPH_DIRECTED));
+    igraph_vector_int_destroy(&edges);
+    IGRAPH_FINALLY_CLEAN(1);
 
     if (node_type_out_vec == 0) {
         igraph_vector_int_destroy(nodetypes_out);
@@ -602,10 +615,6 @@ igraph_error_t igraph_asymmetric_preference_game(igraph_t *graph, igraph_int_t n
         IGRAPH_FREE(nodetypes_in);
         IGRAPH_FINALLY_CLEAN(2);
     }
-
-    IGRAPH_CHECK(igraph_create(graph, &edges, nodes, 1));
-    igraph_vector_int_destroy(&edges);
-    IGRAPH_FINALLY_CLEAN(1);
 
     return IGRAPH_SUCCESS;
 }

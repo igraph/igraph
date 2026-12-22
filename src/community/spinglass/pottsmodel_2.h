@@ -100,12 +100,12 @@ public:
     igraph_int_t HeatBathParallelLookup(double gamma, double prob, double kT, unsigned int max_sweeps);
     double HeatBathLookup(double gamma, double prob, double kT, unsigned int max_sweeps);
 
-    igraph_int_t WriteClusters(igraph_real_t *modularity,
+    igraph_error_t WriteClusters(igraph_real_t *modularity,
                                    igraph_real_t *temperature,
                                    igraph_vector_int_t *csize, igraph_vector_int_t *membership,
                                    double kT, double gamma) const;
 
-    double FindCommunityFromStart(double gamma, const char *nodename,
+    igraph_error_t FindCommunityFromStart(double gamma, const char *nodename,
                                   igraph_vector_int_t *result,
                                   igraph_real_t *cohesion,
                                   igraph_real_t *adhesion,
@@ -149,7 +149,7 @@ public:
     void assign_initial_conf(bool init_spins);
     double FindStartTemp(double gamma, double lambda, double ts);
     double HeatBathLookup(double gamma, double lambda, double t, unsigned int max_sweeps);
-    igraph_int_t WriteClusters(igraph_real_t *modularity,
+    igraph_error_t WriteClusters(igraph_real_t *modularity,
                        igraph_real_t *temperature,
                        igraph_vector_int_t *community_size,
                        igraph_vector_int_t *membership,

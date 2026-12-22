@@ -90,16 +90,16 @@ int main(void) {
     igraph_ring(&ring_loop, 5, /*directed*/ 0, /*mutual*/ 0, /*circular*/ 1);
     igraph_add_edge(&ring_loop, 2, 2);
 
-    printf("Two empty graphs:\n");
+    printf("Two null graphs:\n");
     check_print_destroy_simple(&g_0, &g_0);
 
     printf("Two singleton graphs:\n");
     check_print_destroy_simple(&g_1, &g_1);
 
-    printf("Empty and singleton graphs:\n");
+    printf("Null and singleton graphs:\n");
     check_print_destroy_simple(&g_0, &g_1);
 
-    printf("Singleton and empty graphs:\n");
+    printf("Singleton and null graphs:\n");
     check_print_destroy_simple(&g_1, &g_0);
 
     printf("Ring with add vertex and edge (ring+) and ring:\n");

@@ -45,6 +45,8 @@ typedef struct {
     int mode;
     igraph_int_t n;
     igraph_int_t from, to;
+    igraph_int_t max_from; /* largest 1-based source vertex ID in a numeric node list */
+    igraph_int_t declared_labels; /* number of distinct labels in a labels: list used with embedded labels */
     igraph_vector_int_t edges;
     igraph_vector_t weights;
     igraph_strvector_t labels;

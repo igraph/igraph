@@ -66,6 +66,10 @@ igraph_error_t igraph_grg_game(igraph_t *graph, igraph_int_t nodes,
         IGRAPH_ERROR("Number of vertices must not be negative.", IGRAPH_EINVAL);
     }
 
+    if (isnan(radius)) {
+        IGRAPH_ERROR("The radius must not be NaN.", IGRAPH_EINVAL);
+    }
+
     IGRAPH_VECTOR_INT_INIT_FINALLY(&edges, 0);
     IGRAPH_CHECK(igraph_vector_int_reserve(&edges, nodes));
 

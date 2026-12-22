@@ -50,7 +50,7 @@ static CS_INT igraph_i_sparsemat_count_elements(const igraph_sparsemat_t* A) {
  *
  * <para>The data type is essentially a wrapper to some of the
  * functions in the CXSparse library, by Tim Davis, see
- * http://faculty.cse.tamu.edu/davis/suitesparse.html
+ * https://people.engr.tamu.edu/davis/suitesparse.html
  * </para>
  *
  * <para>
@@ -256,7 +256,7 @@ igraph_sparsemat_type_t igraph_sparsemat_type(const igraph_sparsemat_t *A) {
  *
  * Decides whether a sparse matrix is in triplet format.
  * \param A The input matrix.
- * \return One if the input matrix is in triplet format, zero
+ * \return \c true if the input matrix is in triplet format, \c false
  * otherwise.
  *
  * Time complexity: O(1).
@@ -272,8 +272,8 @@ igraph_bool_t igraph_sparsemat_is_triplet(const igraph_sparsemat_t *A) {
  *
  * Decides whether a sparse matrix is in column-compressed format.
  * \param A The input matrix.
- * \return One if the input matrix is in column-compressed format, zero
- * otherwise.
+ * \return \c true if the input matrix is in column-compressed format,
+ * \c false otherwise.
  *
  * Time complexity: O(1).
  */
@@ -688,9 +688,13 @@ static igraph_error_t igraph_i_sparsemat_is_symmetric_cc(const igraph_sparsemat_
     igraph_bool_t res;
     igraph_int_t nz;
 
+    /* Bring a copy of A to a canonical form: duplicates summed up, zeros
+     * dropped, row indices sorted within each column (transposition sorts
+     * them). Then compare it to its transpose. A itself is not modified. */
     IGRAPH_CHECK(igraph_sparsemat_transpose(A, &t));
     IGRAPH_FINALLY(igraph_sparsemat_destroy, &t);
     IGRAPH_CHECK(igraph_sparsemat_dupl(&t));
+    IGRAPH_CHECK(igraph_sparsemat_dropzeros(&t));
     IGRAPH_CHECK(igraph_sparsemat_transpose(&t, &tt));
     igraph_sparsemat_destroy(&t);
     IGRAPH_FINALLY_CLEAN(1);
@@ -699,10 +703,15 @@ static igraph_error_t igraph_i_sparsemat_is_symmetric_cc(const igraph_sparsemat_
     IGRAPH_FINALLY(igraph_sparsemat_destroy, &t);
 
     nz = t.cs->p[t.cs->n];
-    res = memcmp(t.cs->i, tt.cs->i, sizeof(CS_INT) * (size_t) nz) == 0;
-    res = res && memcmp(t.cs->p, tt.cs->p, sizeof(CS_INT) *
-                        (size_t)(t.cs->n + 1)) == 0;
-    res = res && memcmp(t.cs->x, tt.cs->x, sizeof(CS_ENTRY) * (size_t)nz) == 0;
+    res = memcmp(t.cs->p, tt.cs->p, sizeof(CS_INT) * (size_t)(t.cs->n + 1)) == 0;
+    res = res && memcmp(t.cs->i, tt.cs->i, sizeof(CS_INT) * (size_t) nz) == 0;
+    /* Compare values numerically, not bitwise, so that e.g. 0.0 and -0.0
+     * are equal. NaN values are considered equal to each other, as in
+     * igraph_weighted_adjacency(). */
+    for (igraph_int_t k = 0; res && k < nz; k++) {
+        const igraph_real_t x1 = t.cs->x[k], x2 = tt.cs->x[k];
+        res = x1 == x2 || (isnan(x1) && isnan(x2));
+    }
 
     igraph_sparsemat_destroy(&t);
     igraph_sparsemat_destroy(&tt);
@@ -728,6 +737,8 @@ static igraph_error_t igraph_i_sparsemat_is_symmetric_triplet(const igraph_spars
 /**
  * \function igraph_sparsemat_is_symmetric
  * \brief Returns whether a sparse matrix is symmetric.
+ *
+ * NaN values are considered equal to each other.
  *
  * \param A The input matrix
  * \param result Pointer to an \c igraph_bool_t; the result is provided here.
@@ -845,8 +856,12 @@ igraph_error_t igraph_sparsemat_fkeep(
 
 igraph_error_t igraph_sparsemat_dropzeros(igraph_sparsemat_t *A) {
 
-    if (!cs_dropzeros(A->cs)) {
-        IGRAPH_ERROR("Cannot drop zeros from sparse matrix", IGRAPH_FAILURE);
+    if (!igraph_sparsemat_is_cc(A)) {
+        IGRAPH_ERROR("The sparse matrix is not in compressed format.", IGRAPH_EINVAL);
+    }
+    /* cs_dropzeros() returns the number of remaining entries, or -1 on error. */
+    if (cs_dropzeros(A->cs) < 0) {
+        IGRAPH_ERROR("Cannot drop zeros from sparse matrix.", IGRAPH_FAILURE);
     }
 
     return IGRAPH_SUCCESS;
@@ -1986,7 +2001,9 @@ igraph_real_t igraph_sparsemat_max(igraph_sparsemat_t *A) {
     CS_ENTRY *ptr;
     igraph_real_t res;
 
-    IGRAPH_CHECK(igraph_sparsemat_dupl(A));
+    /* Workaround: this function cannot return an error code. TODO: proper fix
+     * in the sparse matrix rewrite for 2.0. See #3030. */
+    IGRAPH_ASSERT(igraph_sparsemat_dupl(A) == IGRAPH_SUCCESS);
 
     ptr = A->cs->x;
     n = igraph_i_sparsemat_count_elements(A);
@@ -1994,7 +2011,7 @@ igraph_real_t igraph_sparsemat_max(igraph_sparsemat_t *A) {
         return -IGRAPH_INFINITY;
     }
     res = *ptr;
-    for (i = 1; i < n; i++, ptr++) {
+    for (i = 1, ptr++; i < n; i++, ptr++) {
         if (*ptr > res) {
             res = *ptr;
         }
@@ -2022,7 +2039,9 @@ igraph_real_t igraph_sparsemat_min(igraph_sparsemat_t *A) {
     CS_ENTRY *ptr;
     igraph_real_t res;
 
-    IGRAPH_CHECK(igraph_sparsemat_dupl(A));
+    /* Workaround: this function cannot return an error code. TODO: proper fix
+     * in the sparse matrix rewrite for 2.0. See #3030. */
+    IGRAPH_ASSERT(igraph_sparsemat_dupl(A) == IGRAPH_SUCCESS);
 
     ptr = A->cs->x;
     n = igraph_i_sparsemat_count_elements(A);
@@ -2030,7 +2049,7 @@ igraph_real_t igraph_sparsemat_min(igraph_sparsemat_t *A) {
         return IGRAPH_INFINITY;
     }
     res = *ptr;
-    for (i = 1; i < n; i++, ptr++) {
+    for (i = 1, ptr++; i < n; i++, ptr++) {
         if (*ptr < res) {
             res = *ptr;
         }
@@ -2068,7 +2087,7 @@ igraph_error_t igraph_sparsemat_minmax(igraph_sparsemat_t *A,
         return IGRAPH_SUCCESS;
     }
     *min = *max = *ptr;
-    for (i = 1; i < n; i++, ptr++) {
+    for (i = 1, ptr++; i < n; i++, ptr++) {
         if (*ptr > *max) {
             *max = *ptr;
         } else if (*ptr < *min) {
@@ -2083,7 +2102,7 @@ igraph_error_t igraph_sparsemat_minmax(igraph_sparsemat_t *A,
  * \brief Counts nonzero elements of a sparse matrix.
  *
  * \param A The input matrix, column-compressed.
- * \return Error code.
+ * \return The number of nonzero elements.
  *
  * Time complexity: TODO.
  */
@@ -2093,7 +2112,9 @@ igraph_int_t igraph_sparsemat_count_nonzero(igraph_sparsemat_t *A) {
     CS_ENTRY *ptr;
     igraph_int_t res = 0;
 
-    IGRAPH_CHECK(igraph_sparsemat_dupl(A));
+    /* Workaround: this function cannot return an error code. TODO: proper fix
+     * in the sparse matrix rewrite for 2.0. See #3030. */
+    IGRAPH_ASSERT(igraph_sparsemat_dupl(A) == IGRAPH_SUCCESS);
 
     ptr = A->cs->x;
     n = igraph_i_sparsemat_count_elements(A);
@@ -2112,11 +2133,11 @@ igraph_int_t igraph_sparsemat_count_nonzero(igraph_sparsemat_t *A) {
  * \function igraph_sparsemat_count_nonzerotol
  * \brief Counts nonzero elements of a sparse matrix, ignoring elements close to zero.
  *
- * Count the number of matrix entries that are closer to zero than \p tol.
+ * Count the number of matrix entries that are farther from zero than \p tol.
  *
  * \param A The input matrix, column-compressed.
  * \param tol The tolerance for zero comparisons.
- * \return Error code.
+ * \return The number of elements whose absolute value is larger than \p tol.
  *
  * Time complexity: TODO.
  */
@@ -2127,7 +2148,9 @@ igraph_int_t igraph_sparsemat_count_nonzerotol(igraph_sparsemat_t *A,
     CS_ENTRY *ptr;
     igraph_int_t res = 0;
 
-    IGRAPH_CHECK(igraph_sparsemat_dupl(A));
+    /* Workaround: this function cannot return an error code. TODO: proper fix
+     * in the sparse matrix rewrite for 2.0. See #3030. */
+    IGRAPH_ASSERT(igraph_sparsemat_dupl(A) == IGRAPH_SUCCESS);
 
     ptr = A->cs->x;
     n = igraph_i_sparsemat_count_elements(A);

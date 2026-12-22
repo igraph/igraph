@@ -144,6 +144,38 @@ int main(void) {
     igraph_vector_int_destroy(&layers);
     igraph_vector_int_destroy(&edgelist);
 
+    /* Regression test for #3129: edge 0 points upwards and spans more than one layer */
+    printf("Directed cycle, edge 0 flipped\n");
+    igraph_vector_int_init_int_end(&layers, -1, 0, 1, 2, 3, -1);
+    igraph_small(&g, 4, IGRAPH_DIRECTED, 3,0, 0,1, 1,2, 2,3, -1);
+    igraph_layout_sugiyama(&g, &coords, &routing, &layers,
+                           /* hgap = */ 1,
+                           /* vgap = */ 1,
+                           /* maxiter = */ 100,
+                           /* weights = */ 0);
+    print_matrix(&coords);
+    print_matrix_list(&routing);
+    igraph_destroy(&g);
+    igraph_vector_int_destroy(&layers);
+    printf("\n");
+
+    /* More than one component, with edges spanning more than one layer. Only the
+     * isolated vertex is in the topmost layer, so that the other components have
+     * a nonzero layer offset. */
+    printf("Two components with long edges and an isolated vertex\n");
+    igraph_vector_int_init_int_end(&layers, -1, 1, 2, 3, 2, 3, 4, 0, -1);
+    igraph_small(&g, 7, IGRAPH_DIRECTED, 0,1, 1,2, 0,2, 3,4, 4,5, 5,3, -1);
+    igraph_layout_sugiyama(&g, &coords, &routing, &layers,
+                           /* hgap = */ 1,
+                           /* vgap = */ 1,
+                           /* maxiter = */ 100,
+                           /* weights = */ 0);
+    print_matrix(&coords);
+    print_matrix_list(&routing);
+    igraph_destroy(&g);
+    igraph_vector_int_destroy(&layers);
+    printf("\n");
+
     igraph_matrix_list_destroy(&routing);
     igraph_matrix_destroy(&coords);
 

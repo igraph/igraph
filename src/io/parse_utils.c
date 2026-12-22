@@ -1,8 +1,27 @@
+/*
+   igraph library.
+   Copyright (C) 2022-2026  The igraph development team <igraph@igraph.org>
+
+   This program is free software; you can redistribute it and/or modify
+   it under the terms of the GNU General Public License as published by
+   the Free Software Foundation; either version 2 of the License, or
+   (at your option) any later version.
+
+   This program is distributed in the hope that it will be useful,
+   but WITHOUT ANY WARRANTY; without even the implied warranty of
+   MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+   GNU General Public License for more details.
+
+   You should have received a copy of the GNU General Public License
+   along with this program.  If not, see <https://www.gnu.org/licenses/>.
+*/
 
 #include "parse_utils.h"
 
 #include "igraph_foreign.h"
 #include "igraph_memory.h"
+
+#include "internal/hacks.h" /* strdup */
 
 #include "config.h" /* HAVE_XLOCALE */
 
@@ -352,7 +371,7 @@ igraph_error_t igraph_enter_safelocale(igraph_safelocale_t *loc) {
 
 /**
  * \function igraph_exit_safelocale
- * \brief Temporarily set the C locale.
+ * \brief Restore the original locale.
  *
  * Restores a locale saved by \ref igraph_enter_safelocale() and deallocates
  * all associated data. This function \em must be paired with a call to

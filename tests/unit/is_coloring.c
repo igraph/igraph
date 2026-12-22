@@ -27,7 +27,7 @@ void test_vertex_coloring(void) {
 
     printf("Testing igraph_is_vertex_coloring()\n");
 
-    /* Empty graph */
+    /* Null graph */
     igraph_empty(&graph, 0, IGRAPH_UNDIRECTED);
     igraph_vector_int_init(&types, 0);
     igraph_is_vertex_coloring(&graph, &types, &res);
@@ -90,7 +90,7 @@ void test_bipartite_coloring(void) {
 
     printf("Testing igraph_is_bipartite_coloring()\n");
 
-    /* Empty graph */
+    /* Null graph */
     igraph_empty(&graph, 0, IGRAPH_UNDIRECTED);
     igraph_vector_bool_init(&types, 0);
     igraph_is_bipartite_coloring(&graph, &types, &res, &mode);
@@ -170,7 +170,7 @@ void test_edge_coloring(void) {
 
     printf("Testing igraph_is_edge_coloring()\n");
 
-    /* Empty graph */
+    /* Null graph */
     igraph_empty(&graph, 0, IGRAPH_UNDIRECTED);
     igraph_vector_int_init(&types, 0);
     igraph_is_edge_coloring(&graph, &types, &res);

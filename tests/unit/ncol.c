@@ -17,7 +17,6 @@
  */
 
 #include <igraph.h>
-#include <unistd.h>
 #include "test_utilities.h"
 
 int main(void) {
@@ -40,7 +39,7 @@ int main(void) {
     SETVAS(&g_in, "vertex_attr", 2, "vertex_name2");
     SETVAS(&g_in, "vertex_attr", 3, "vertex_name3");
 
-    char filename[] = "ncol.tmp";
+    const char *filename = TEST_TMP_FILE("ncol.tmp");
     file = fopen(filename, "w");
     IGRAPH_ASSERT(file != NULL); /* make sure that the file was created successfully */
 
@@ -63,9 +62,45 @@ int main(void) {
     print_attributes(&g_out);
 
     fclose(file);
-    unlink(filename);
-    igraph_destroy(&g_in);
     igraph_destroy(&g_out);
+
+    /* Predefined names that do not appear in the file must become isolated
+     * vertices, also when they come after the last vertex in the file. */
+    {
+        igraph_strvector_t predefnames;
+
+        file = fopen(filename, "w");
+        IGRAPH_ASSERT(file != NULL);
+        fputs("b c\n", file);
+        fclose(file);
+
+        igraph_strvector_init(&predefnames, 0);
+        igraph_strvector_push_back(&predefnames, "a");
+        igraph_strvector_push_back(&predefnames, "b");
+        igraph_strvector_push_back(&predefnames, "c");
+        igraph_strvector_push_back(&predefnames, "d");
+
+        for (igraph_int_t names = 0; names <= 1; names++) {
+            file = fopen(filename, "r");
+            IGRAPH_ASSERT(file != NULL);
+            igraph_read_graph_ncol(&g_out, file, &predefnames, names,
+                                   IGRAPH_ADD_WEIGHTS_NO, IGRAPH_DIRECTED);
+            fclose(file);
+
+            IGRAPH_ASSERT(igraph_vcount(&g_out) == 4);
+            IGRAPH_ASSERT(igraph_ecount(&g_out) == 1);
+            IGRAPH_ASSERT(IGRAPH_FROM(&g_out, 0) == 1 && IGRAPH_TO(&g_out, 0) == 2);
+            if (names) {
+                IGRAPH_ASSERT(strcmp(VAS(&g_out, "name", 3), "d") == 0);
+            }
+            igraph_destroy(&g_out);
+        }
+
+        igraph_strvector_destroy(&predefnames);
+    }
+
+    remove(filename);
+    igraph_destroy(&g_in);
 
     VERIFY_FINALLY_STACK();
 

@@ -335,16 +335,10 @@ static bool is_intersection_empty(
     for (igraph_int_t i = 0; i < dims; i++) {
         midpoint[i] =  0.5 * (a_centre[i] + b_centre[i]);
     }
-    // Squared radius of the intersection's bounding sphere around the midpoint.
-    // This is the larger of the squared half-height of the intersection,
-    // R^2 - |midpoint - centre|^2 with circle radius R = r * d, and the squared
-    // half-distance d^2 / 4 between a and b. For the perpendicular construction,
-    // the two are mathematically equal, but the former suffers from cancellation
-    // at small beta; for the lune construction, the former is never smaller.
-    igraph_real_t sqr_radius = sqr_dist * r * r;
-    igraph_real_t bounding_sqr_radius = std::max(sqr_radius - vec_vec_sqr_dist(midpoint, a_centre), 0.25 * sqr_dist);
+    // squared half-height of lune
+    igraph_real_t lune_height = sqr_dist * r * r - vec_vec_sqr_dist(midpoint, a_centre);
     igraph_real_t tol = is_closed ? 1 + TOLERANCE : 1 - TOLERANCE;
-    IntersectionCounts intersections(bounding_sqr_radius * tol * tol, sqr_radius * tol * tol, true, a, b, a_centre, b_centre, points);
+    IntersectionCounts intersections(lune_height * tol * tol, sqr_dist * r * r * tol * tol, true, a, b, a_centre, b_centre, points);
 
     tree.findNeighbors(intersections, midpoint.data());
     return intersections.size() == 0;
@@ -418,12 +412,16 @@ static igraph_error_t filter_edges(igraph_vector_int_t *edges, const igraph_matr
  * The Gabriel graph is a special case of beta skeleton where <code>β = 1</code>.
  *
  * </para><para>
- * The Relative Neighborhood graph is a special case of beta skeleton where
- * β approaches
+ * The relative neighborhood graph is the limit of the beta skeleton as β
+ * approaches 2 from below. It differs from the <code>β = 2</code> skeleton
+ * only when a third point lies exactly on the boundary of the lune, as with
+ * three points forming an equilateral triangle. See
+ * \ref igraph_relative_neighborhood_graph() for details.
  *
  * \param graph A pointer to the graph that will be created.
  * \param points A matrix containing the points that will be used to create the
  *     graph. Each row is a point; dimensionality is inferred from the column count.
+ * \param beta A positive real value used to parameterize the graph.
  *
  * \return Error code.
  *

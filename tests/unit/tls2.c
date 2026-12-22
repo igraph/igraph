@@ -193,6 +193,7 @@ int main(void) {
     data1 = { &m1, &result1, &steps_cond, &steps_mutex, &steps1, &steps2 },
     data2 = { &m2, &result2, &steps_cond, &steps_mutex, &steps2, &steps1 };
     int i, j;
+    igraph_int_t nrow1, nrow2;
 
     /* Skip if igraph is not thread safe */
     if (!IGRAPH_THREAD_SAFE) {
@@ -201,19 +202,21 @@ int main(void) {
 
     igraph_matrix_init(&m1, 10, 10);
     igraph_matrix_init(&m2, 10, 10);
-    igraph_vector_init(&result1, igraph_matrix_nrow(&m1));
-    igraph_vector_init(&result2, igraph_matrix_nrow(&m2));
+    nrow1 = igraph_matrix_nrow(&m1);
+    nrow2 = igraph_matrix_nrow(&m2);
+    igraph_vector_init(&result1, nrow1);
+    igraph_vector_init(&result2, nrow2);
 
     igraph_rng_seed(igraph_rng_default(), 42);
 
-    for (i = 0; i < igraph_matrix_nrow(&m1); i++) {
+    for (i = 0; i < nrow1; i++) {
         for (j = 0; j <= i; j++) {
             MATRIX(m1, i, j) = MATRIX(m1, j, i) =
                                    igraph_rng_get_integer(igraph_rng_default(), 0, 10);
         }
     }
 
-    for (i = 0; i < igraph_matrix_nrow(&m2); i++) {
+    for (i = 0; i < nrow2; i++) {
         for (j = 0; j <= i; j++) {
             MATRIX(m2, i, j) = MATRIX(m2, j, i) =
                                    igraph_rng_get_integer(igraph_rng_default(), 0, 10);

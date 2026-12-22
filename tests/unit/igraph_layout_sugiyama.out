@@ -167,3 +167,34 @@ Path graph with two shortcuts, undirected, opposite layer order
                1        1 ]
 }
 
+Directed cycle, edge 0 flipped
+[      0.5        0
+         0        1
+         0        2
+       0.5        3 ]
+{
+   0:
+      [        1        2
+               1        1 ]
+   1: [ 0-by-2 ]
+   2: [ 0-by-2 ]
+   3: [ 0-by-2 ]
+}
+
+Two components with long edges and an isolated vertex
+[      0.5        1
+         0        2
+       0.5        3
+       2.5        2
+         2        3
+       2.5        4
+         4        0 ]
+{
+   0: [ 0-by-2 ]
+   1: [ 0-by-2 ]
+   2: [        1        2 ]
+   3: [ 0-by-2 ]
+   4: [ 0-by-2 ]
+   5: [        3        3 ]
+}
+

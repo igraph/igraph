@@ -49,7 +49,8 @@ int main(void) {
                  3, 4,
                  -1);
     igraph_decompose(&g, &complist, IGRAPH_STRONG, 3, 2);
-    for (i = 0; i < igraph_graph_list_size(&complist); i++) {
+    const igraph_int_t component_count = igraph_graph_list_size(&complist);
+    for (i = 0; i < component_count; i++) {
         print_graph(igraph_graph_list_get_ptr(&complist, i));
     }
     igraph_destroy(&g);

@@ -28,6 +28,7 @@
 #include "igraph_memory.h"
 
 #include "graph/attributes.h"
+#include "math/safe_intop.h"
 
 /**
  * \function igraph_connect_neighborhood
@@ -215,23 +216,29 @@ igraph_error_t igraph_graph_power(const igraph_t *graph, igraph_t *res,
     }
 
     IGRAPH_CHECK(igraph_empty(res, no_of_nodes, dir));
+    IGRAPH_FINALLY(igraph_destroy, res);
     IGRAPH_CHECK(igraph_i_attribute_copy(res, graph, true, true, /* edges= */ false));
     if (order == 0) {
+        IGRAPH_FINALLY_CLEAN(1);
         return IGRAPH_SUCCESS;
     }
+
+    /* The first loop below adds at most no_of_edges edges; reserve space for them.
+     * 'edges' is put on the finally stack before 'al' because 'al' is destroyed first. */
+    igraph_int_t edges_size;
+    IGRAPH_SAFE_MULT(no_of_edges, 2, &edges_size);
+    IGRAPH_VECTOR_INT_INIT_FINALLY(&edges, 0);
+    IGRAPH_CHECK(igraph_vector_int_reserve(&edges, edges_size));
 
     /* Initialize res with a copy of the graph, but with multi-edges and self-loops removed.
      * Also convert the graph to undirected if this is requested. */
     IGRAPH_CHECK(igraph_adjlist_init(graph, &al, mode, IGRAPH_NO_LOOPS, IGRAPH_NO_MULTIPLE));
     IGRAPH_FINALLY(igraph_adjlist_destroy, &al);
 
-    /* Reserve initial space for no_of_edges. */
-    IGRAPH_VECTOR_INT_INIT_FINALLY(&edges, no_of_edges);
-    igraph_vector_int_clear(&edges);
-
     for (igraph_int_t i = 0; i < no_of_nodes; i++) {
         igraph_vector_int_t *tmp = igraph_adjlist_get(&al, i);
-        for (igraph_int_t j = 0; j < igraph_vector_int_size(tmp); j++) {
+        const igraph_int_t neighbor_count = igraph_vector_int_size(tmp);
+        for (igraph_int_t j = 0; j < neighbor_count; j++) {
             if (dir || i < VECTOR(*tmp)[j]) {
                 igraph_vector_int_push_back(&edges, i); /* initial space reserved */
                 igraph_vector_int_push_back(&edges, VECTOR(*tmp)[j]); /* initial space reserved */
@@ -312,7 +319,7 @@ igraph_error_t igraph_graph_power(const igraph_t *graph, igraph_t *res,
     IGRAPH_CHECK(igraph_add_edges(res, &edges, 0));
 
     igraph_vector_int_destroy(&edges);
-    IGRAPH_FINALLY_CLEAN(1);
+    IGRAPH_FINALLY_CLEAN(2); /* +1 for res */
 
     return IGRAPH_SUCCESS;
 }

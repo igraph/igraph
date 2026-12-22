@@ -174,7 +174,7 @@ igraph_error_t igraph_spanner(const igraph_t *graph, igraph_vector_int_t *spanne
     }
 
     /* Test validity of stretch factor */
-    if (stretch < 1) {
+    if (!(stretch >= 1)) {
         IGRAPH_ERROR("Stretch factor must be at least 1.", IGRAPH_EINVAL);
     }
 

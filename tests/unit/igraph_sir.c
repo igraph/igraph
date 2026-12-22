@@ -43,7 +43,8 @@ void print_result(igraph_t *g, igraph_real_t beta, igraph_real_t gamma, igraph_i
     igraph_vector_ptr_t result;
     igraph_vector_ptr_init(&result, 0);
     IGRAPH_ASSERT(igraph_sir(g, beta, gamma, no_sim, &result) == IGRAPH_SUCCESS);
-    for (igraph_int_t i = 0; i < igraph_vector_ptr_size(&result); i++) {
+    const igraph_int_t result_count = igraph_vector_ptr_size(&result);
+    for (igraph_int_t i = 0; i < result_count; i++) {
         print_sir(VECTOR(result)[i]);
         igraph_sir_destroy(VECTOR(result)[i]);
     }

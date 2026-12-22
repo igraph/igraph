@@ -21,7 +21,7 @@
 
 #include "igraph_constructors.h"
 
-#include "internal/hacks.h" /* strcasecmp */
+#include "internal/utils.h" /* igraph_i_strcasecmp_ascii */
 
 const igraph_int_t igraph_i_famous_bull[] = {
     5, 5, 0,
@@ -424,72 +424,72 @@ static igraph_error_t igraph_i_famous(igraph_t *graph, const igraph_int_t *data)
 
 igraph_error_t igraph_famous(igraph_t *graph, const char *name) {
 
-    if (!strcasecmp(name, "bull")) {
+    if (!igraph_i_strcasecmp_ascii(name, "bull")) {
         return igraph_i_famous(graph, igraph_i_famous_bull);
-    } else if (!strcasecmp(name, "chvatal")) {
+    } else if (!igraph_i_strcasecmp_ascii(name, "chvatal")) {
         return igraph_i_famous(graph, igraph_i_famous_chvatal);
-    } else if (!strcasecmp(name, "coxeter")) {
+    } else if (!igraph_i_strcasecmp_ascii(name, "coxeter")) {
         return igraph_i_famous(graph, igraph_i_famous_coxeter);
-    } else if (!strcasecmp(name, "cubical")) {
+    } else if (!igraph_i_strcasecmp_ascii(name, "cubical")) {
         return igraph_i_famous(graph, igraph_i_famous_cubical);
-    } else if (!strcasecmp(name, "diamond")) {
+    } else if (!igraph_i_strcasecmp_ascii(name, "diamond")) {
         return igraph_i_famous(graph, igraph_i_famous_diamond);
-    } else if (!strcasecmp(name, "dodecahedral") ||
-               !strcasecmp(name, "dodecahedron")) {
+    } else if (!igraph_i_strcasecmp_ascii(name, "dodecahedral") ||
+               !igraph_i_strcasecmp_ascii(name, "dodecahedron")) {
         return igraph_i_famous(graph, igraph_i_famous_dodecahedron);
-    } else if (!strcasecmp(name, "folkman")) {
+    } else if (!igraph_i_strcasecmp_ascii(name, "folkman")) {
         return igraph_i_famous(graph, igraph_i_famous_folkman);
-    } else if (!strcasecmp(name, "franklin")) {
+    } else if (!igraph_i_strcasecmp_ascii(name, "franklin")) {
         return igraph_i_famous(graph, igraph_i_famous_franklin);
-    } else if (!strcasecmp(name, "frucht")) {
+    } else if (!igraph_i_strcasecmp_ascii(name, "frucht")) {
         return igraph_i_famous(graph, igraph_i_famous_frucht);
-    } else if (!strcasecmp(name, "grotzsch") ||
-               !strcasecmp(name, "groetzsch")) {
+    } else if (!igraph_i_strcasecmp_ascii(name, "grotzsch") ||
+               !igraph_i_strcasecmp_ascii(name, "groetzsch")) {
         return igraph_i_famous(graph, igraph_i_famous_grotzsch);
-    } else if (!strcasecmp(name, "heawood")) {
+    } else if (!igraph_i_strcasecmp_ascii(name, "heawood")) {
         return igraph_i_famous(graph, igraph_i_famous_heawood);
-    } else if (!strcasecmp(name, "herschel")) {
+    } else if (!igraph_i_strcasecmp_ascii(name, "herschel")) {
         return igraph_i_famous(graph, igraph_i_famous_herschel);
-    } else if (!strcasecmp(name, "house")) {
+    } else if (!igraph_i_strcasecmp_ascii(name, "house")) {
         return igraph_i_famous(graph, igraph_i_famous_house);
-    } else if (!strcasecmp(name, "housex")) {
+    } else if (!igraph_i_strcasecmp_ascii(name, "housex")) {
         return igraph_i_famous(graph, igraph_i_famous_housex);
-    } else if (!strcasecmp(name, "icosahedral") ||
-               !strcasecmp(name, "icosahedron")) {
+    } else if (!igraph_i_strcasecmp_ascii(name, "icosahedral") ||
+               !igraph_i_strcasecmp_ascii(name, "icosahedron")) {
         return igraph_i_famous(graph, igraph_i_famous_icosahedron);
-    } else if (!strcasecmp(name, "krackhardt_kite")) {
+    } else if (!igraph_i_strcasecmp_ascii(name, "krackhardt_kite")) {
         return igraph_i_famous(graph, igraph_i_famous_krackhardt_kite);
-    } else if (!strcasecmp(name, "levi")) {
+    } else if (!igraph_i_strcasecmp_ascii(name, "levi")) {
         return igraph_i_famous(graph, igraph_i_famous_levi);
-    } else if (!strcasecmp(name, "mcgee")) {
+    } else if (!igraph_i_strcasecmp_ascii(name, "mcgee")) {
         return igraph_i_famous(graph, igraph_i_famous_mcgee);
-    } else if (!strcasecmp(name, "meredith")) {
+    } else if (!igraph_i_strcasecmp_ascii(name, "meredith")) {
         return igraph_i_famous(graph, igraph_i_famous_meredith);
-    } else if (!strcasecmp(name, "noperfectmatching")) {
+    } else if (!igraph_i_strcasecmp_ascii(name, "noperfectmatching")) {
         return igraph_i_famous(graph, igraph_i_famous_noperfectmatching);
-    } else if (!strcasecmp(name, "nonline")) {
+    } else if (!igraph_i_strcasecmp_ascii(name, "nonline")) {
         return igraph_i_famous(graph, igraph_i_famous_nonline);
-    } else if (!strcasecmp(name, "octahedral") ||
-               !strcasecmp(name, "octahedron")) {
+    } else if (!igraph_i_strcasecmp_ascii(name, "octahedral") ||
+               !igraph_i_strcasecmp_ascii(name, "octahedron")) {
         return igraph_i_famous(graph, igraph_i_famous_octahedron);
-    } else if (!strcasecmp(name, "petersen")) {
+    } else if (!igraph_i_strcasecmp_ascii(name, "petersen")) {
         return igraph_i_famous(graph, igraph_i_famous_petersen);
-    } else if (!strcasecmp(name, "robertson")) {
+    } else if (!igraph_i_strcasecmp_ascii(name, "robertson")) {
         return igraph_i_famous(graph, igraph_i_famous_robertson);
-    } else if (!strcasecmp(name, "smallestcyclicgroup")) {
+    } else if (!igraph_i_strcasecmp_ascii(name, "smallestcyclicgroup")) {
         return igraph_i_famous(graph, igraph_i_famous_smallestcyclicgroup);
-    } else if (!strcasecmp(name, "tetrahedral") ||
-               !strcasecmp(name, "tetrahedron")) {
+    } else if (!igraph_i_strcasecmp_ascii(name, "tetrahedral") ||
+               !igraph_i_strcasecmp_ascii(name, "tetrahedron")) {
         return igraph_i_famous(graph, igraph_i_famous_tetrahedron);
-    } else if (!strcasecmp(name, "thomassen")) {
+    } else if (!igraph_i_strcasecmp_ascii(name, "thomassen")) {
         return igraph_i_famous(graph, igraph_i_famous_thomassen);
-    } else if (!strcasecmp(name, "tutte")) {
+    } else if (!igraph_i_strcasecmp_ascii(name, "tutte")) {
         return igraph_i_famous(graph, igraph_i_famous_tutte);
-    } else if (!strcasecmp(name, "uniquely3colorable")) {
+    } else if (!igraph_i_strcasecmp_ascii(name, "uniquely3colorable")) {
         return igraph_i_famous(graph, igraph_i_famous_uniquely3colorable);
-    } else if (!strcasecmp(name, "walther")) {
+    } else if (!igraph_i_strcasecmp_ascii(name, "walther")) {
         return igraph_i_famous(graph, igraph_i_famous_walther);
-    } else if (!strcasecmp(name, "zachary")) {
+    } else if (!igraph_i_strcasecmp_ascii(name, "zachary")) {
         return igraph_i_famous(graph, igraph_i_famous_zachary);
     }
 

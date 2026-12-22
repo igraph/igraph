@@ -71,6 +71,12 @@ int main(void) {
 
     igraph_destroy(&g);
 
+    /* Self-loops must not affect the result. */
+    igraph_small(&g, 4, IGRAPH_UNDIRECTED, 3, 0, 2, 0, 0, 0, 2, 2, -1);
+    igraph_independence_number(&g, &alpha);
+    printf("alpha=%" IGRAPH_PRId "\n", alpha);
+    igraph_destroy(&g);
+
     igraph_vector_int_list_destroy(&result);
 
     return 0;

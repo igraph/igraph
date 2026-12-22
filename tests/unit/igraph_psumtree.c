@@ -160,7 +160,8 @@ int main(void) {
     }
 
     /* Test query */
-    for (i = 0; i < igraph_psumtree_size(&tree); i++) {
+    const igraph_int_t tree_size = igraph_psumtree_size(&tree);
+    for (i = 0; i < tree_size; i++) {
         if (i % 2 == 0 && igraph_psumtree_get(&tree, i) != 2) {
             return 11;
         }

@@ -22,6 +22,7 @@
 
 #include "igraph_lapack.h"
 #include "linalg/lapack_internal.h"
+#include "linalg/linalg_common.h"
 
 #include <limits.h>
 
@@ -105,12 +106,10 @@ igraph_error_t igraph_lapack_dgetrf(igraph_matrix_t *a, igraph_vector_int_t *ipi
     int lda;
     igraph_vector_fortran_int_t vipiv;
 
-    if (igraph_matrix_nrow(a) > INT_MAX) {
-        IGRAPH_ERROR("Number of rows in matrix too large for LAPACK.", IGRAPH_EOVERFLOW);
-    }
-    if (igraph_matrix_ncol(a) > INT_MAX) {
-        IGRAPH_ERROR("Number of columns in matrix too large for LAPACK.", IGRAPH_EOVERFLOW);
-    }
+    IGRAPH_I_LINALG_CHECK_MATRIX(igraph_matrix_nrow(a), igraph_matrix_ncol(a), "LAPACK");
+#ifdef INTERNAL_LAPACK
+    IGRAPH_I_LINALG_CHECK_MATRIX_SIZE(igraph_matrix_nrow(a), igraph_matrix_ncol(a), "LAPACK");
+#endif
 
     m = (int) igraph_matrix_nrow(a);
     n = (int) igraph_matrix_ncol(a);
@@ -194,12 +193,12 @@ igraph_error_t igraph_lapack_dgetrs(igraph_bool_t transpose, const igraph_matrix
     int info;
     igraph_vector_fortran_int_t vipiv;
 
-    if (igraph_matrix_nrow(a) > INT_MAX) {
-        IGRAPH_ERROR("Number of rows in matrix too large for LAPACK.", IGRAPH_EOVERFLOW);
-    }
-    if (igraph_matrix_ncol(a) > INT_MAX) {
-        IGRAPH_ERROR("Number of columns in matrix too large for LAPACK.", IGRAPH_EOVERFLOW);
-    }
+    IGRAPH_I_LINALG_CHECK_MATRIX(igraph_matrix_nrow(a), igraph_matrix_ncol(a), "LAPACK");
+    IGRAPH_I_LINALG_CHECK_MATRIX(igraph_matrix_nrow(b), igraph_matrix_ncol(b), "LAPACK");
+#ifdef INTERNAL_LAPACK
+    IGRAPH_I_LINALG_CHECK_MATRIX_SIZE(igraph_matrix_nrow(a), igraph_matrix_ncol(a), "LAPACK");
+    IGRAPH_I_LINALG_CHECK_MATRIX_SIZE(igraph_matrix_nrow(b), igraph_matrix_ncol(b), "LAPACK");
+#endif
 
     n = (int) igraph_matrix_nrow(a);
     nrhs = (int) igraph_matrix_ncol(b);
@@ -306,12 +305,12 @@ igraph_error_t igraph_lapack_dgetrs(igraph_bool_t transpose, const igraph_matrix
 igraph_error_t igraph_lapack_dgesv(igraph_matrix_t *a, igraph_vector_int_t *ipiv,
                                    igraph_matrix_t *b, int *info) {
 
-    if (igraph_matrix_nrow(a) > INT_MAX) {
-        IGRAPH_ERROR("Number of rows in matrix too large for LAPACK.", IGRAPH_EOVERFLOW);
-    }
-    if (igraph_matrix_ncol(a) > INT_MAX) {
-        IGRAPH_ERROR("Number of columns in matrix too large for LAPACK.", IGRAPH_EOVERFLOW);
-    }
+    IGRAPH_I_LINALG_CHECK_MATRIX(igraph_matrix_nrow(a), igraph_matrix_ncol(a), "LAPACK");
+    IGRAPH_I_LINALG_CHECK_MATRIX(igraph_matrix_nrow(b), igraph_matrix_ncol(b), "LAPACK");
+#ifdef INTERNAL_LAPACK
+    IGRAPH_I_LINALG_CHECK_MATRIX_SIZE(igraph_matrix_nrow(a), igraph_matrix_ncol(a), "LAPACK");
+    IGRAPH_I_LINALG_CHECK_MATRIX_SIZE(igraph_matrix_nrow(b), igraph_matrix_ncol(b), "LAPACK");
+#endif
     int n = (int) igraph_matrix_nrow(a);
     int nrhs = (int) igraph_matrix_ncol(b);
     int lda = n > 0 ? n : 1;
@@ -446,9 +445,10 @@ igraph_error_t igraph_lapack_dsyevr(const igraph_matrix_t *A,
 
     igraph_matrix_t Acopy;
     char jobz = vectors ? 'V' : 'N', range, uplo = 'U';
-    if (igraph_matrix_nrow(A) > INT_MAX) {
-        IGRAPH_ERROR("Number of rows in matrix too large for LAPACK.", IGRAPH_EOVERFLOW);
-    }
+    IGRAPH_I_LINALG_CHECK_MATRIX(igraph_matrix_nrow(A), igraph_matrix_ncol(A), "LAPACK");
+#ifdef INTERNAL_LAPACK
+    IGRAPH_I_LINALG_CHECK_MATRIX_SIZE(igraph_matrix_nrow(A), igraph_matrix_ncol(A), "LAPACK");
+#endif
     int n = (int) igraph_matrix_nrow(A), lda = n, ldz = n;
     int m, info;
     igraph_vector_t *myvalues = values, vvalues;
@@ -637,9 +637,10 @@ igraph_error_t igraph_lapack_dgeev(const igraph_matrix_t *A,
     char jobvr = vectorsright ? 'V' : 'N';
     igraph_real_t dummy;   /* to prevent some Clang sanitizer warnings */
 
-    if (igraph_matrix_nrow(A) > INT_MAX) {
-        IGRAPH_ERROR("Number of rows in matrix too large for LAPACK.", IGRAPH_EOVERFLOW);
-    }
+    IGRAPH_I_LINALG_CHECK_MATRIX(igraph_matrix_nrow(A), igraph_matrix_ncol(A), "LAPACK");
+#ifdef INTERNAL_LAPACK
+    IGRAPH_I_LINALG_CHECK_MATRIX_SIZE(igraph_matrix_nrow(A), igraph_matrix_ncol(A), "LAPACK");
+#endif
     int n = (int) igraph_matrix_nrow(A);
     int lda = n, ldvl = n, ldvr = n, lwork = -1;
     igraph_vector_t work;
@@ -853,9 +854,10 @@ igraph_error_t igraph_lapack_dgeevx(igraph_lapack_dgeevx_balance_t balance,
     char jobvl = vectorsleft  ? 'V' : 'N';
     char jobvr = vectorsright ? 'V' : 'N';
     char sense;
-    if (igraph_matrix_nrow(A) > INT_MAX) {
-        IGRAPH_ERROR("Number of rows in matrix too large for LAPACK.", IGRAPH_EOVERFLOW);
-    }
+    IGRAPH_I_LINALG_CHECK_MATRIX(igraph_matrix_nrow(A), igraph_matrix_ncol(A), "LAPACK");
+#ifdef INTERNAL_LAPACK
+    IGRAPH_I_LINALG_CHECK_MATRIX_SIZE(igraph_matrix_nrow(A), igraph_matrix_ncol(A), "LAPACK");
+#endif
     int n = (int) igraph_matrix_nrow(A);
     int lda = n, ldvl = n, ldvr = n, lwork = -1;
     igraph_vector_t work;
@@ -904,6 +906,14 @@ igraph_error_t igraph_lapack_dgeevx(igraph_lapack_dgeevx_balance_t balance,
         sense = 'V';
     } else {
         sense = 'B';
+    }
+
+    /* With sense 'V' or 'B', dgeevx needs n * (n + 6) workspace elements, a
+     * count that must fit into an int. */
+    if (rcondv && (int64_t) n * ((int64_t) n + 6) > INT_MAX) {
+        IGRAPH_ERRORF("Matrix of size %d by %d is too large for computing "
+                      "eigenvector condition numbers with LAPACK.",
+                      IGRAPH_EOVERFLOW, n, n);
     }
 
     IGRAPH_CHECK(igraph_matrix_init_copy(&Acopy, A));
@@ -996,9 +1006,10 @@ igraph_error_t igraph_lapack_dgehrd(const igraph_matrix_t *A,
                          int ilo, int ihi,
                          igraph_matrix_t *result) {
 
-    if (igraph_matrix_nrow(A) > INT_MAX) {
-        IGRAPH_ERROR("Number of rows in matrix too large for LAPACK.", IGRAPH_EOVERFLOW);
-    }
+    IGRAPH_I_LINALG_CHECK_MATRIX(igraph_matrix_nrow(A), igraph_matrix_ncol(A), "LAPACK");
+#ifdef INTERNAL_LAPACK
+    IGRAPH_I_LINALG_CHECK_MATRIX_SIZE(igraph_matrix_nrow(A), igraph_matrix_ncol(A), "LAPACK");
+#endif
     int n = (int) igraph_matrix_nrow(A);
     int lda = n;
     int lwork = -1;

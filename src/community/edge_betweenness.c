@@ -139,11 +139,11 @@ static igraph_error_t igraph_i_community_eb_get_merges2(const igraph_t *graph,
                                            use_directed, &actmod));
             if (modularity) {
                 VECTOR(*modularity)[midx + 1] = actmod;
-                if (actmod > maxmod) {
-                    maxmod = actmod;
-                    if (membership) {
-                        IGRAPH_CHECK(igraph_vector_int_update(membership, &mymembership));
-                    }
+            }
+            if (actmod > maxmod) {
+                maxmod = actmod;
+                if (membership) {
+                    IGRAPH_CHECK(igraph_vector_int_update(membership, &mymembership));
                 }
             }
 
@@ -353,6 +353,13 @@ static igraph_int_t igraph_i_which_max_active_ratio(
  * algorithm.
  *
  * </para><para>
+ * This method is primarily provided for its educational value, for
+ * reproducibility, and for historical interest, as it is among the first
+ * community detection methods developed for complex networks. It is not
+ * recommended for modern data analysis work: it is slow and performs
+ * worse on benchmarks than more recent methods.
+ *
+ * </para><para>
  * The idea behind this method is that the betweenness of the edges connecting
  * two communities is typically high, as many of the shortest paths between
  * vertices in separate communities pass through them. The algorithm
@@ -380,7 +387,7 @@ static igraph_int_t igraph_i_which_max_active_ratio(
  * calculations while computing betweenness values.
  *
  * </para><para>
- * Note: In igraph 0.10, this function interpreted weights in a different,
+ * Note: Before igraph 1.0, this function interpreted weights in a different,
  * erroneous way, and issued a warning when weights were used. Please
  * see https://github.com/igraph/igraph/issues/2229 for additional details.
  *
@@ -415,7 +422,7 @@ static igraph_int_t igraph_i_which_max_active_ratio(
  *     zero. See \ref igraph_community_to_membership() for details. The
  *     matrix will be resized as needed.
  * \param bridges Pointer to an initialized vector or \c NULL. If not
- *     \c NULL then the indices into \p result of all edges which caused
+ *     \c NULL then the indices into \p removed_edges of all edges which caused
  *     one of the \p merges will be put here. This is equivalent to all edge removals
  *     which separated the network into more components, in reverse order.
  * \param modularity If not a null pointer, then the modularity values

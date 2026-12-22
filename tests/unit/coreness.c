@@ -56,7 +56,8 @@ void validate_coreness(
         igraph_vs_destroy(&vs);
 
         igraph_degree(&subgraph, &degree, igraph_vss_all(), mode, IGRAPH_LOOPS_TWICE);
-        for (j = 0; j < igraph_vcount(&subgraph); j++) {
+        const igraph_int_t subgraph_vcount = igraph_vcount(&subgraph);
+        for (j = 0; j < subgraph_vcount; j++) {
             IGRAPH_ASSERT(VECTOR(degree)[j] >= i);
         }
 
@@ -155,8 +156,8 @@ int main(void) {
 
     igraph_rng_seed(igraph_rng_default(), 137);
 
-    /* Empty and singleton graph */
-    printf("Empty graph.\n");
+    /* Null and singleton graph */
+    printf("Null graph.\n");
     igraph_empty(&g, 0, IGRAPH_UNDIRECTED);
     test_graph(&g, /* print = */ 1);
     igraph_destroy(&g);

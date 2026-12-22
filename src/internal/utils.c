@@ -222,3 +222,33 @@ igraph_error_t igraph_i_vector_int_shuffle_pairs(igraph_vector_int_t *pairs) {
 
     return IGRAPH_SUCCESS;
 }
+
+static int ascii_tolower(char c) {
+    return (c >= 'A' && c <= 'Z') ? c - 'A' + 'a' : (unsigned char) c;
+}
+
+/**
+ * Locale-independent strncasecmp() that ignores case only for ASCII letters.
+ *
+ * strncasecmp() depends on the current locale: e.g. in a Turkish locale,
+ * it does not consider 'I' and 'i' equal.
+ */
+int igraph_i_strncasecmp_ascii(const char *s1, const char *s2, size_t n) {
+    for (size_t i = 0; i < n; i++) {
+        const int c1 = ascii_tolower(s1[i]), c2 = ascii_tolower(s2[i]);
+        if (c1 != c2) {
+            return c1 - c2;
+        }
+        if (c1 == '\0') {
+            break;
+        }
+    }
+    return 0;
+}
+
+/**
+ * Locale-independent strcasecmp() that ignores case only for ASCII letters.
+ */
+int igraph_i_strcasecmp_ascii(const char *s1, const char *s2) {
+    return igraph_i_strncasecmp_ascii(s1, s2, SIZE_MAX);
+}

@@ -465,7 +465,7 @@ igraph_error_t igraph_personalized_pagerank(
         igraph_pagerank_algo_t algo,
         igraph_arpack_options_t *options) {
 
-    if (damping < 0.0 || damping > 1.0) {
+    if (!(damping >= 0.0 && damping <= 1.0)) {
         IGRAPH_ERROR("The PageRank damping factor must be in the range [0,1].", IGRAPH_EINVAL);
     }
 
@@ -573,7 +573,11 @@ static igraph_error_t igraph_i_personalized_pagerank_arpack(const igraph_t *grap
 
     if (reset) {
         reset_sum = igraph_vector_sum(reset);
-        if (no_of_nodes > 0 && reset_sum == 0) {
+    }
+
+    /* The reset vector of the null graph is empty, so only check it for non-null graphs. */
+    if (reset && no_of_nodes > 0) {
+        if (reset_sum == 0) {
             IGRAPH_ERROR("The sum of the elements in the reset vector must not be zero.", IGRAPH_EINVAL);
         }
 

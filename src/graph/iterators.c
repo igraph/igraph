@@ -448,7 +448,7 @@ igraph_error_t igraph_vs_vector_copy(igraph_vs_t *vs, const igraph_vector_int_t 
  * \brief Vertex set, an interval of vertices.
  *
  * Creates a vertex selector containing all vertices with vertex ID
- * equal to or bigger than \p from and smaller than \p to. Note that the
+ * equal to or bigger than \p start and smaller than \p end. Note that the
  * interval is closed from the left and open from the right, following C
  * conventions.
  *
@@ -575,7 +575,7 @@ igraph_error_t igraph_vs_copy(igraph_vs_t* dest, const igraph_vs_t* src) {
     case IGRAPH_VS_VECTOR:
         vec = IGRAPH_CALLOC(1, igraph_vector_int_t);
         IGRAPH_CHECK_OOM(vec, "Cannot copy vertex selector.");
-        IGRAPH_FINALLY(igraph_free, &vec);
+        IGRAPH_FINALLY(igraph_free, vec);
         IGRAPH_CHECK(igraph_vector_int_init_copy(vec, src->data.vecptr));
         dest->data.vecptr = vec;
         IGRAPH_FINALLY_CLEAN(1); /* ownership of vec taken by 'dest' */
@@ -590,6 +590,9 @@ igraph_error_t igraph_vs_copy(igraph_vs_t* dest, const igraph_vs_t* src) {
 /**
  * \function igraph_vs_type
  * \brief Returns the type of the vertex selector.
+ *
+ * \param vs The vertex selector.
+ * \return The type of the vertex selector.
  */
 igraph_vs_type_t igraph_vs_type(const igraph_vs_t *vs) {
     return vs->type;
@@ -1148,7 +1151,7 @@ igraph_es_t igraph_ess_vector(const igraph_vector_int_t *v) {
  * \brief Edge selector, a sequence of edge IDs.
  *
  * Creates an edge selector containing all edges with edge ID
- * equal to or bigger than \p from and smaller than \p to. Note that the
+ * equal to or bigger than \p start and smaller than \p end. Note that the
  * interval is closed from the left and open from the right, following C
  * conventions.
  *
@@ -1464,7 +1467,7 @@ igraph_error_t igraph_es_copy(igraph_es_t* dest, const igraph_es_t* src) {
     case IGRAPH_ES_VECTOR:
         vec = IGRAPH_CALLOC(1, igraph_vector_int_t);
         IGRAPH_CHECK_OOM(vec, "Cannot copy edge selector.");
-        IGRAPH_FINALLY(igraph_free, &vec);
+        IGRAPH_FINALLY(igraph_free, vec);
         IGRAPH_CHECK(igraph_vector_int_init_copy(vec, src->data.vecptr));
         dest->data.vecptr = vec;
         IGRAPH_FINALLY_CLEAN(1); /* ownership of vec taken by 'dest' */
@@ -1473,7 +1476,7 @@ igraph_error_t igraph_es_copy(igraph_es_t* dest, const igraph_es_t* src) {
     case IGRAPH_ES_PAIRS:
         vec = IGRAPH_CALLOC(1, igraph_vector_int_t);
         IGRAPH_CHECK_OOM(vec, "Cannot copy edge selector.");
-        IGRAPH_FINALLY(igraph_free, &vec);
+        IGRAPH_FINALLY(igraph_free, vec);
         IGRAPH_CHECK(igraph_vector_int_init_copy(vec, src->data.path.ptr));
         dest->data.path.ptr = vec;
         IGRAPH_FINALLY_CLEAN(1); /* ownership of vec taken by 'dest' */
@@ -1516,6 +1519,9 @@ igraph_error_t igraph_es_as_vector(const igraph_t *graph, igraph_es_t es,
 /**
  * \function igraph_es_type
  * \brief Returns the type of the edge selector.
+ *
+ * \param es The edge selector.
+ * \return The type of the edge selector.
  */
 igraph_es_type_t igraph_es_type(const igraph_es_t *es) {
     return es->type;

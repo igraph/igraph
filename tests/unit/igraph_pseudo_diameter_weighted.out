@@ -122,6 +122,9 @@ result: 6, from 0 to 4
 
 result: 6, from 4 to 0
 
+Directed graph where the pseudo-diameter path ends at the start vertex.
+result: 2, from 1 to 0
+
 Weight vector size too small.
 Starting vertex ID too large.
 Negative weight.

@@ -208,10 +208,12 @@ static igraph_error_t triangular_lattice_rectangle_shape(
 static igraph_error_t triangular_lattice_hex_shape(
     igraph_t *graph, igraph_int_t size_x, igraph_int_t size_y,
     igraph_int_t size_z, igraph_bool_t directed, igraph_bool_t mutual) {
-    igraph_int_t row_count = size_y + size_z - 1;
+    igraph_int_t row_count;
     igraph_vector_int_t row_lengths_vector;
     igraph_vector_int_t row_start_vector;
     igraph_int_t i;
+
+    IGRAPH_SAFE_ADD(size_y, size_z - 1, &row_count);
 
     IGRAPH_VECTOR_INT_INIT_FINALLY(&row_lengths_vector, row_count);
     IGRAPH_VECTOR_INT_INIT_FINALLY(&row_start_vector, row_count);
@@ -227,7 +229,7 @@ static igraph_error_t triangular_lattice_hex_shape(
         VECTOR(row_start_vector)[i] = row_start;
 
         if (i < first_threshold) {
-            row_length++;
+            IGRAPH_SAFE_ADD(row_length, 1, &row_length);
             row_start--;
         } else if (i < second_threshold) {
             row_start += sgn_flag;
@@ -278,8 +280,8 @@ static igraph_error_t triangular_lattice_hex_shape(
  * \param mutual Boolean, if the graph is directed this gives whether
  *    to create all connections as mutual.
  * \return Error code:
- *    \c IGRAPH_EINVAL: The size of \p dims must be either 1, 2, or 3 with all
- *    the components at least 1.
+ *    \c IGRAPH_EINVAL: The size of \p dims is not 1, 2 or 3, or some
+ *    dimensions are negative.
  *
  * \sa \ref igraph_hexagonal_lattice() and \ref igraph_square_lattice() for creating
  * other types of lattices; \ref igraph_regular_tree() to create a Bethe lattice.
@@ -290,11 +292,16 @@ static igraph_error_t triangular_lattice_hex_shape(
 igraph_error_t igraph_triangular_lattice(
         igraph_t *graph, const igraph_vector_int_t *dims,
         igraph_bool_t directed, igraph_bool_t mutual) {
-    igraph_int_t num_dims = igraph_vector_int_size(dims);
-    if (igraph_vector_int_any_smaller(dims, 0)) {
-        IGRAPH_ERROR("Invalid dimension vector.", IGRAPH_EINVAL);
+    const igraph_int_t num_dims = igraph_vector_int_size(dims);
+    if (num_dims < 1 || num_dims > 3) {
+        IGRAPH_ERRORF(
+            "The size of the dimension vector must be 1, 2 or 3, got %" IGRAPH_PRId ".",
+            IGRAPH_EINVAL, num_dims);
     }
-    /* If a coordinate of dims is 0 the result is an empty graph. */
+    if (igraph_vector_int_any_smaller(dims, 0)) {
+        IGRAPH_ERROR("Lattice dimensions must not be negative.", IGRAPH_EINVAL);
+    }
+    /* If a coordinate of dims is 0 the result is the null graph. */
     if (igraph_vector_int_contains(dims, 0)) {
         return igraph_empty(graph, 0, directed);
     }
@@ -310,9 +317,7 @@ igraph_error_t igraph_triangular_lattice(
         IGRAPH_CHECK(triangular_lattice_hex_shape(graph, VECTOR(*dims)[0], VECTOR(*dims)[1], VECTOR(*dims)[2], directed, mutual));
         break;
     default:
-        IGRAPH_ERRORF(
-            "The size of the dimension vector must be 1, 2 or 3, got %" IGRAPH_PRId ".",
-            IGRAPH_EINVAL, num_dims);
+        IGRAPH_FATAL("Unexpected dimension vector size.");
     }
 
     return IGRAPH_SUCCESS;
@@ -480,10 +485,12 @@ static igraph_error_t hexagonal_lattice_hex_shape(
     igraph_t *graph, igraph_int_t size_x, igraph_int_t size_y,
     igraph_int_t size_z, igraph_bool_t directed, igraph_bool_t mutual
 ) {
-    igraph_int_t row_count = size_y + size_z;
+    igraph_int_t row_count;
     igraph_vector_int_t row_lengths_vector;
     igraph_vector_int_t row_start_vector;
     igraph_int_t i;
+
+    IGRAPH_SAFE_ADD(size_y, size_z, &row_count);
 
     IGRAPH_VECTOR_INT_INIT_FINALLY(&row_lengths_vector, row_count);
     IGRAPH_VECTOR_INT_INIT_FINALLY(&row_start_vector, row_count);
@@ -503,7 +510,7 @@ static igraph_error_t hexagonal_lattice_hex_shape(
         VECTOR(row_start_vector)[i] = row_start;
 
         if (i < first_threshold) {
-            row_length += 2;
+            IGRAPH_SAFE_ADD(row_length, 2, &row_length);
             row_start -= 2;
         } else if (i < second_threshold) {
             row_start += sgn_flag;
@@ -512,10 +519,10 @@ static igraph_error_t hexagonal_lattice_hex_shape(
         }
         if (i == size_y - 1) {
             row_start--;
-            row_length++;
+            IGRAPH_SAFE_ADD(row_length, 1, &row_length);
         }
         if (i == size_z - 1) {
-            row_length++;
+            IGRAPH_SAFE_ADD(row_length, 1, &row_length);
         }
     }
 
@@ -561,8 +568,8 @@ static igraph_error_t hexagonal_lattice_hex_shape(
  * \param mutual Boolean, if the graph is directed this gives whether to create
  *   all connections as mutual.
  * \return Error code:
- *   \c IGRAPH_EINVAL: The size of \p dims must be either 1, 2, or 3 with all
- *   the components at least 1.
+ *   \c IGRAPH_EINVAL: The size of \p dims is not 1, 2 or 3, or some
+ *   dimensions are negative.
  *
  * \sa \ref igraph_triangular_lattice() and \ref igraph_square_lattice() for creating
  * other types of lattices; \ref igraph_regular_tree() to create a Bethe lattice.
@@ -572,11 +579,16 @@ static igraph_error_t hexagonal_lattice_hex_shape(
 igraph_error_t igraph_hexagonal_lattice(
         igraph_t *graph, const igraph_vector_int_t *dims,
         igraph_bool_t directed, igraph_bool_t mutual) {
-    igraph_int_t num_dims = igraph_vector_int_size(dims);
-    if (igraph_vector_int_any_smaller(dims, 0)) {
-        IGRAPH_ERROR("Invalid dimension vector.", IGRAPH_EINVAL);
+    const igraph_int_t num_dims = igraph_vector_int_size(dims);
+    if (num_dims < 1 || num_dims > 3) {
+        IGRAPH_ERRORF(
+            "The size of the dimension vector must be 1, 2 or 3, got %" IGRAPH_PRId ".",
+            IGRAPH_EINVAL, num_dims);
     }
-    /* If a coordinate of dims is 0 the result is an empty graph. */
+    if (igraph_vector_int_any_smaller(dims, 0)) {
+        IGRAPH_ERROR("Lattice dimensions must not be negative.", IGRAPH_EINVAL);
+    }
+    /* If a coordinate of dims is 0 the result is the null graph. */
     if (igraph_vector_int_any_smaller(dims, 1)) {
         return igraph_empty(graph, 0, directed);
     }
@@ -592,10 +604,7 @@ igraph_error_t igraph_hexagonal_lattice(
         IGRAPH_CHECK(hexagonal_lattice_hex_shape(graph, VECTOR(*dims)[0], VECTOR(*dims)[1], VECTOR(*dims)[2], directed, mutual));
         break;
     default:
-        IGRAPH_ERRORF(
-            "The size of the dimension vector must be 1, 2 or 3, got %" IGRAPH_PRId ".",
-            IGRAPH_EINVAL, num_dims
-        );
+        IGRAPH_FATAL("Unexpected dimension vector size.");
     }
     return IGRAPH_SUCCESS;
 }

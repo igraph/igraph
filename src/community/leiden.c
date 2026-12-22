@@ -157,7 +157,12 @@ static igraph_error_t leiden_fastmove_vertices(
             }
         }
 
-        /* Calculate maximum diff */
+        /* Calculate maximum diff. Ties between equally good clusters are broken
+         * uniformly at random by reservoir sampling. Choosing e.g. the first one
+         * in the order of the incidence list would make the distribution of results
+         * depend on the vertex ordering of the graph. If the current cluster is
+         * among the best ones, the vertex stays. */
+        igraph_int_t tie_count = 0; /* 0 means that the current cluster is the best */
         best_cluster = current_cluster;
         max_diff = VECTOR(edge_weights_per_cluster)[current_cluster];
         if (directed) {
@@ -182,6 +187,14 @@ static igraph_error_t leiden_fastmove_vertices(
             if (diff > max_diff) {
                 best_cluster = c;
                 max_diff = diff;
+                tie_count = 1;
+            } else if (diff == max_diff && tie_count > 0) {
+                /* The tie_count-th equally good cluster replaces the current choice
+                 * with probability 1/tie_count. */
+                tie_count++;
+                if (RNG_INTEGER(0, tie_count - 1) == 0) {
+                    best_cluster = c;
+                }
             }
             VECTOR(edge_weights_per_cluster)[c] = 0.0;
             IGRAPH_BIT_CLEAR(neighbor_cluster_added, c);
@@ -200,18 +213,31 @@ static igraph_error_t leiden_fastmove_vertices(
         /* Mark vertex as stable */
         IGRAPH_BIT_SET(vertex_is_stable, v);
 
-        /* Add stable neighbours that are not part of the new cluster to the queue */
+        /* Add stable neighbours that are not part of the new cluster to the queue,
+         * in random order. Adding them in the order of the incidence list would make
+         * the processing order, and thus the distribution of results, depend on
+         * the vertex ordering of the graph. vertex_order is no longer needed for its
+         * original purpose and is reused as a buffer here. Since each neighbour is
+         * added at most once, its size of n is sufficient. */
         if (best_cluster != current_cluster) {
             *changed = true;
             VECTOR(*membership)[v] = best_cluster;
 
+            igraph_int_t nb_unstable = 0;
             for (igraph_int_t i = 0; i < degree; i++) {
                 igraph_int_t e = VECTOR(*edges)[i];
                 igraph_int_t u = IGRAPH_OTHER(graph, e, v);
                 if (IGRAPH_BIT_TEST(vertex_is_stable, u) && VECTOR(*membership)[u] != best_cluster) {
-                    IGRAPH_CHECK(igraph_dqueue_int_push(&unstable_vertices, u));
+                    VECTOR(vertex_order)[nb_unstable++] = u;
                     IGRAPH_BIT_CLEAR(vertex_is_stable, u);
                 }
+            }
+            /* Fisher-Yates shuffle, interleaved with adding to the queue. */
+            for (igraph_int_t i = nb_unstable; i > 0; i--) {
+                igraph_int_t k = RNG_INTEGER(0, i - 1);
+                igraph_int_t u = VECTOR(vertex_order)[k];
+                VECTOR(vertex_order)[k] = VECTOR(vertex_order)[i - 1];
+                IGRAPH_CHECK(igraph_dqueue_int_push(&unstable_vertices, u));
             }
         }
 
@@ -1100,7 +1126,7 @@ static igraph_error_t community_leiden(
  * V. A. Traag, L. Waltman, N. J. van Eck:
  * From Louvain to Leiden: guaranteeing well-connected communities.
  * Scientific Reports, 9(1), 5233 (2019).
- * http://dx.doi.org/10.1038/s41598-019-41695-z
+ * https://doi.org/10.1038/s41598-019-41695-z
  *
  * </para><para>
  * V. A. Traag, P. Van Dooren, and Y. Nesterov:
@@ -1118,10 +1144,8 @@ static igraph_error_t community_leiden(
  *    directed graphs. If set to \c NULL, in-weights are assumed to be the same
  *    as out-weights, which effectively ignores edge directions.
  *    Must be \c NULL for undirected graphs.
- * \param n_iterations Iterate the core Leiden algorithm the indicated number
- *    of times. If this is a negative number, it will continue iterating until
- *    an iteration did not change the clustering. Two iterations are often
- *    sufficient, thus 2 is a reasonable default.
+ * \param resolution The resolution parameter, which is represented by γ in
+ *    the objective function detailed above.
  * \param beta The randomness used in the refinement step when merging. A small
  *    amount of randomness (\c beta = 0.01) typically works well.
  * \param start Start from membership vector. If this is true, the optimization
@@ -1129,7 +1153,8 @@ static igraph_error_t community_leiden(
  *    optimization will start from a singleton partition.
  * \param n_iterations Iterate the core Leiden algorithm for the indicated number
  *    of times. If this is a negative number, it will continue iterating until
- *    an iteration did not change the clustering.
+ *    an iteration did not change the clustering. Two iterations are often
+ *    sufficient, thus 2 is a reasonable default.
  * \param membership The membership vector. This is both used as the initial
  *    membership from which optimization starts and is updated in place. It
  *    must hence be properly initialized. When finding clusters from scratch it
@@ -1294,37 +1319,59 @@ igraph_error_t igraph_community_leiden(
  *    \clist
  *    \cli IGRAPH_LEIDEN_OBJECTIVE_MODULARITY
  *      Use the generalized modularity, defined as
+ *      </para><para>
  *      <code>Q = 1/(2m) sum_ij (A_ij - γ k_i k_j / (2m)) δ(c_i, c_j)</code>
+ *      </para><para>
  *      for undirected graphs and as
+ *      </para><para>
  *      <code>Q = 1/m sum_ij (A_ij - γ k^out_i k^in_j / m) δ(c_i, c_j)</code>
- *      for directed graphs. This effectively uses a multigraph configuration
- *      model as the null model. Edge weights must not be negative.
+ *      </para><para>
+ *      for directed graphs, the same definition used by
+ *      \ref igraph_modularity(). This effectively uses a multigraph
+ *      configuration model as the null model. Edge weights must not be
+ *      negative.
  *    \cli IGRAPH_LEIDEN_OBJECTIVE_CPM
  *      Use the constant Potts model, whose objective function is defined as
+ *      </para><para>
  *      <code>Q = 1/(2m) sum_ij (A_ij - γ) δ(c_i, c_j)</code>
+ *      </para><para>
  *      for undirected graphs and as
+ *      </para><para>
  *      <code>Q = 1/m sum_ij (A_ij - γ) δ(c_i, c_j)</code>
+ *      </para><para>
  *      for directed graphs. Edge weights are allowed to be negative.
  *      Edge directions have no impact on the result.
  *    \cli IGRAPH_LEIDEN_OBJECTIVE_ER
  *      Use an objective function based on the multigraph Erdős-Rényi G(n,p)
  *      null model, defined as
+ *      </para><para>
  *      <code>Q = 1/(2m) sum_ij (A_ij - γ p) δ(c_i, c_j)</code>
+ *      </para><para>
  *      for undirected graphs and as
+ *      </para><para>
  *      <code>Q = 1/m sum_ij (A_ij - γ p) δ(c_i, c_j)</code>
- *      for directed graphs. \c p is the weighted density, i.e. the average
- *      link strength between all vertex pairs (whether adjacent or not).
- *      Edge weights must not be negative. Edge directions have no impact on
- *      the result.
+ *      </para><para>
+ *      for directed graphs. \c p is computed as
+ *      <code>p = &lt;k&gt;^2 / (2m) = 2m / n^2</code>
+ *      in the undirected case and as
+ *      <code>p = &lt;k&gt;^2 / m = m / n^2</code>
+ *      in the directed case. These expressions can be obtained by replacing
+ *      all degrees \c k_i by the weighted mean degree <code>&lt;k&gt;</code>
+ *      in the standard definition of modularity. \c p approximates the
+ *      weighted density of the graph as computed by \ref igraph_density(),
+ *      with exact equality achieved in the large graph limit for all graph
+ *      types (undirected and directed, with or without loops). Edge weights
+ *      must not be negative. Edge directions have no impact on the result.
  *    \endclist
- *    In the above formulas, \c A is the adjacency matrix, \c m is the total
- *    edge weight, \c k are the (out- and in-) degrees, \c γ is the resolution
- *    parameter, and <code>δ(c_i, c_j)</code> is 1 if vertices \c i and \c j
- *    are in the same community and 0 otherwise. Edge directions are only
- *    relevant with \c IGRAPH_LEIDEN_OBJECTIVE_MODULARITY. The other two
- *    objective functions are equivalent between directed and undirected graphs:
- *    the formal difference is due to each edge being included twice in
- *    undirected (symmetric) adjacency matrices.
+ *    In the above formulas, \c A is the adjacency matrix, \c n is the vertex
+ *    count, \c m is the total edge weight, \c k are the weighted (out- and in-)
+ *    degrees, \c γ is the resolution parameter, and <code>δ(c_i, c_j)</code>
+ *    is 1 if vertices \c i and \c j are in the same community and 0 otherwise.
+ *    Edge directions are only relevant with \c IGRAPH_LEIDEN_OBJECTIVE_MODULARITY,
+ *    the other two objective functions being invariant to the reversal of individual
+ *    directed edges. With all three objective functions, undirected graphs are
+ *    equivalent to a directed graph obtained by replacing each undirected edge
+ *    (including self-loops) by a reciprocal pair of directed edges.
  * \param resolution The resolution parameter, which is represented by γ in
  *    the objective functions detailed above.
  * \param beta The randomness used in the refinement step when merging. A small
@@ -1468,12 +1515,10 @@ igraph_error_t igraph_community_leiden_simple(
             igraph_vector_fill(&vertex_in_weights, 1);
         }
 
+        /* p is computed as <k>^2 / (2m) = 2m / n^2 or <k>^2 / m = m / n^2 (directed) */
         {
-            igraph_real_t p;
-            /* Note: Loops must be allowed, as the aggregation step of the
-             * algorithm effectively creates them. */
-            IGRAPH_CHECK(igraph_density(graph, weights, &p, /* loops */ true));
-            resolution *= p;
+            const igraph_real_t total_weight = weights ? igraph_vector_sum(weights) : ecount;
+            resolution *= (directed ? 1 : 2) * total_weight / vcount / vcount;
         }
 
         break;

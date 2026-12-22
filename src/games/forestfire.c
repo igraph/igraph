@@ -124,11 +124,11 @@ igraph_error_t igraph_forest_fire_game(igraph_t *graph, igraph_int_t nodes,
     igraph_real_t param_geom_out = 1 - fw_prob;
     igraph_real_t param_geom_in = 1 - fw_prob * bw_factor;
 
-    if (fw_prob < 0 || fw_prob >= 1) {
+    if (!(fw_prob >= 0 && fw_prob < 1)) {
         IGRAPH_ERROR("Forest fire model: 'fw_prob' must satisfy 0 <= fw_prob < 1.",
                      IGRAPH_EINVAL);
     }
-    if (bw_factor * fw_prob < 0 || bw_factor * fw_prob >= 1) {
+    if (!(bw_factor * fw_prob >= 0 && bw_factor * fw_prob < 1)) {
         IGRAPH_ERROR("Forest fire model: 'bw_factor' must satisfy 0 <= bw_factor * fw_prob < 1.",
                      IGRAPH_EINVAL);
     }

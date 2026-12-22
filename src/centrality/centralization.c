@@ -22,8 +22,6 @@
 #include "igraph_structural.h"
 #include "igraph_vector.h"
 
-#include "core/math.h"
-
 /**
  * \function igraph_centralization
  * \brief Calculates the centralization score from the node-level scores.
@@ -112,17 +110,17 @@ igraph_real_t igraph_centralization(const igraph_vector_t *scores,
  * \param mode Constant that specifies the type of degree for directed
  *     graphs. Possible values: \c IGRAPH_IN, \c IGRAPH_OUT and \c
  *     IGRAPH_ALL. This argument is ignored for undirected graphs.
- * \param loops Specifies how to treat loop edges when calculating the
- *     degree (and the centralization). \c IGRAPH_NO_LOOPS ignores loop
- *     edges; \c IGRAPH_LOOPS_ONCE counts each loop edge only once;
- *     \c IGRAPH_LOOPS_TWICE counts each loop edge twice in undirected
- *     graphs and once in directed graphs.
+ * \param loops Specifies how to treat self-loops when calculating the
+ *     degree (and the centralization). \c IGRAPH_NO_LOOPS ignores
+ *     self-loops; \c IGRAPH_LOOPS_ONCE counts each self-loop only once;
+ *     \c IGRAPH_LOOPS_TWICE counts each self-loop twice if the graph is
+ *     undirected or \p mode is \c IGRAPH_ALL, and once otherwise.
  * \param centralization Pointer to a real number, the centralization
  *     score is placed here.
  * \param theoretical_max Pointer to a real number or a null pointer. If
  *     not a null pointer, then the theoretical maximum graph
- *     centrality score for a graph with the same number of vertices is
- *     stored here.
+ *     centrality score for a graph with the same number of vertices and
+ *     no multi-edges is stored here.
  * \param normalized Boolean, whether to calculate a normalized
  *     centralization score. See \ref igraph_centralization() for how
  *     the normalization is done.
@@ -188,9 +186,11 @@ igraph_error_t igraph_centralization_degree(
  * arguments are considered.
  *
  * </para><para>
- * The most centralized structure is the star. More specifically, for
- * undirected graphs it is the star, for directed graphs it is the
- * in-star or the out-star.
+ * The most centralized structure is the star. For directed graphs, it is
+ * the in-star or the out-star with \c IGRAPH_IN or \c IGRAPH_OUT mode,
+ * and the star with mutual edges with \c IGRAPH_ALL mode. When self-loops
+ * are counted, the centre also has a self-loop. Graphs with multi-edges are
+ * not considered.
  *
  * \param graph A graph object or a null pointer, see the description
  *     above.
@@ -201,11 +201,11 @@ igraph_error_t igraph_centralization_degree(
  *     or total degree (\c IGRAPH_ALL). This is ignored if
  *     the \p graph argument is not a null pointer and the
  *     given graph is undirected.
- * \param loops Specifies how to treat loop edges when calculating the
- *     degree (and the centralization). \c IGRAPH_NO_LOOPS ignores loop
- *     edges; \c IGRAPH_LOOPS_ONCE counts each loop edge only once;
- *     \c IGRAPH_LOOPS_TWICE counts each loop edge twice in undirected
- *     graphs and once in directed graphs.
+ * \param loops Specifies how to treat self-loops when calculating the
+ *     degree (and the centralization). \c IGRAPH_NO_LOOPS ignores
+ *     self-loops; \c IGRAPH_LOOPS_ONCE counts each self-loop only once;
+ *     \c IGRAPH_LOOPS_TWICE counts each self-loop twice if the graph is
+ *     undirected or \p mode is \c IGRAPH_ALL, and once otherwise.
  * \param res Pointer to a real variable, the result is stored here.
  * \return Error code.
  *
@@ -252,6 +252,8 @@ igraph_error_t igraph_centralization_degree_tmax(
         case IGRAPH_ALL:
             if (loops == IGRAPH_NO_LOOPS) {
                 *res = 2 * (real_nodes - 1) * (real_nodes - 2);
+            } else if (loops == IGRAPH_LOOPS_ONCE) {
+                *res = (real_nodes - 1) * (2 * real_nodes - 3);
             } else {
                 *res = 2 * (real_nodes - 1) * (real_nodes - 1);
             }

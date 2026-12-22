@@ -736,7 +736,7 @@ void FUNCTION(igraph_vector, null)(TYPE(igraph_vector) *v) {
  *
  * Sets each element of the vector to the supplied constant.
  *
- * \param vector The vector to work on.
+ * \param v The vector to work on.
  * \param e The element to fill with.
  *
  * Time complexity: O(n), the size of the vector.
@@ -874,8 +874,8 @@ BASE FUNCTION(igraph_vector, pop_back)(TYPE(igraph_vector) *v) {
  * than the vector being permuted, in which case the elements whose indices do
  * not occur in the index vector will be removed from the vector.
  *
- * \param v    the vector to permute
- * \param ind  the index vector
+ * \param v The vector to permute.
+ * \param index The index vector.
  *
  * \return Error code:
  *         \c IGRAPH_ENOMEM if there is not enough memory.
@@ -1554,7 +1554,9 @@ igraph_error_t FUNCTION(igraph_vector, init_copy)(
  * \function igraph_vector_sum
  * \brief Calculates the sum of the elements in the vector.
  *
- * For the empty vector 0 is returned.
+ * With numeric vectors, the sum of elements is returned.
+ * With boolean vectors, the logical OR of elements is returned.
+ * For the empty vector 0 (or \c false) is returned.
  *
  * \param v The vector object.
  * \return The sum of the elements.
@@ -1598,8 +1600,10 @@ igraph_real_t FUNCTION(igraph_vector, sumsq)(const TYPE(igraph_vector) *v) {
  * \function igraph_vector_prod
  * \brief Calculates the product of the elements in the vector.
  *
- * </para><para>
- * For the empty vector one (1) is returned.
+ * With numeric vectors, the product of elements is returned.
+ * With boolean vectors, the logical AND of elements is returned.
+ * For the empty vector 1 (or \c true) is returned.
+ *
  * \param v The vector object.
  * \return The product of the elements.
  *
@@ -1627,10 +1631,11 @@ BASE FUNCTION(igraph_vector, prod)(const TYPE(igraph_vector) *v) {
  * \function igraph_vector_cumsum
  * \brief Calculates the cumulative sum of the elements in the vector.
  *
- * </para><para>
- * \param to An initialized vector object that will store the cumulative
- *           sums. Element i of this vector will store the sum of the elements
- *           of the 'from' vector, up to and including element i.
+ * Element \c i of the \p to vector will be set to the sum of elements of
+ * \p from up to and including element \c i. With boolean vectors, the logical
+ * OR will be taken instead of the sum.
+ *
+ * \param to An initialized vector object that will store the cumulative sums.
  * \param from The input vector.
  * \return Error code.
  *
@@ -2155,6 +2160,9 @@ igraph_bool_t FUNCTION(igraph_vector, binsearch)(const TYPE(igraph_vector) *v,
  *        it should be inserted (to keep the vector sorted).
  * \param start The start position of the slice to search (inclusive).
  * \param end The end position of the slice to search (exclusive).
+ *        \p start must not be negative or larger than \p end, and \p end
+ *        must not exceed the length of \p v. If \p start equals \p end,
+ *        the slice is empty, false is returned and \p pos is set to \p start.
  * \return True if \p what is found in the vector, false otherwise.
  *
  * Time complexity: O(log(n)),
@@ -2163,18 +2171,10 @@ igraph_bool_t FUNCTION(igraph_vector, binsearch)(const TYPE(igraph_vector) *v,
 
 igraph_bool_t FUNCTION(igraph_vector, binsearch_slice)(const TYPE(igraph_vector) *v,
         BASE what, igraph_int_t *pos, igraph_int_t start, igraph_int_t end) {
-    igraph_int_t left  = start;
-    igraph_int_t right = end - 1;
-
-    if (left < 0)
-        IGRAPH_ERROR("Invalid start position.", IGRAPH_EINVAL);
-
-    if (right >= FUNCTION(igraph_vector, size)(v))
-        IGRAPH_ERROR("Invalid end position.", IGRAPH_EINVAL);
-
-    if (left > right)
-        IGRAPH_ERROR("Invalid slice, start position must be smaller than end position.",
-                     IGRAPH_EINVAL);
+    /* This function cannot return an error code, so invalid slices are
+     * treated as a programming error. */
+    const igraph_int_t size = FUNCTION(igraph_vector, size)(v);
+    IGRAPH_ASSERT(0 <= start && start <= end && end <= size);
 
     return FUNCTION(igraph_i_vector, binsearch_slice)(v, what, pos, start, end);
 }
@@ -2246,9 +2246,12 @@ igraph_bool_t FUNCTION(igraph_vector, contains_sorted)(const TYPE(igraph_vector)
  * \function igraph_vector_scale
  * \brief Multiplies all elements of a vector by a constant.
  *
+ * With numeric vectors, each element will be multiplied by the
+ * constant \p by. With boolean vectors, the logical AND of each element
+ * will be taken with \p by.
+ *
  * \param v The vector.
  * \param by The constant.
- * \return Error code. The current implementation always returns with success.
  *
  * Added in version 0.2.</para><para>
  *
@@ -2280,8 +2283,10 @@ void FUNCTION(igraph_vector, scale)(TYPE(igraph_vector) *v, BASE by) {
  * \function igraph_vector_add_constant
  * \brief Adds a constant to the vector.
  *
- * \p plus is added to every element of \p v. Note that overflow
- * might happen.
+ * With numeric vectors, the constant \p plus will be added to each element.
+ * With boolean vectors, the logical OR of each element will be taken with
+ * \p plus.
+ *
  * \param v The input vector.
  * \param plus The constant to add.
  *
@@ -2662,7 +2667,7 @@ void FUNCTION(igraph_vector, rotate_left)(TYPE(igraph_vector) *v, igraph_int_t n
  *   of Computer Programming. \eme Addison-Wesley, 3rd edition, 1998, page 145.
  * \endclist
  *
- * \example examples/simple/igraph_fisher_yates_shuffle.c
+ * \example examples/simple/igraph_vector_shuffle.c
  */
 
 void FUNCTION(igraph_vector, shuffle)(TYPE(igraph_vector) *v) {
@@ -2683,8 +2688,10 @@ void FUNCTION(igraph_vector, shuffle)(TYPE(igraph_vector) *v) {
  * \function igraph_vector_add
  * \brief Adds two vectors.
  *
- * Add the elements of \p v2 to \p v1, the result is stored in \p
- * v1. The two vectors must have the same length.
+ * With numeric vectors, \p v2 will be added to \p v1, elementwise.
+ * With boolean vectors, \p v1 is set to the elementwise logical OR of
+ * \p v1 and \p v2. The two vectors must have the same length.
+ *
  * \param v1 The first vector, the result will be stored here.
  * \param v2 The second vector, its contents will be unchanged.
  * \return Error code.
@@ -2718,10 +2725,11 @@ igraph_error_t FUNCTION(igraph_vector, add)(TYPE(igraph_vector) *v1,
  * \function igraph_vector_sub
  * \brief Subtracts a vector from another one.
  *
- * Subtract the elements of \p v2 from \p v1, the result is stored in
- * \p v1. The two vectors must have the same length.
- * \param v1 The first vector, to subtract from. The result is stored
- *    here.
+ * With numeric vectors, \p v2 will be subtracted from \p v1, elementwise.
+ * With boolean vectors, \p v1 is set to the elementwise logical XOR of
+ * \p v1 and \p v2. The two vectors must have the same length.
+ *
+ * \param v1 The first vector, to subtract from. The result is stored here.
  * \param v2 The vector to subtract, it will be unchanged.
  * \return Error code.
  *
@@ -2754,8 +2762,10 @@ igraph_error_t FUNCTION(igraph_vector, sub)(TYPE(igraph_vector) *v1,
  * \function igraph_vector_mul
  * \brief Multiplies two vectors.
  *
- * \p v1 will be multiplied by \p v2, elementwise. The two vectors
- * must have the same length.
+ * With numeric vectors, \p v1 will be multiplied by \p v2, elementwise.
+ * With boolean vectors, \p v1 is set to the elementwise logical AND of
+ * \p v1 and \p v2. The two vectors must have the same length.
+ *
  * \param v1 The first vector, the result will be stored here.
  * \param v2 The second vector, it is left unchanged.
  * \return Error code.
@@ -2793,6 +2803,11 @@ igraph_error_t FUNCTION(igraph_vector, mul)(TYPE(igraph_vector) *v1,
  * base type of the vector can generate division-by-zero errors then
  * please make sure that \p v2 contains no zero if you want to avoid
  * trouble.
+ *
+ * </para><para>
+ * The boolean version of this function was deprecated in igraph 1.1
+ * and is scheduled for removal in igraph 2.0.
+ *
  * \param v1 The dividend. The result is also stored here.
  * \param v2 The divisor, it is left unchanged.
  * \return Error code.

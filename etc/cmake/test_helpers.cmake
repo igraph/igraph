@@ -19,15 +19,19 @@ function(add_legacy_test FOLDER NAME NAMESPACE)
   endif()
   target_link_libraries(${TARGET_NAME} PRIVATE igraph)
 
-  # Some tests depend on internal igraph headers so we also have to add src/
-  # to the include path even though it's not part of the public API
-  target_include_directories(
-    ${TARGET_NAME} PRIVATE ${CMAKE_SOURCE_DIR}/src ${CMAKE_BINARY_DIR}/src
+  # Tests run with their source directory as the working directory, so that they
+  # can find their input files. Temporary files go to the build directory instead,
+  # with a per-test prefix that prevents collisions between tests. Use the
+  # TEST_TMP_FILE() macro from test_utilities.h to construct their names.
+  target_compile_definitions(
+    ${TARGET_NAME} PRIVATE IGRAPH_TEST_TMP_PREFIX="${CMAKE_CURRENT_BINARY_DIR}/${TARGET_NAME}_"
   )
 
-  # Some tests include cs.h from CXSparse
+  # Some tests depend on internal igraph headers so we also have to add src/
+  # to the include path even though it's not part of the public API.
+  # The build directory comes first, as for the igraph target itself.
   target_include_directories(
-    ${TARGET_NAME} PRIVATE ${CMAKE_SOURCE_DIR}/vendor/cs
+    ${TARGET_NAME} PRIVATE ${CMAKE_BINARY_DIR}/src ${CMAKE_SOURCE_DIR}/src
   )
 
   if (MSVC)

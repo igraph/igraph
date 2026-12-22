@@ -1,7 +1,6 @@
 /*
    igraph library.
-   Copyright (C) 2006-2012  Gabor Csardi <csardi.gabor@gmail.com>
-   334 Harvard st, Cambridge MA, 02139 USA
+   Copyright (C) 2006-2026  The igraph development team <igraph@igraph.org>
 
    This program is free software; you can redistribute it and/or modify
    it under the terms of the GNU General Public License as published by
@@ -14,10 +13,7 @@
    GNU General Public License for more details.
 
    You should have received a copy of the GNU General Public License
-   along with this program; if not, write to the Free Software
-   Foundation, Inc.,  51 Franklin Street, Fifth Floor, Boston, MA
-   02110-1301 USA
-
+   along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 
 #include <igraph.h>
@@ -32,12 +28,13 @@ int main(void) {
     igraph_matrix_t coords;
     /* igraph_int_t i, n; */
 
-    f = fopen("igraph_layout_reingold_tilford_extended.in", "r");
+    f = fopen("igraph_layout_reingold_tilford.in", "r");
     IGRAPH_ASSERT(f != NULL);
-    igraph_read_graph_edgelist(&g, f, 0, IGRAPH_DIRECTED);
+    igraph_read_graph_edgelist(&g, f, /* n = */ 0, IGRAPH_DIRECTED);
+    fclose(f);
     igraph_matrix_init(&coords, 0, 0);
 
-    igraph_layout_reingold_tilford(&g, &coords, IGRAPH_IN, 0, 0);
+    igraph_layout_reingold_tilford(&g, &coords, IGRAPH_IN, /* roots = */ NULL, /* rootlevel = */ NULL);
 
     /*
     n=igraph_vcount(&g);

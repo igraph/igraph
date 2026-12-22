@@ -57,7 +57,7 @@ Guidelines for bug reports:
    latest `main` or development branch in the repository.
 
 4. **Isolate the problem** &mdash; create a [short, self-contained, correct
-   example](http://sscce.org/).
+   example](https://sscce.org/).
 
 Please try to be as detailed as possible in your report and provide all
 necessary information. What is your environment? What steps will reproduce the
@@ -115,7 +115,7 @@ accurate comments, etc.) and any other requirements (such as test coverage).
 
 Follow these steps if you would like to make a new pull request:
 
-1. [Fork](http://help.github.com/fork-a-repo/) the project, clone your fork,
+1. [Fork](https://docs.github.com/en/pull-requests/how-tos/work-with-forks/fork-a-repo) the project, clone your fork,
    and configure the remotes:
 
    ```bash

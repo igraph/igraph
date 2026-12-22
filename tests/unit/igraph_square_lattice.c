@@ -225,6 +225,17 @@ int main(void) {
         CHECK_ERROR(igraph_hypercube(&g1, 128, false), IGRAPH_EINVAL);
     }
 
+    /* Erroneous calls */
+    {
+        igraph_t g;
+        igraph_vector_int_t dims;
+
+        igraph_vector_int_init(&dims, 2);
+        igraph_vector_int_fill(&dims, 3);
+        CHECK_ERROR(igraph_square_lattice(&g, &dims, -1, IGRAPH_UNDIRECTED, false, NULL), IGRAPH_EINVAL);
+        igraph_vector_int_destroy(&dims);
+    }
+
     VERIFY_FINALLY_STACK();
 
     return 0;

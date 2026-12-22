@@ -19,7 +19,7 @@ Average shortest path length: 1
 No. of unconnected pairs: 4
 
 Smallest bifurcating directed tree, unconn=false:
-Average shortest path length: 1
+Average shortest path length: Inf
 No. of unconnected pairs: 4
 
 Undirected 11-cycle:
@@ -27,7 +27,7 @@ Average shortest path length: 3
 No. of unconnected pairs: 0
 
 Directed 6-cycle:
-Average shortest path length: 5.5
+Average shortest path length: 3
 No. of unconnected pairs: 0
 
 De Bruijn graph, n=3 and m=5:

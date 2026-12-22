@@ -762,14 +762,15 @@ igraph_error_t igraph_layout_reingold_tilford(const igraph_t *graph,
         /* Many roots were given to us, check 'rootlevel' */
 
         igraph_int_t plus_levels = 0;
+        const igraph_int_t root_count = igraph_vector_int_size(roots);
 
-        if (igraph_vector_int_size(roots) != igraph_vector_int_size(rootlevel)) {
+        if (root_count != igraph_vector_int_size(rootlevel)) {
             IGRAPH_ERROR("Reingold-Tilford: 'roots' and 'rootlevel' lengths differ.",
                          IGRAPH_EINVAL);
         }
 
         /* count the rootlevels that are not zero */
-        for (igraph_int_t i = 0; i < igraph_vector_int_size(roots); i++) {
+        for (igraph_int_t i = 0; i < root_count; i++) {
             plus_levels += VECTOR(*rootlevel)[i];
         }
 
@@ -784,7 +785,7 @@ igraph_error_t igraph_layout_reingold_tilford(const igraph_t *graph,
 
             IGRAPH_CHECK(igraph_vector_int_resize(&newedges, plus_levels * 2));
 
-            for (igraph_int_t i = 0; i < igraph_vector_int_size(roots); i++) {
+            for (igraph_int_t i = 0; i < root_count; i++) {
                 igraph_int_t rl = VECTOR(*rootlevel)[i];
                 igraph_int_t rn = VECTOR(*roots)[i];
                 igraph_int_t j;

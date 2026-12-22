@@ -54,6 +54,17 @@ int main(void) {
     /* error: negative number of vertices */
     CHECK_ERROR(igraph_empty(&g, -1, 0), IGRAPH_EINVAL);
 
+    /* error: too many vertices, with an attribute handler; the attribute
+     * storage must not be leaked. The call is made twice because pointers
+     * left over from the first call in 'g' and in the finally stack keep its
+     * memory reachable, hiding the leak from the leak sanitizer; the second
+     * call overwrites them. */
+    igraph_set_attribute_table(&igraph_cattribute_table);
+    for (igraph_int_t i = 0; i < 2; i++) {
+        CHECK_ERROR(igraph_empty(&g, IGRAPH_INTEGER_MAX, 0), IGRAPH_ERANGE);
+    }
+    igraph_set_attribute_table(NULL);
+
     VERIFY_FINALLY_STACK();
 
     return 0;

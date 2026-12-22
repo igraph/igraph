@@ -49,10 +49,10 @@ enum { IGRAPH_EDGE_UNLABELED = 0, IGRAPH_EDGE_LABELED = 1 };
 
 /**
  * \typedef igraph_loops_t
- * \brief How to interpret self-loops in undirected graphs?
+ * \brief How to interpret self-loops?
  *
- * Controls the interpretation of self-loops in undirected graphs, typically
- * in the context of adjacency matrices or degrees.
+ * Controls the interpretation of self-loops, typically in the context of
+ * adjacency matrices or degrees.
  *
  * </para><para>These constants are also used to improve readability in
  * boolean contexts, with \c IGRAPH_NO_LOOPS, equivalent to \c false,
@@ -61,12 +61,14 @@ enum { IGRAPH_EDGE_UNLABELED = 0, IGRAPH_EDGE_LABELED = 1 };
  *
  * \enumval IGRAPH_NO_LOOPS Self-loops are ignored.
  * \enumval IGRAPH_LOOPS_TWICE Self-loops are considered, and counted twice
- *    in undirected graphs. For example, a self-loop contributes two to the
- *    degree of a vertex and to diagonal entries of adjacency matrices. This
- *    is the standard interpretation in graph theory, thus \c IGRAPH_LOOPS
- *    serves as an alias for this option.
+ *    in undirected graphs, as well as in directed graphs when edge directions
+ *    are ignored with \c IGRAPH_ALL mode. For example, in an undirected
+ *    graph, a self-loop contributes two to the degree of its vertex and to
+ *    the corresponding diagonal entry of the adjacency matrix. This is the
+ *    standard interpretation in graph theory, thus \c IGRAPH_LOOPS serves
+ *    as an alias for this option.
  * \enumval IGRAPH_LOOPS_ONCE Self-loops are considered, and counted only
- *    once in undirected graphs.
+ *    once.
  */
 typedef enum {
     IGRAPH_NO_LOOPS = 0,

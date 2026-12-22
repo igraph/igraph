@@ -130,7 +130,7 @@ igraph_error_t igraph_set_reserve(igraph_set_t *set, igraph_int_t capacity) {
  * \brief Decides whether the size of the set is zero.
  *
  * \param set The set object.
- * \return True if the size of the set is not zero and false otherwise.
+ * \return True if the size of the set is zero and false otherwise.
  *
  * Time complexity: O(1).
  */

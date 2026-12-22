@@ -30,5 +30,7 @@
 <!-- doxrox-include igraph_strvector_resize_min -->
 <!-- doxrox-include igraph_strvector_size -->
 <!-- doxrox-include igraph_strvector_capacity -->
+<!-- doxrox-include igraph_strvector_print -->
+<!-- doxrox-include igraph_strvector_fprint -->
 
 </section>

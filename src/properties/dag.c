@@ -31,7 +31,7 @@
  * This function returns one possible topological sort among them. If the
  * graph contains any cycles that are not self-loops, an error is raised.
  *
- * \param graph The input graph.
+ * \param graph The input graph. It must be directed.
  * \param res Pointer to a vector, the result will be stored here.
  *   It will be resized if needed.
  * \param mode Specifies how to use the direction of the edges.

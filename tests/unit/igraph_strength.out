@@ -27,3 +27,9 @@ OK
 
 Invalid weight vector length:
 OK
+
+All vertices, all, loops once:
+( 1 2 5 3 )
+
+Undirected, all vertices, out, loops once:
+( 1 2 5 3 )

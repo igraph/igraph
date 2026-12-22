@@ -33,7 +33,7 @@ IGRAPH_BEGIN_C_DECLS
  * <para>
  * BLAS is a highly optimized library for basic linear algebra operations
  * such as vector-vector, matrix-vector and matrix-matrix products.
- * Please see http://www.netlib.org/blas/ for details and a reference
+ * Please see https://netlib.org/blas/ for details and a reference
  * implementation in Fortran. igraph contains some wrapper functions
  * that can be used to call BLAS routines in a somewhat more
  * user-friendly way. Not all BLAS routines are included in igraph,

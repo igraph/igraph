@@ -109,7 +109,7 @@ igraph_error_t igraph_correlated_game(igraph_t *new_graph, const igraph_t *old_g
     igraph_real_t next_e, next_a, next_d;
     igraph_bool_t simple;
 
-    if (corr < 0 || corr > 1) {
+    if (!(corr >= 0 && corr <= 1)) {
         IGRAPH_ERRORF("Correlation must be in [0,1] in correlated Erdos-Renyi game, got %g.",
                       IGRAPH_EINVAL, corr);
     }
@@ -333,6 +333,8 @@ igraph_error_t igraph_correlated_pair_game(igraph_t *graph1, igraph_t *graph2,
                                 const igraph_vector_int_t *permutation) {
 
     IGRAPH_CHECK(igraph_erdos_renyi_game_gnp(graph1, n, p, directed, IGRAPH_SIMPLE_SW, IGRAPH_EDGE_UNLABELED));
+    IGRAPH_FINALLY(igraph_destroy, graph1);
     IGRAPH_CHECK(igraph_correlated_game(graph2, graph1, corr, p, permutation));
+    IGRAPH_FINALLY_CLEAN(1);
     return IGRAPH_SUCCESS;
 }

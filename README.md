@@ -3,6 +3,12 @@
 [![codecov](https://codecov.io/gh/igraph/igraph/branch/main/graph/badge.svg?token=xGFabHJE2I)](https://codecov.io/gh/igraph/igraph)
 [![DOI](https://zenodo.org/badge/8546198.svg)](https://zenodo.org/badge/latestdoi/8546198)
 
+> [!WARNING]
+>
+> If you are planning to contribute, open an issue and clear your plan with a maintainer first.
+> 
+> If you plan to use AI tools, read the [AI policy](AI_POLICY.md) first.
+
 The igraph library
 ------------------
 

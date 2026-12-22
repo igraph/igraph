@@ -27,7 +27,7 @@
 
 static igraph_error_t igraph_i_adjacency_directed_or_plus(
     const igraph_matrix_t *adjmatrix, igraph_vector_int_t *edges,
-    igraph_adjacency_t mode, igraph_loops_t loops
+    igraph_loops_t loops
 );
 static igraph_error_t igraph_i_adjacency_max(
     const igraph_matrix_t *adjmatrix, igraph_vector_int_t *edges,
@@ -75,13 +75,16 @@ static igraph_error_t igraph_i_adjust_loop_edge_count(
 
 static igraph_error_t igraph_i_adjacency_directed_or_plus(
     const igraph_matrix_t *adjmatrix, igraph_vector_int_t *edges,
-    igraph_adjacency_t mode, igraph_loops_t loops
+    igraph_loops_t loops
 ) {
     const igraph_int_t no_of_nodes = igraph_matrix_nrow(adjmatrix);
 
-    /* For sake of consistency with the rest of the library, IGRAPH_LOOPS_TWICE
-     * is treated as IGRAPH_LOOPS_ONCE for directed graphs */
-    if (mode == IGRAPH_ADJ_DIRECTED && loops == IGRAPH_LOOPS_TWICE) {
+    /* DIRECTED: IGRAPH_LOOPS_TWICE is treated as IGRAPH_LOOPS_ONCE for the sake
+     * of consistency with the rest of the library.
+     * PLUS: the diagonal of A + A^T is 2 A(i,i), which IGRAPH_LOOPS_TWICE reads
+     * as A(i,i) self-loops. Reading A(i,i) directly as a count is how this is
+     * computed; it is also what IGRAPH_LOOPS_ONCE gives. */
+    if (loops == IGRAPH_LOOPS_TWICE) {
         loops = IGRAPH_LOOPS_ONCE;
     }
 
@@ -147,7 +150,33 @@ static igraph_error_t igraph_i_adjacency_undirected(
             IGRAPH_EINVAL
         );
     }
-    return igraph_i_adjacency_max(adjmatrix, edges, loops);
+
+    /* Same output as igraph_i_adjacency_max(), but since the matrix is
+     * symmetric, only the lower triangle is read: for row i of the upper
+     * triangle, we read column i, which is contiguous in memory. */
+    const igraph_int_t vcount = igraph_matrix_nrow(adjmatrix);
+    for (igraph_int_t i = 0; i < vcount; i++) {
+        /* do the loops first */
+        igraph_int_t M = MATRIX(*adjmatrix, i, i);
+        if (M) {
+            IGRAPH_CHECK(igraph_i_adjust_loop_edge_count(&M, loops));
+            for (igraph_int_t k = 0; k < M; k++) {
+                IGRAPH_CHECK(igraph_vector_int_push_back(edges, i));
+                IGRAPH_CHECK(igraph_vector_int_push_back(edges, i));
+            }
+        }
+
+        /* then the rest */
+        for (igraph_int_t j = i + 1; j < vcount; j++) {
+            M = MATRIX(*adjmatrix, j, i);
+            for (igraph_int_t k = 0; k < M; k++) {
+                IGRAPH_CHECK(igraph_vector_int_push_back(edges, i));
+                IGRAPH_CHECK(igraph_vector_int_push_back(edges, j));
+            }
+        }
+    }
+
+    return IGRAPH_SUCCESS;
 }
 
 static igraph_error_t igraph_i_adjacency_upper(
@@ -302,7 +331,9 @@ static igraph_error_t igraph_i_adjacency_min(
  *          between vertices i and j.
  *        \cli IGRAPH_ADJ_PLUS
  *          An undirected graph will be created with A(i,j)+A(j,i) edges
- *          between vertices i and j.
+ *          between vertices i and j. Thus, the adjacency matrix of the result,
+ *          with self-loops counted twice, is A + A^T, and a diagonal entry
+ *          A(i,i) gives A(i,i) self-loops.
  *        \cli IGRAPH_ADJ_UPPER
  *          An undirected graph will be created. Only the upper right triangle
  *          (including the diagonal) is used for the number of edges.
@@ -311,23 +342,28 @@ static igraph_error_t igraph_i_adjacency_min(
  *          (including the diagonal) is used for the number of edges.
  *       \endclist
  * \param loops Constant of type \ref igraph_loops_t to specify how the diagonal
- *        of the matrix should be treated when creating loop edges. Ignored for
- *        modes \c IGRAPH_ADJ_DIRECTED, \c IGRAPH_ADJ_UPPER and \c IGRAPH_ADJ_LOWER.
+ *        of the matrix should be treated when creating self-loops. For
+ *        \c IGRAPH_ADJ_PLUS, this refers to the diagonal of A + A^T, not to
+ *        that of the supplied matrix.
  *        \clist
  *        \cli IGRAPH_NO_LOOPS
- *          Ignore the diagonal of the input matrix and do not create loops.
+ *          Ignore the diagonal of the input matrix and do not create self-loops.
  *        \cli IGRAPH_LOOPS_ONCE
- *          Treat the diagonal entries as the number of loop edges incident on
- *          the corresponding vertex.
+ *          Treat the diagonal entries as the number of self-loops on the
+ *          corresponding vertex. Mode \c IGRAPH_ADJ_PLUS uses
+ *          \c IGRAPH_LOOPS_TWICE even when this is specified.
  *        \cli IGRAPH_LOOPS_TWICE
- *          Treat the diagonal entries as \em twice the number of loop edges
- *          incident on the corresponding vertex. Odd numbers in the diagonal
- *          will return an error code.
+ *          Treat the diagonal entries as \em twice the number of self-loops on
+ *          the corresponding vertex. Odd numbers in the diagonal will return an
+ *          error code. Modes \c IGRAPH_ADJ_DIRECTED, \c IGRAPH_ADJ_UPPER and
+ *          \c IGRAPH_ADJ_LOWER use \c IGRAPH_LOOPS_ONCE even when this is
+ *          specified.
  *        \endclist
  * \return Error code:
  *         \c IGRAPH_EINVAL: Non-square adjacency matrix, negative entry in
  *         adjacency matrix, or an odd number was found in the diagonal with
- *         \c IGRAPH_LOOPS_TWICE.
+ *         \c IGRAPH_LOOPS_TWICE in mode \c IGRAPH_ADJ_UNDIRECTED,
+ *         \c IGRAPH_ADJ_MAX or \c IGRAPH_ADJ_MIN.
  *
  * Time complexity: O(|V||V|),
  * |V| is the number of vertices in the graph.
@@ -357,7 +393,7 @@ igraph_error_t igraph_adjacency(
     switch (mode) {
     case IGRAPH_ADJ_DIRECTED:
     case IGRAPH_ADJ_PLUS:
-        IGRAPH_CHECK(igraph_i_adjacency_directed_or_plus(adjmatrix, &edges, mode, loops));
+        IGRAPH_CHECK(igraph_i_adjacency_directed_or_plus(adjmatrix, &edges, loops));
         break;
     case IGRAPH_ADJ_MAX:
         IGRAPH_CHECK(igraph_i_adjacency_max(adjmatrix, &edges, loops));
@@ -483,6 +519,13 @@ static igraph_error_t igraph_i_weighted_adjacency_plus(
     igraph_int_t no_of_nodes = igraph_matrix_nrow(adjmatrix);
     igraph_int_t i, j;
     igraph_real_t M;
+
+    /* The diagonal of A + A^T is 2 A(i,i), which IGRAPH_LOOPS_TWICE reads as a
+     * self-loop of weight A(i,i). Reading A(i,i) directly as the weight is how
+     * this is computed; it is also what IGRAPH_LOOPS_ONCE gives. */
+    if (loops == IGRAPH_LOOPS_TWICE) {
+        loops = IGRAPH_LOOPS_ONCE;
+    }
 
     for (i = 0; i < no_of_nodes; i++) {
         if (loops != IGRAPH_NO_LOOPS) {
@@ -743,7 +786,9 @@ static igraph_error_t igraph_i_weighted_adjacency_min(
  *          The graph will be directed and an element specifies the weight of the
  *           edge between two vertices.
  *        \cli IGRAPH_ADJ_UNDIRECTED
- *          This is the same as \c IGRAPH_ADJ_MAX, for convenience.
+ *          The graph will be undirected and an element specifies the weight of
+ *          the edge between two vertices. If the input matrix is not symmetric,
+ *          an error is thrown.
  *        \cli IGRAPH_ADJ_MAX
  *          An undirected graph will be created and the weight of the edge between
  *          vertices i and j is max(A(i,j), A(j,i)).
@@ -752,7 +797,9 @@ static igraph_error_t igraph_i_weighted_adjacency_min(
  *          vertices i and j is min(A(i,j), A(j,i)).
  *        \cli IGRAPH_ADJ_PLUS
  *          An undirected graph will be created and the weight of the edge between
- *          vertices i and j is A(i,j)+A(j,i).
+ *          vertices i and j is A(i,j)+A(j,i). Thus, the weighted adjacency matrix
+ *          of the result, with self-loops counted twice, is A + A^T, and a
+ *          diagonal entry A(i,i) gives a self-loop of weight A(i,i).
  *        \cli IGRAPH_ADJ_UPPER
  *          An undirected graph will be created. Only the upper right triangle
  *          (including the diagonal) is used for the edge weights.
@@ -762,17 +809,20 @@ static igraph_error_t igraph_i_weighted_adjacency_min(
  *       \endclist
  * \param weights Pointer to an initialized vector, the weights will be stored here.
  * \param loops Constant to specify how the diagonal of the matrix should be
- *        treated when creating loop edges. Ignored for modes
- *        \c IGRAPH_ADJ_DIRECTED, \c IGRAPH_ADJ_UPPER and \c IGRAPH_ADJ_LOWER.
+ *        treated when creating self-loops. For \c IGRAPH_ADJ_PLUS, this refers
+ *        to the diagonal of A + A^T, not to that of the supplied matrix.
  *        \clist
  *        \cli IGRAPH_NO_LOOPS
- *          Ignore the diagonal of the input matrix and do not create loops.
+ *          Ignore the diagonal of the input matrix and do not create self-loops.
  *        \cli IGRAPH_LOOPS_ONCE
- *          Treat the diagonal entries as the weight of the loop edge incident
- *          on the corresponding vertex.
+ *          Treat the diagonal entries as the weight of the self-loop on the
+ *          corresponding vertex. Mode \c IGRAPH_ADJ_PLUS uses
+ *          \c IGRAPH_LOOPS_TWICE even when this is specified.
  *        \cli IGRAPH_LOOPS_TWICE
- *          Treat the diagonal entries as \em twice the weight of the loop edge
- *          incident on the corresponding vertex.
+ *          Treat the diagonal entries as \em twice the weight of the self-loop
+ *          on the corresponding vertex. Modes \c IGRAPH_ADJ_DIRECTED,
+ *          \c IGRAPH_ADJ_UPPER and \c IGRAPH_ADJ_LOWER use
+ *          \c IGRAPH_LOOPS_ONCE even when this is specified.
  *        \endclist
  * \return Error code:
  *         \c IGRAPH_EINVAL: non-square matrix.
@@ -953,14 +1003,17 @@ igraph_error_t igraph_adjlist(igraph_t *graph, const igraph_adjlist_t *adjlist,
 
 static igraph_error_t igraph_i_sparse_adjacency_directed_or_plus(
     igraph_sparsemat_t *adjmatrix, igraph_vector_int_t *edges,
-    igraph_adjacency_t mode, igraph_loops_t loops
+    igraph_loops_t loops
 ) {
     igraph_sparsemat_iterator_t it;
     igraph_sparsemat_iterator_init(&it, adjmatrix);
 
-    /* For sake of consistency with the rest of the library, IGRAPH_LOOPS_TWICE
-     * is treated as IGRAPH_LOOPS_ONCE for directed graphs */
-    if (mode == IGRAPH_ADJ_DIRECTED && loops == IGRAPH_LOOPS_TWICE) {
+    /* DIRECTED: IGRAPH_LOOPS_TWICE is treated as IGRAPH_LOOPS_ONCE for the sake
+     * of consistency with the rest of the library.
+     * PLUS: the diagonal of A + A^T is 2 A(i,i), which IGRAPH_LOOPS_TWICE reads
+     * as A(i,i) self-loops. Reading A(i,i) directly as a count is how this is
+     * computed; it is also what IGRAPH_LOOPS_ONCE gives. */
+    if (loops == IGRAPH_LOOPS_TWICE) {
         loops = IGRAPH_LOOPS_ONCE;
     }
 
@@ -979,62 +1032,149 @@ static igraph_error_t igraph_i_sparse_adjacency_directed_or_plus(
     return IGRAPH_SUCCESS;
 }
 
-static igraph_error_t igraph_i_sparse_adjacency_max(
-    igraph_sparsemat_t *adjmatrix, igraph_vector_int_t *edges,
-    igraph_loops_t loops
+/* Combines the entries A(i,j) and A(j,i), i < j, in the MAX, MIN and PLUS
+ * modes, the same way as the dense adjacency functions do, including their
+ * NaN handling. */
+static igraph_real_t igraph_i_adjacency_combine(
+    igraph_real_t upper, igraph_real_t lower, igraph_adjacency_t mode
 ) {
-    igraph_sparsemat_iterator_t it;
-    igraph_real_t other;
-
-    igraph_sparsemat_iterator_init(&it, adjmatrix);
-    for (; !igraph_sparsemat_iterator_end(&it); igraph_sparsemat_iterator_next(&it)) {
-        igraph_int_t from = igraph_sparsemat_iterator_row(&it);
-        igraph_int_t to = igraph_sparsemat_iterator_col(&it);
-        if (to < from) {
-            continue;
-        }
-        igraph_int_t multi = igraph_sparsemat_iterator_get(&it);
-        if (to == from) {
-            IGRAPH_CHECK(igraph_i_adjust_loop_edge_count(&multi, loops));
-        } else {
-            other = igraph_sparsemat_get(adjmatrix, to, from);
-            multi = multi > other ? multi : other;
-        }
-        for (igraph_int_t count = 0; count < multi; count++) {
-            IGRAPH_CHECK(igraph_vector_int_push_back(edges, from));
-            IGRAPH_CHECK(igraph_vector_int_push_back(edges, to));
-        }
+    switch (mode) {
+    case IGRAPH_ADJ_MAX:
+        return (upper < lower || isnan(lower)) ? lower : upper;
+    case IGRAPH_ADJ_MIN:
+        return (upper > lower || isnan(lower)) ? lower : upper;
+    case IGRAPH_ADJ_PLUS:
+        return upper + lower;
+    default:
+        IGRAPH_FATAL("Unexpected adjacency mode.");
     }
-
-    return IGRAPH_SUCCESS;
 }
 
-static igraph_error_t igraph_i_sparse_adjacency_min(
-    igraph_sparsemat_t *adjmatrix, igraph_vector_int_t *edges,
-    igraph_loops_t loops
+/* Implements the MAX, MIN and UNDIRECTED modes of igraph_sparse_adjacency()
+ * and igraph_sparse_weighted_adjacency(), and the PLUS mode of the latter.
+ * UNDIRECTED is handled as MAX after its caller has checked that the matrix
+ * is symmetric. 'weights' is NULL for the unweighted version; otherwise the
+ * weights are stored there.
+ *
+ * Either of A(i,j) and A(j,i) may be missing from a sparse matrix, and
+ * looking up an entry takes time proportional to the length of its column.
+ * Therefore, we create copies of A and of its transpose, both with sorted row
+ * indices and no duplicate entries, and iterate over them in parallel. Both
+ * iterators visit entries in column-major order, so a vertex pair {i, j} with
+ * i <= j appears at the same position (i, j) in both: A(i,j) in the first
+ * copy and A(j,i) in the second. Entries below the diagonal are skipped.
+ * The running time is linear in the number of stored entries (plus the
+ * number of vertices and the number of edges created). */
+static igraph_error_t igraph_i_sparse_adjacency_symmetrize(
+    const igraph_sparsemat_t *adjmatrix, igraph_vector_int_t *edges,
+    igraph_vector_t *weights, igraph_adjacency_t mode, igraph_loops_t loops
 ) {
-    igraph_sparsemat_iterator_t it;
-    igraph_real_t other;
+    igraph_sparsemat_t sorted, transposed;
+    igraph_sparsemat_iterator_t it1, it2;
 
-    igraph_sparsemat_iterator_init(&it, adjmatrix);
-    for (; !igraph_sparsemat_iterator_end(&it); igraph_sparsemat_iterator_next(&it)) {
-        igraph_int_t from = igraph_sparsemat_iterator_row(&it);
-        igraph_int_t to = igraph_sparsemat_iterator_col(&it);
-        if (to < from) {
-            continue;
+    /* Transposition sorts the row indices, and removing duplicates keeps
+     * them sorted. */
+    IGRAPH_CHECK(igraph_sparsemat_transpose(adjmatrix, &transposed));
+    IGRAPH_FINALLY(igraph_sparsemat_destroy, &transposed);
+    IGRAPH_CHECK(igraph_sparsemat_dupl(&transposed));
+    IGRAPH_CHECK(igraph_sparsemat_transpose(&transposed, &sorted));
+    IGRAPH_FINALLY(igraph_sparsemat_destroy, &sorted);
+
+    /* PLUS: the diagonal of A + A^T is 2 A(i,i), which IGRAPH_LOOPS_TWICE
+     * reads as A(i,i) self-loops, or a self-loop of weight A(i,i). See
+     * igraph_i_weighted_adjacency_plus(). */
+    if (mode == IGRAPH_ADJ_PLUS && loops == IGRAPH_LOOPS_TWICE) {
+        loops = IGRAPH_LOOPS_ONCE;
+    }
+
+    igraph_vector_int_clear(edges);
+    if (weights) {
+        igraph_vector_clear(weights);
+    }
+
+    igraph_sparsemat_iterator_init(&it1, &sorted);
+    igraph_sparsemat_iterator_init(&it2, &transposed);
+    while (true) {
+        /* Skip entries below the diagonal. */
+        while (!igraph_sparsemat_iterator_end(&it1) &&
+               igraph_sparsemat_iterator_row(&it1) > igraph_sparsemat_iterator_col(&it1)) {
+            igraph_sparsemat_iterator_next(&it1);
         }
-        igraph_int_t multi = igraph_sparsemat_iterator_get(&it);
-        if (to == from) {
-            IGRAPH_CHECK(igraph_i_adjust_loop_edge_count(&multi, loops));
+        while (!igraph_sparsemat_iterator_end(&it2) &&
+               igraph_sparsemat_iterator_row(&it2) > igraph_sparsemat_iterator_col(&it2)) {
+            igraph_sparsemat_iterator_next(&it2);
+        }
+
+        const igraph_bool_t end1 = igraph_sparsemat_iterator_end(&it1);
+        const igraph_bool_t end2 = igraph_sparsemat_iterator_end(&it2);
+        if (end1 && end2) {
+            break;
+        }
+
+        /* Find the next position (i, j) in column-major order. */
+        igraph_int_t i, j;
+        igraph_bool_t use1, use2;
+        if (end2) {
+            use1 = true; use2 = false;
+        } else if (end1) {
+            use1 = false; use2 = true;
         } else {
-            other = igraph_sparsemat_get(adjmatrix, to, from);
-            multi = multi < other ? multi : other;
+            const igraph_int_t i1 = igraph_sparsemat_iterator_row(&it1);
+            const igraph_int_t j1 = igraph_sparsemat_iterator_col(&it1);
+            const igraph_int_t i2 = igraph_sparsemat_iterator_row(&it2);
+            const igraph_int_t j2 = igraph_sparsemat_iterator_col(&it2);
+            use1 = j1 < j2 || (j1 == j2 && i1 <= i2);
+            use2 = j2 < j1 || (j1 == j2 && i2 <= i1);
         }
-        for (igraph_int_t count = 0; count < multi; count++) {
-            IGRAPH_CHECK(igraph_vector_int_push_back(edges, from));
-            IGRAPH_CHECK(igraph_vector_int_push_back(edges, to));
+        if (use1) {
+            i = igraph_sparsemat_iterator_row(&it1);
+            j = igraph_sparsemat_iterator_col(&it1);
+        } else {
+            i = igraph_sparsemat_iterator_row(&it2);
+            j = igraph_sparsemat_iterator_col(&it2);
+        }
+
+        igraph_real_t upper = use1 ? igraph_sparsemat_iterator_get(&it1) : 0;
+        igraph_real_t lower = use2 ? igraph_sparsemat_iterator_get(&it2) : 0;
+        if (use1) {
+            igraph_sparsemat_iterator_next(&it1);
+        }
+        if (use2) {
+            igraph_sparsemat_iterator_next(&it2);
+        }
+
+        if (weights) {
+            igraph_real_t weight;
+            if (i == j) {
+                weight = upper;
+                igraph_i_adjust_loop_edge_weight(&weight, loops);
+            } else {
+                weight = igraph_i_adjacency_combine(upper, lower, mode);
+            }
+            if (weight != 0) {
+                IGRAPH_CHECK(igraph_vector_int_push_back(edges, i));
+                IGRAPH_CHECK(igraph_vector_int_push_back(edges, j));
+                IGRAPH_CHECK(igraph_vector_push_back(weights, weight));
+            }
+        } else {
+            /* Edge counts are truncated before being combined. */
+            igraph_int_t multi;
+            if (i == j) {
+                multi = upper;
+                IGRAPH_CHECK(igraph_i_adjust_loop_edge_count(&multi, loops));
+            } else {
+                multi = igraph_i_adjacency_combine(trunc(upper), trunc(lower), mode);
+            }
+            for (igraph_int_t count = 0; count < multi; count++) {
+                IGRAPH_CHECK(igraph_vector_int_push_back(edges, i));
+                IGRAPH_CHECK(igraph_vector_int_push_back(edges, j));
+            }
         }
     }
+
+    igraph_sparsemat_destroy(&sorted);
+    igraph_sparsemat_destroy(&transposed);
+    IGRAPH_FINALLY_CLEAN(2);
 
     return IGRAPH_SUCCESS;
 }
@@ -1125,7 +1265,7 @@ static igraph_error_t igraph_i_sparse_adjacency_undirected(
             IGRAPH_EINVAL
         );
     }
-    return igraph_i_sparse_adjacency_max(adjmatrix, edges, loops);
+    return igraph_i_sparse_adjacency_symmetrize(adjmatrix, edges, NULL, IGRAPH_ADJ_MAX, loops);
 }
 
 /**
@@ -1136,9 +1276,21 @@ static igraph_error_t igraph_i_sparse_adjacency_undirected(
  * This has the same functionality as \ref igraph_adjacency(), but uses
  * a column-compressed adjacency matrix.
  *
- * </para><para>
- * Time complexity: O(|E|),
- * where |E| is the number of edges in the graph.
+ * \param graph Pointer to an uninitialized graph object.
+ * \param adjmatrix The adjacency matrix, in column-compressed format.
+ *        Its elements give the number of edges between two vertices
+ *        and must be non-negative.
+ * \param mode Constant to specify how the given matrix is interpreted
+ *        as an adjacency matrix. See \ref igraph_adjacency() for the
+ *        possible values.
+ * \param loops Constant of type \ref igraph_loops_t to specify how the
+ *        diagonal of the matrix should be treated when creating loop edges.
+ *        See \ref igraph_adjacency() for details.
+ * \return Error code.
+ *
+ * Time complexity: O(|V|+|S|+|E|), where |V| is the number of vertices,
+ * |S| is the number of entries stored in the matrix, and |E| is the number
+ * of edges in the graph.
  */
 
 igraph_error_t igraph_sparse_adjacency(igraph_t *graph, igraph_sparsemat_t *adjmatrix,
@@ -1146,7 +1298,7 @@ igraph_error_t igraph_sparse_adjacency(igraph_t *graph, igraph_sparsemat_t *adjm
 
     igraph_vector_int_t edges = IGRAPH_VECTOR_NULL;
     igraph_int_t no_of_nodes = igraph_sparsemat_nrow(adjmatrix);
-    igraph_int_t no_of_nonzeros = igraph_sparsemat_count_nonzero(adjmatrix);
+    igraph_int_t no_of_nonzeros;
     igraph_int_t approx_no_of_edges;
 
     if (!igraph_sparsemat_is_cc(adjmatrix)) {
@@ -1156,6 +1308,8 @@ igraph_error_t igraph_sparse_adjacency(igraph_t *graph, igraph_sparsemat_t *adjm
     if (no_of_nodes != igraph_sparsemat_ncol(adjmatrix)) {
         IGRAPH_ERROR("Adjacency matrix is non-square.", IGRAPH_EINVAL);
     }
+
+    no_of_nonzeros = igraph_sparsemat_count_nonzero(adjmatrix);
 
     if (no_of_nodes != 0 && igraph_sparsemat_min(adjmatrix) < 0) {
         IGRAPH_ERRORF("Edge counts should be non-negative, found %g.", IGRAPH_EINVAL,
@@ -1189,10 +1343,10 @@ igraph_error_t igraph_sparse_adjacency(igraph_t *graph, igraph_sparsemat_t *adjm
     switch (mode) {
     case IGRAPH_ADJ_DIRECTED:
     case IGRAPH_ADJ_PLUS:
-        IGRAPH_CHECK(igraph_i_sparse_adjacency_directed_or_plus(adjmatrix, &edges, mode, loops));
+        IGRAPH_CHECK(igraph_i_sparse_adjacency_directed_or_plus(adjmatrix, &edges, loops));
         break;
     case IGRAPH_ADJ_MAX:
-        IGRAPH_CHECK(igraph_i_sparse_adjacency_max(adjmatrix, &edges, loops));
+        IGRAPH_CHECK(igraph_i_sparse_adjacency_symmetrize(adjmatrix, &edges, NULL, IGRAPH_ADJ_MAX, loops));
         break;
     case IGRAPH_ADJ_UNDIRECTED:
         IGRAPH_CHECK(igraph_i_sparse_adjacency_undirected(adjmatrix, &edges, loops));
@@ -1204,7 +1358,7 @@ igraph_error_t igraph_sparse_adjacency(igraph_t *graph, igraph_sparsemat_t *adjm
         IGRAPH_CHECK(igraph_i_sparse_adjacency_lower(adjmatrix, &edges, loops));
         break;
     case IGRAPH_ADJ_MIN:
-        IGRAPH_CHECK(igraph_i_sparse_adjacency_min(adjmatrix, &edges, loops));
+        IGRAPH_CHECK(igraph_i_sparse_adjacency_symmetrize(adjmatrix, &edges, NULL, IGRAPH_ADJ_MIN, loops));
         break;
     default:
         IGRAPH_ERROR("Invalid adjacency mode.", IGRAPH_EINVAL);
@@ -1213,108 +1367,6 @@ igraph_error_t igraph_sparse_adjacency(igraph_t *graph, igraph_sparsemat_t *adjm
     IGRAPH_CHECK(igraph_create(graph, &edges, no_of_nodes, (mode == IGRAPH_ADJ_DIRECTED)));
     igraph_vector_int_destroy(&edges);
     IGRAPH_FINALLY_CLEAN(1);
-
-    return IGRAPH_SUCCESS;
-}
-
-static igraph_error_t igraph_i_sparse_weighted_adjacency_max (
-    igraph_sparsemat_t *adjmatrix, igraph_vector_int_t *edges,
-    igraph_vector_t *weights, igraph_loops_t loops
-) {
-    igraph_sparsemat_iterator_t it;
-    igraph_sparsemat_iterator_init(&it, adjmatrix);
-    igraph_int_t e = 0;
-    igraph_real_t other;
-
-    for (; !igraph_sparsemat_iterator_end(&it); igraph_sparsemat_iterator_next(&it)) {
-        igraph_int_t from = igraph_sparsemat_iterator_row(&it);
-        igraph_int_t to = igraph_sparsemat_iterator_col(&it);
-        if (to < from) {
-            continue;
-        }
-        igraph_real_t weight = igraph_sparsemat_iterator_get(&it);
-        if (to == from) {
-            igraph_i_adjust_loop_edge_weight(&weight, loops);
-        } else {
-            other = igraph_sparsemat_get(adjmatrix, to, from);
-            weight = weight > other ? weight : other;
-        }
-        if (weight != 0) {
-            VECTOR(*weights)[e/2] = weight;
-            VECTOR(*edges)[e++] = from;
-            VECTOR(*edges)[e++] = to;
-        }
-    }
-    igraph_vector_int_resize(edges, e); /* shrinks */
-    igraph_vector_resize(weights, e/2); /* shrinks */
-
-    return IGRAPH_SUCCESS;
-}
-
-static igraph_error_t igraph_i_sparse_weighted_adjacency_min (
-    igraph_sparsemat_t *adjmatrix, igraph_vector_int_t *edges,
-    igraph_vector_t *weights, igraph_loops_t loops
-) {
-    igraph_sparsemat_iterator_t it;
-    igraph_int_t e = 0;
-    igraph_real_t other;
-
-    igraph_sparsemat_iterator_init(&it, adjmatrix);
-    for (; !igraph_sparsemat_iterator_end(&it); igraph_sparsemat_iterator_next(&it)) {
-        igraph_int_t from = igraph_sparsemat_iterator_row(&it);
-        igraph_int_t to = igraph_sparsemat_iterator_col(&it);
-        if (to < from) {
-            continue;
-        }
-        igraph_real_t weight = igraph_sparsemat_iterator_get(&it);
-        if (to == from) {
-            igraph_i_adjust_loop_edge_weight(&weight, loops);
-        } else {
-            other = igraph_sparsemat_get(adjmatrix, to, from);
-            weight = weight < other ? weight : other;
-        }
-        if (weight != 0) {
-            VECTOR(*weights)[e/2] = weight;
-            VECTOR(*edges)[e++] = from;
-            VECTOR(*edges)[e++] = to;
-        }
-    }
-    igraph_vector_int_resize(edges, e); /* shrinks */
-    igraph_vector_resize(weights, e/2); /* shrinks */
-
-    return IGRAPH_SUCCESS;
-}
-
-static igraph_error_t igraph_i_sparse_weighted_adjacency_plus (
-    igraph_sparsemat_t *adjmatrix, igraph_vector_int_t *edges,
-    igraph_vector_t *weights, igraph_loops_t loops
-) {
-    igraph_sparsemat_iterator_t it;
-    igraph_int_t e = 0;
-    igraph_real_t other;
-
-    igraph_sparsemat_iterator_init(&it, adjmatrix);
-    for (; !igraph_sparsemat_iterator_end(&it); igraph_sparsemat_iterator_next(&it)) {
-        igraph_int_t from = igraph_sparsemat_iterator_row(&it);
-        igraph_int_t to = igraph_sparsemat_iterator_col(&it);
-        if (to < from) {
-            continue;
-        }
-        igraph_real_t weight = igraph_sparsemat_iterator_get(&it);
-        if (to == from) {
-            igraph_i_adjust_loop_edge_weight(&weight, loops);
-        } else {
-            other = igraph_sparsemat_get(adjmatrix, to, from);
-            weight += other;
-        }
-        if (weight != 0) {
-            VECTOR(*weights)[e/2] = weight;
-            VECTOR(*edges)[e++] = from;
-            VECTOR(*edges)[e++] = to;
-        }
-    }
-    igraph_vector_int_resize(edges, e); /* shrinks */
-    igraph_vector_resize(weights, e/2); /* shrinks */
 
     return IGRAPH_SUCCESS;
 }
@@ -1414,7 +1466,7 @@ static igraph_error_t igraph_i_sparse_weighted_adjacency_undirected (
             IGRAPH_EINVAL
         );
     }
-    return igraph_i_sparse_weighted_adjacency_max(adjmatrix, edges, weights, loops);
+    return igraph_i_sparse_adjacency_symmetrize(adjmatrix, edges, weights, IGRAPH_ADJ_MAX, loops);
 }
 
 
@@ -1459,9 +1511,23 @@ static igraph_error_t igraph_i_sparse_weighted_adjacency_directed(
  * This has the same functionality as \ref igraph_weighted_adjacency(), but uses
  * a column-compressed adjacency matrix.
  *
- * </para><para>
- * Time complexity: O(|E|),
- * where |E| is the number of edges in the graph.
+ * \param graph Pointer to an uninitialized graph object.
+ * \param adjmatrix The weighted adjacency matrix, in column-compressed
+ *        format. Elements with zero weight are considered nonexistent
+ *        edges.
+ * \param mode Constant to specify how the given matrix is interpreted
+ *        as an adjacency matrix. See \ref igraph_weighted_adjacency() for
+ *        the possible values.
+ * \param weights Pointer to an initialized vector, the weights will be
+ *        stored here.
+ * \param loops Constant of type \ref igraph_loops_t to specify how the
+ *        diagonal of the matrix should be treated when creating loop edges.
+ *        See \ref igraph_weighted_adjacency() for details.
+ * \return Error code.
+ *
+ * Time complexity: O(|V|+|S|+|E|), where |V| is the number of vertices,
+ * |S| is the number of entries stored in the matrix, and |E| is the number
+ * of edges in the graph.
  */
 
 
@@ -1471,7 +1537,7 @@ igraph_error_t igraph_sparse_weighted_adjacency(
 ) {
     igraph_vector_int_t edges;
     igraph_int_t no_of_nodes = igraph_sparsemat_nrow(adjmatrix);
-    igraph_int_t no_of_edges = igraph_sparsemat_count_nonzero(adjmatrix);
+    igraph_int_t no_of_edges;
 
     if (!igraph_sparsemat_is_cc(adjmatrix)) {
         IGRAPH_ERROR("Sparse adjacency matrix should be in column-compressed form.", IGRAPH_EINVAL);
@@ -1479,6 +1545,8 @@ igraph_error_t igraph_sparse_weighted_adjacency(
     if (no_of_nodes != igraph_sparsemat_ncol(adjmatrix)) {
         IGRAPH_ERROR("Adjacency matrix is non-square.", IGRAPH_EINVAL);
     }
+
+    no_of_edges = igraph_sparsemat_count_nonzero(adjmatrix);
 
     IGRAPH_VECTOR_INT_INIT_FINALLY(&edges, no_of_edges * 2);
     IGRAPH_CHECK(igraph_vector_resize(weights, no_of_edges));
@@ -1490,8 +1558,8 @@ igraph_error_t igraph_sparse_weighted_adjacency(
                      weights, loops));
         break;
     case IGRAPH_ADJ_MAX:
-        IGRAPH_CHECK(igraph_i_sparse_weighted_adjacency_max(adjmatrix, &edges,
-                     weights, loops));
+        IGRAPH_CHECK(igraph_i_sparse_adjacency_symmetrize(adjmatrix, &edges,
+                     weights, IGRAPH_ADJ_MAX, loops));
         break;
     case IGRAPH_ADJ_UNDIRECTED:
         IGRAPH_CHECK(igraph_i_sparse_weighted_adjacency_undirected(adjmatrix, &edges,
@@ -1506,12 +1574,12 @@ igraph_error_t igraph_sparse_weighted_adjacency(
                      weights, loops));
         break;
     case IGRAPH_ADJ_MIN:
-        IGRAPH_CHECK(igraph_i_sparse_weighted_adjacency_min(adjmatrix, &edges,
-                     weights, loops));
+        IGRAPH_CHECK(igraph_i_sparse_adjacency_symmetrize(adjmatrix, &edges,
+                     weights, IGRAPH_ADJ_MIN, loops));
         break;
     case IGRAPH_ADJ_PLUS:
-        IGRAPH_CHECK(igraph_i_sparse_weighted_adjacency_plus(adjmatrix, &edges,
-                     weights, loops));
+        IGRAPH_CHECK(igraph_i_sparse_adjacency_symmetrize(adjmatrix, &edges,
+                     weights, IGRAPH_ADJ_PLUS, loops));
         break;
     default:
         IGRAPH_ERROR("Invalid adjacency mode.", IGRAPH_EINVAL);

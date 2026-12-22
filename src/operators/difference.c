@@ -167,6 +167,7 @@ igraph_error_t igraph_difference(igraph_t *res,
 
     igraph_vector_int_destroy(&edges);
     IGRAPH_FINALLY_CLEAN(1);
+    IGRAPH_FINALLY(igraph_destroy, res);
 
     /* Attributes */
     if (orig->attr) {
@@ -175,7 +176,7 @@ igraph_error_t igraph_difference(igraph_t *res,
     }
 
     igraph_vector_int_destroy(&edge_ids);
-    IGRAPH_FINALLY_CLEAN(1);
+    IGRAPH_FINALLY_CLEAN(2); /* +1 for res */
 
     return IGRAPH_SUCCESS;
 }

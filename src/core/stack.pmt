@@ -38,7 +38,7 @@
  * \param capacity The number of elements to allocate memory for.
  * \return Error code.
  *
- * Time complexity: O(\p size).
+ * Time complexity: O(\p capacity).
  */
 
 igraph_error_t FUNCTION(igraph_stack, init)(TYPE(igraph_stack)* s, igraph_int_t capacity) {
@@ -86,7 +86,7 @@ void FUNCTION(igraph_stack, destroy)    (TYPE(igraph_stack)* s) {
  * queried by \ref igraph_stack_size()), and specifies how many elements
  * the stack can hold, without reallocation.
  *
- * \param v Pointer to the (previously initialized) stack object
+ * \param s Pointer to the (previously initialized) stack object
  *          to query.
  * \return The allocated capacity.
  *
@@ -107,8 +107,8 @@ igraph_int_t FUNCTION(igraph_stack, capacity)(const TYPE(igraph_stack) *s) {
  * Reserve memory for future use. The actual size of the stack is
  * unchanged.
  * \param s The stack object.
- * \param size The number of elements to reserve memory for. If it is
- *     not bigger than the current size then nothing happens.
+ * \param capacity The number of elements to reserve memory for. If it is
+ *     not bigger than the current capacity then nothing happens.
  * \return Error code.
  *
  * Time complexity: should be around O(n), the new allocated size of

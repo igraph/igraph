@@ -33,8 +33,9 @@
  * \brief Removes loop and/or multiple edges from the graph.
  *
  * This function merges parallel edges and removes self-loops, according
- * to the \p multiple and \p loops parameters. Note that this function
- * may change the edge order, even if the input was already a simple graph.
+ * to the \p remove_multiple and \p remove_loops parameters. Note that this
+ * function may change the edge order, even if the input was already a
+ * simple graph.
  *
  * \param graph The graph object.
  * \param remove_multiple If true, multiple edges will be removed.

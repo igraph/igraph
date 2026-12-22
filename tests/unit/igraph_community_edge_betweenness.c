@@ -213,10 +213,37 @@ void test_zero_edge_graph(void) {
     igraph_destroy(&g);
 }
 
+void test_membership_without_modularity(void) {
+    igraph_t g;
+    igraph_vector_int_t membership;
+
+    /* Two triangles connected by an edge. The best split is into the two triangles.
+     * The membership must be computed even when modularity values are not requested. */
+    igraph_small(&g, 6, IGRAPH_UNDIRECTED,
+                 0,1, 1,2, 2,0, 3,4, 4,5, 5,3, 2,3,
+                 -1);
+    igraph_vector_int_init(&membership, 0);
+
+    igraph_community_edge_betweenness(&g, NULL, NULL,
+                                      /*merges=*/ NULL,
+                                      /*bridges=*/ NULL,
+                                      /*modularity=*/ NULL,
+                                      &membership,
+                                      IGRAPH_UNDIRECTED,
+                                      /*weights=*/ NULL,
+                                      /*lengths=*/ NULL);
+    printf("Membership without modularity: ");
+    print_vector_int(&membership);
+
+    igraph_vector_int_destroy(&membership);
+    igraph_destroy(&g);
+}
+
 int main(void) {
     test_unweighted();
     test_weighted();
     test_zero_edge_graph();
+    test_membership_without_modularity();
     VERIFY_FINALLY_STACK();
     return 0;
 }

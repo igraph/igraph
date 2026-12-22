@@ -25,6 +25,7 @@ void bench_gnp(igraph_int_t n, igraph_real_t p, igraph_bool_t directed, igraph_r
     igraph_matrix_t res;
     igraph_vector_t weights;
     char msg[200];
+    igraph_int_t ecount;
 
     igraph_matrix_init(&res, 0, 0);
     igraph_vector_init(&weights, 0);
@@ -32,9 +33,10 @@ void bench_gnp(igraph_int_t n, igraph_real_t p, igraph_bool_t directed, igraph_r
     /* IGRAPH_NO_LOOPS, as loops are not allowed with negative weights. */
     igraph_erdos_renyi_game_gnp(&g, n, p, directed, IGRAPH_MULTI_SW, IGRAPH_EDGE_UNLABELED);
     igraph_matrix_resize(&res, igraph_vcount(&g), igraph_vcount(&g));
-    igraph_vector_resize(&weights, igraph_ecount(&g));
+    ecount = igraph_ecount(&g);
+    igraph_vector_resize(&weights, ecount);
 
-    for (igraph_int_t i=0; i < igraph_ecount(&g); i++) {
+    for (igraph_int_t i=0; i < ecount; i++) {
         VECTOR(weights)[i] = RNG_EXP(1);
     }
 
@@ -88,11 +90,11 @@ void bench_gnp(igraph_int_t n, igraph_real_t p, igraph_bool_t directed, igraph_r
 
     /* Add a small number of negative weights, rely on luck, as well as tuning 'negloop',
      * to avoid negative loops. */
-    for (igraph_int_t i=0; i < trunc(negloop * igraph_ecount(&g)); i++) {
+    for (igraph_int_t i=0; i < trunc(negloop * ecount); i++) {
         /* For reproducibility, do not write two RNG_...() calls within the same statement,
          * as the C language does not guarantee any evaluation order between them. */
         igraph_real_t w = RNG_UNIF(-negloop, 0);
-        VECTOR(weights)[RNG_INTEGER(0, igraph_ecount(&g)-1)] = w;
+        VECTOR(weights)[RNG_INTEGER(0, ecount-1)] = w;
     }
 
     snprintf(msg, sizeof(msg) / sizeof(msg[0]),

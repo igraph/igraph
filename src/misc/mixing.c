@@ -53,8 +53,9 @@
  * It can take any value within the interval [-1, 1].
  *
  * </para><para>
- * Undirected graphs are effectively treated as directed ones with all-reciprocal
- * edges. Thus, self-loops are taken into account twice in undirected graphs.
+ * Undirected graphs are effectively treated as directed graphs where all edges
+ * are reciprocal. Thus, self-loops are taken into account twice in undirected
+ * graphs.
  *
  * </para><para>
  * References:
@@ -933,7 +934,7 @@ igraph_error_t igraph_joint_degree_distribution(
  *
  * Computes the mixing matrix M_ij, i.e. the joint distribution of vertex types
  * at the endpoints of directed edges. Categories are represented by non-negative integer
- * indices, passed in \p from_types and \p to_types. The row and column counts of \p m
+ * indices, passed in \p from_types and \p to_types. The row and column counts of \p p
  * will be one larger than the largest source and target type, respectively. Re-index type
  * vectors using \ref igraph_reindex_membership() if they are not contiguous integers,
  * to avoid producing a very large matrix.

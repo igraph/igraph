@@ -38,16 +38,16 @@
  *        the number of time steps.
  * \param power The exponent, the probability that a node gains a
  *        new edge is proportional to the number of edges it has
- *        gained recently (in the last \p window time steps) to \p
+ *        gained recently (in the last \p time_window time steps) to \p
  *        power.
  * \param time_window Integer constant, the size of the time window to use
  *        to count the number of recent edges.
  * \param m Integer constant, the number of edges to add per time
- *        step if the \p outseq parameter is a null pointer or a
- *        zero-length vector.
+ *        step if the \p outseq parameter is a null pointer.
  * \param outseq The number of edges to add in each time step. This
- *        argument is ignored if it is a null pointer or a zero-length
- *        vector. In this case the constant \p m parameter is used.
+ *        argument is ignored if it is a null pointer. In this case the
+ *        constant \p m parameter is used. Otherwise its length must
+ *        equal the number of vertices.
  * \param outpref Boolean constant, if true the edges originated by a
  *        vertex also count as recent incident edges.
  *        For most applications it is reasonable to set it to false.
@@ -202,12 +202,12 @@ igraph_error_t igraph_recent_degree_game(igraph_t *graph, igraph_int_t nodes,
  * steps, l is the age of the vertex.
  * \param graph Pointer to an uninitialized graph object.
  * \param nodes The number of vertices in the graph.
- * \param m The number of edges to add in each time step. If the \p
- *        outseq argument is not a null vector or a zero-length vector
- *        then it is ignored.
+ * \param m The number of edges to add in each time step. Only used
+ *        when \p outseq is a null pointer.
  * \param outseq Vector giving the number of edges to add in each time
- *        step. If it is a null pointer or a zero-length vector then
- *        it is ignored and the \p m argument is used.
+ *        step. If it is a null pointer then it is ignored and the \p m
+ *        argument is used. Otherwise its length must equal the number
+ *        of vertices.
  * \param outpref Boolean constant, if true the edges initiated by a
  *        vertex are also counted. Normally it is false.
  * \param pa_exp The exponent for the preferential attachment.

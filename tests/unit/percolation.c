@@ -203,6 +203,10 @@ igraph_error_t percolate_site(igraph_t *graph, igraph_vector_int_t *vert_indices
         IGRAPH_ASSERT(VECTOR(edge_counts)[i] >= prev);   // Size of largest component must be nondecreasing.
         prev = VECTOR(edge_counts)[i];
     }
+    if (number_percolated > 0 && number_percolated == vcount) {
+        // once all vertices are added, all edges must have been counted, each exactly once
+        IGRAPH_ASSERT(VECTOR(edge_counts)[number_percolated - 1] == igraph_ecount(graph));
+    }
 
     igraph_vector_int_destroy(&edge_counts);
     IGRAPH_FINALLY_CLEAN(1);
@@ -240,6 +244,26 @@ void test_site(void) {
     percolate_site(&c_4, &vertex_ids, true);
 
     igraph_vector_int_destroy(&vertex_ids);
+
+    {
+        // Self-loops and multi-edges must be counted once each, in both undirected and directed graphs
+        igraph_t g;
+        igraph_vector_int_t order;
+        igraph_vector_int_init_int(&order, 3, 0, 1, 2);
+
+        printf("Undirected graph with self-loops and multi-edges, vertex sequence ( 0 1 2 ).\n");
+        igraph_small(&g, 3, IGRAPH_UNDIRECTED, 0, 0, 0, 1, 1, 0, 1, 1, 1, 1, 1, 2, 2, 2, -1);
+        percolate_site(&g, &order, true);
+        igraph_destroy(&g);
+
+        printf("Directed graph with self-loops and multi-edges, vertex sequence ( 0 1 2 ).\n");
+        igraph_small(&g, 3, IGRAPH_DIRECTED, 0, 0, 0, 1, 1, 0, 1, 1, 1, 1, 1, 2, 2, 2, -1);
+        percolate_site(&g, &order, true);
+        igraph_destroy(&g);
+
+        igraph_vector_int_destroy(&order);
+    }
+
     printf("Zachary karate graph, no vertex list given.\n");
     // Karate graph, no vertex list given
     percolate_site(&karate, NULL, false);

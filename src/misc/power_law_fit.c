@@ -25,8 +25,8 @@
 #include "igraph_random.h"
 #include "igraph_types.h"
 
-#include "plfit/plfit_error.h"
-#include "plfit/plfit.h"
+#include <plfit_error.h>
+#include <plfit.h>
 
 #include <math.h>
 

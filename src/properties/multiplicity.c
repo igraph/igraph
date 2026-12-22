@@ -380,7 +380,7 @@ igraph_error_t igraph_count_multiple_1(const igraph_t *graph, igraph_int_t *res,
 
     IGRAPH_VECTOR_INT_INIT_FINALLY(&vids, 0);
     IGRAPH_CHECK(igraph_neighbors(
-        graph, &vids, from, IGRAPH_OUT, IGRAPH_LOOPS, IGRAPH_MULTIPLE
+        graph, &vids, from, IGRAPH_OUT, IGRAPH_LOOPS_ONCE, IGRAPH_MULTIPLE
     ));
 
     count = 0;

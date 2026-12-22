@@ -44,7 +44,7 @@ static void igraph_i_citing_cited_type_game_free (
  * This is a quite special stochastic graph generator, it models an
  * evolving graph. In each time step a single vertex is added to the
  * network and it cites a number of other vertices (as specified by
- * the \p edges_per_step argument). The cited vertices are selected
+ * the \p edges_per_node argument). The cited vertices are selected
  * based on the last time they were cited. Time is measured by the
  * addition of vertices and it is binned into \p agebins bins.
  * So if the current time step is \c t and the last citation to a
@@ -64,7 +64,7 @@ static void igraph_i_citing_cited_type_game_free (
  *
  * </para><para>
  * Note that this function generates networks with multiple edges if
- * \p edges_per_step is bigger than one, call \ref igraph_simplify()
+ * \p edges_per_node is bigger than one, call \ref igraph_simplify()
  * on the result to get rid of these edges.
  *
  * \param graph Pointer to an uninitialized graph object, the result
@@ -426,12 +426,14 @@ igraph_error_t igraph_citing_cited_type_game(igraph_t *graph, igraph_int_t nodes
                       no_of_types);
     }
 
-    /* return an empty graph if nodes is zero */
+    /* return the null graph if nodes is zero */
     if (nodes == 0) {
         return igraph_empty(graph, 0, directed);
     }
 
     IGRAPH_VECTOR_INT_INIT_FINALLY(&edges, 0);
+    /* 'sums' must be on the finally stack below 'str', as 'str' is destroyed first. */
+    IGRAPH_VECTOR_INIT_FINALLY(&sums, no_of_types);
 
     str.sumtrees = sumtrees = IGRAPH_CALLOC(no_of_types, igraph_psumtree_t);
     if (!sumtrees) {
@@ -443,7 +445,6 @@ igraph_error_t igraph_citing_cited_type_game(igraph_t *graph, igraph_int_t nodes
         IGRAPH_CHECK(igraph_psumtree_init(&sumtrees[i], nodes));
         str.no++;
     }
-    IGRAPH_VECTOR_INIT_FINALLY(&sums, no_of_types);
 
     IGRAPH_SAFE_MULT(nodes, edges_per_step, &no_of_edges);
     IGRAPH_SAFE_MULT(no_of_edges, 2, &no_of_edge_endpoints);

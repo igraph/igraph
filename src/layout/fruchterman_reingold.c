@@ -379,7 +379,7 @@ igraph_error_t igraph_layout_fruchterman_reingold(const igraph_t *graph,
     if (weights && igraph_vector_size(weights) != ecount) {
         IGRAPH_ERROR("Invalid weight vector length.", IGRAPH_EINVAL);
     }
-    if (weights && ecount > 0 && igraph_vector_min(weights) <= 0) {
+    if (weights && ecount > 0 && !(igraph_vector_min(weights) > 0)) {
         IGRAPH_ERROR("Weights must be positive for Fruchterman-Reingold layout.", IGRAPH_EINVAL);
     }
 
@@ -503,7 +503,7 @@ igraph_error_t igraph_layout_fruchterman_reingold_3d(const igraph_t *graph,
     if (weights && igraph_vector_size(weights) != igraph_ecount(graph)) {
         IGRAPH_ERROR("Invalid weight vector length.", IGRAPH_EINVAL);
     }
-    if (weights && ecount > 0 && igraph_vector_min(weights) <= 0) {
+    if (weights && ecount > 0 && !(igraph_vector_min(weights) > 0)) {
         IGRAPH_ERROR("Weights must be positive for Fruchterman-Reingold layout.", IGRAPH_EINVAL);
     }
 

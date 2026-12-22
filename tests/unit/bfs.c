@@ -95,7 +95,8 @@ int main(void) {
     /* Test restricted */
 
     igraph_vector_int_init(&restricted, 0);
-    for (i = 5; i < igraph_vcount(&graph); i++) {
+    const igraph_int_t vcount = igraph_vcount(&graph);
+    for (i = 5; i < vcount; i++) {
         igraph_vector_int_push_back(&restricted, i);
     }
     printf("(");

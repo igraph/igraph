@@ -192,7 +192,7 @@ static const char* get_default_value_for_string_eattr(const char *attrname);
 %%
 
 input: nethead vertices edgeblock final_newlines {
-  if (context->vcount2 > 0) { check_bipartite(context); }
+  if (context->vcount2 > 0) { IGRAPH_YY_CHECK(check_bipartite(context)); }
   if (! context->eof) {
     /* In Pajek files, an empty line after *Vertices signifies the end of the network data.
      * If there is more data after one or more empty lines, we warn the user, as this
@@ -357,22 +357,24 @@ vpword: VP_FONT parstrval {
 
 edgeblock: /* empty */ | edgeblock arcs | edgeblock edges | edgeblock arcslist | edgeblock edgeslist | edgeblock adjmatrix;
 
-arcs:   ARCSLINE NEWLINE arcsdefs        { context->directed=true; }
-      | ARCSLINE number NEWLINE arcsdefs { context->directed=true; };
+arcs:   ARCSLINE NEWLINE arcsdefs        { context->has_arcs_header = true; }
+      | ARCSLINE number NEWLINE arcsdefs { context->has_arcs_header = true; };
 
 arcsdefs: /* empty */ | arcsdefs arcsline;
 
 arcsline: vertex vertex { context->actedge++; } weight edgeparams NEWLINE  {
+  context->has_arcs = true;
   IGRAPH_YY_CHECK(igraph_vector_int_push_back(context->vector, $1-1));
   IGRAPH_YY_CHECK(igraph_vector_int_push_back(context->vector, $2-1)); }
 ;
 
-edges:   EDGESLINE NEWLINE edgesdefs { context->directed=0; }
-       | EDGESLINE number NEWLINE edgesdefs { context->directed=0; }
+edges:   EDGESLINE NEWLINE edgesdefs { context->has_edges_header = true; }
+       | EDGESLINE number NEWLINE edgesdefs { context->has_edges_header = true; }
 
 edgesdefs: /* empty */ | edgesdefs edgesline;
 
 edgesline: vertex vertex { context->actedge++; } weight edgeparams NEWLINE {
+  context->has_edges = true;
   IGRAPH_YY_CHECK(igraph_vector_int_push_back(context->vector, $1-1));
   IGRAPH_YY_CHECK(igraph_vector_int_push_back(context->vector, $2-1)); }
 ;
@@ -462,7 +464,7 @@ epword: EP_A parstrval {
      }
 ;
 
-arcslist: ARCSLISTLINE NEWLINE arcslistlines { context->directed=true; };
+arcslist: ARCSLISTLINE NEWLINE arcslistlines { context->has_arcs_header = true; };
 
 arcslistlines: /* empty */ | arcslistlines arclistline;
 
@@ -473,11 +475,12 @@ arctolist: /* empty */ | arctolist arclistto;
 arclistfrom: vertex { context->actfrom=$1-1; };
 
 arclistto: vertex {
+  context->has_arcs = true;
   IGRAPH_YY_CHECK(igraph_vector_int_push_back(context->vector, context->actfrom));
   IGRAPH_YY_CHECK(igraph_vector_int_push_back(context->vector, $1-1));
 };
 
-edgeslist: EDGESLISTLINE NEWLINE edgelistlines { context->directed=0; };
+edgeslist: EDGESLISTLINE NEWLINE edgelistlines { context->has_edges_header = true; };
 
 edgelistlines: /* empty */ | edgelistlines edgelistline;
 
@@ -488,6 +491,7 @@ edgetolist: /* empty */ | edgetolist edgelistto;
 edgelistfrom: vertex { context->actfrom=$1-1; };
 
 edgelistto: vertex {
+  context->has_edges = true;
   IGRAPH_YY_CHECK(igraph_vector_int_push_back(context->vector, context->actfrom));
   IGRAPH_YY_CHECK(igraph_vector_int_push_back(context->vector, $1-1));
 };
@@ -498,7 +502,11 @@ adjmatrix: matrixline NEWLINE adjmatrixlines;
 
 matrixline: MATRIXLINE { context->actfrom=0;
                          context->actto=0;
-                         context->directed=(context->vcount2==0);
+                         if (context->vcount2 == 0) {
+                             context->has_arcs_header = true;
+                         } else {
+                             context->has_edges_header = true;
+                         }
                        };
 
 adjmatrixlines: /* empty */ | adjmatrixlines adjmatrixline;
@@ -510,11 +518,13 @@ adjmatrixnumbers: /* empty */ | adjmatrixentry adjmatrixnumbers;
 adjmatrixentry: number {
   if ($1 != 0) {
     if (context->vcount2==0) {
+      context->has_arcs = true;
       context->actedge++;
       IGRAPH_YY_CHECK(add_numeric_edge_attribute("weight", $1, context));
       IGRAPH_YY_CHECK(igraph_vector_int_push_back(context->vector, context->actfrom));
       IGRAPH_YY_CHECK(igraph_vector_int_push_back(context->vector, context->actto));
     } else if (context->vcount2 + context->actto < context->vcount) {
+      context->has_edges = true;
       context->actedge++;
       IGRAPH_YY_CHECK(add_numeric_edge_attribute("weight", $1, context));
       IGRAPH_YY_CHECK(igraph_vector_int_push_back(context->vector, context->actfrom));
@@ -764,7 +774,7 @@ static igraph_error_t check_bipartite(igraph_i_pajek_parsedata_t *context) {
   for (igraph_int_t i=0; i<ne; i+=2) {
     igraph_int_t v1 = VECTOR(*edges)[i];
     igraph_int_t v2 = VECTOR(*edges)[i+1];
-    if ( (v1 < n1 && v2 < n1) || (v1 > n1 && v2 > n1) ) {
+    if ( (v1 < n1 && v2 < n1) || (v1 >= n1 && v2 >= n1) ) {
       IGRAPH_WARNING("Invalid edge in bipartite graph.");
     }
   }

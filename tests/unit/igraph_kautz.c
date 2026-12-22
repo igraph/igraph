@@ -32,7 +32,7 @@ int main(void) {
     igraph_destroy(&g);
     igraph_destroy(&g_test);
 
-    /*  1 symbol, string length 11, should be empty graph   */
+    /*  1 symbol, string length 11, should be null graph    */
     IGRAPH_ASSERT(igraph_kautz(&g, /* m */ 0, /* n */ 10) == IGRAPH_SUCCESS);
     igraph_small(&g_test, 0, IGRAPH_DIRECTED, -1);
     IGRAPH_ASSERT(igraph_is_same_graph(&g, &g_test, &same) == IGRAPH_SUCCESS);

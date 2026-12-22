@@ -57,10 +57,9 @@ void igraph_ncol_yylex_destroy_wrapper (void *scanner ) {
  * whitespace. They may be followed by an optional number,
  * the weight of the edge; the number can be negative and can be in
  * scientific notation. If there is no weight specified for an edge it
- * is assumed to be zero.
+ * is assumed to be 1.
  *
  * </para><para>
- * The resulting graph is always undirected.
  * LGL cannot deal with files which contain multiple or loop edges,
  * this is however not checked here, as \a igraph is happy with
  * these.
@@ -72,7 +71,8 @@ void igraph_ncol_yylex_destroy_wrapper (void *scanner ) {
  *        assigned to vertex names in the order of their appearance in
  *        the <code>.ncol</code> file. If it is not \c NULL and some unknown
  *        vertex names are found in the <code>.ncol</code> file then new vertex
- *        IDs will be assigned to them.
+ *        IDs will be assigned to them. Predefined names that do not appear
+ *        in the file become isolated vertices.
  * \param names Boolean value. If \c true, the symbolic names of the
  *        vertices will be added to the graph as a vertex attribute
  *        called \quote name\endquote.
@@ -213,11 +213,9 @@ igraph_error_t igraph_read_graph_ncol(igraph_t *graph, FILE *instream,
         pweight = &weight;
     }
 
-    if (igraph_vector_int_empty(&edges)) {
-        no_of_nodes = 0;
-    } else {
-        no_of_nodes = igraph_vector_int_max(&edges) + 1;
-    }
+    /* Predefined names that do not appear in the file are isolated vertices,
+     * so the vertex count must be taken from the trie, not from the edges. */
+    no_of_nodes = igraph_trie_size(&trie);
 
     /* Create graph */
     IGRAPH_CHECK(igraph_empty(graph, 0, directed));
@@ -256,6 +254,23 @@ static igraph_error_t check_name(const char *name) {
     }
     if (len == 0) {
         IGRAPH_ERROR("The NCOL format does not support empty vertex names.", IGRAPH_EINVAL);
+    }
+    return IGRAPH_SUCCESS;
+}
+
+/* Validates the names of all vertices that have incident edges, i.e. of
+ * all vertices that will be written. Each name is checked only once, so the
+ * cost does not grow with the number of edges incident to a vertex with
+ * a long name. */
+static igraph_error_t check_names(const igraph_t *graph, const igraph_strvector_t *nvec) {
+    const igraph_int_t vcount = igraph_vcount(graph);
+
+    for (igraph_int_t v = 0; v < vcount; v++) {
+        igraph_int_t deg;
+        IGRAPH_CHECK(igraph_degree_1(graph, &deg, v, IGRAPH_ALL, IGRAPH_LOOPS));
+        if (deg > 0) {
+            IGRAPH_CHECK(check_name(igraph_strvector_get(nvec, v)));
+        }
     }
     return IGRAPH_SUCCESS;
 }
@@ -358,6 +373,7 @@ igraph_error_t igraph_write_graph_ncol(const igraph_t *graph, FILE *outstream,
         IGRAPH_CHECK(igraph_i_attribute_get_string_vertex_attr(graph, names,
                      igraph_vss_all(),
                      &nvec));
+        IGRAPH_CHECK(check_names(graph, &nvec));
         while (!IGRAPH_EIT_END(it)) {
             igraph_int_t edge = IGRAPH_EIT_GET(it);
             igraph_int_t from, to;
@@ -366,9 +382,7 @@ igraph_error_t igraph_write_graph_ncol(const igraph_t *graph, FILE *outstream,
 
             IGRAPH_CHECK(igraph_edge(graph, edge, &from, &to));
             str1 = igraph_strvector_get(&nvec, from);
-            IGRAPH_CHECK(check_name(str1));
             str2 = igraph_strvector_get(&nvec, to);
-            IGRAPH_CHECK(check_name(str2));
             ret = fprintf(outstream, "%s %s\n", str1, str2);
             if (ret < 0) {
                 IGRAPH_ERROR("Writing NCOL file failed.", IGRAPH_EFILE);
@@ -413,6 +427,7 @@ igraph_error_t igraph_write_graph_ncol(const igraph_t *graph, FILE *outstream,
         IGRAPH_CHECK(igraph_i_attribute_get_string_vertex_attr(graph, names,
                      igraph_vss_all(),
                      &nvec));
+        IGRAPH_CHECK(check_names(graph, &nvec));
         while (!IGRAPH_EIT_END(it)) {
             igraph_int_t edge = IGRAPH_EIT_GET(it);
             igraph_int_t from, to;
@@ -421,9 +436,7 @@ igraph_error_t igraph_write_graph_ncol(const igraph_t *graph, FILE *outstream,
 
             IGRAPH_CHECK(igraph_edge(graph, edge, &from, &to));
             str1 = igraph_strvector_get(&nvec, from);
-            IGRAPH_CHECK(check_name(str1));
             str2 = igraph_strvector_get(&nvec, to);
-            IGRAPH_CHECK(check_name(str2));
             ret = fprintf(outstream, "%s %s ", str1, str2);
             if (ret < 0) {
                 IGRAPH_ERROR("Writing NCOL file failed.", IGRAPH_EFILE);

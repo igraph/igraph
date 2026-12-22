@@ -45,7 +45,7 @@ int main(void) {
 
     igraph_arpack_options_init(&arpack_options);
 
-    /* Test graphs taken from http://www.iprcom.com/papers/pagerank/ */
+    /* Test graphs taken from https://web.archive.org/web/20060101104820/http://www.iprcom.com/papers/pagerank/ */
 
     printf("\nTest graph 1\n");
     igraph_small(&g, 0, IGRAPH_DIRECTED,
@@ -532,6 +532,29 @@ int main(void) {
 
         igraph_vector_destroy(&weights);
         igraph_vector_destroy(&res);
+        igraph_destroy(&g);
+    }
+
+    /* Personalized PageRank on the null graph, whose reset vector is empty. */
+    {
+        const igraph_pagerank_algo_t algos[] = { IGRAPH_PAGERANK_ALGO_ARPACK, IGRAPH_PAGERANK_ALGO_PRPACK };
+
+        igraph_empty(&g, 0, IGRAPH_DIRECTED);
+        igraph_vector_init(&reset, 0);
+        igraph_vector_init(&res, 0);
+
+        for (int j = 0; j < 2; j++) {
+            igraph_personalized_pagerank(&g, NULL, &res, &value, &reset, 0.85, true,
+                                         igraph_vss_all(), algos[j], NULL);
+            IGRAPH_ASSERT(igraph_vector_size(&res) == 0);
+
+            igraph_personalized_pagerank_vs(&g, NULL, &res, &value, igraph_vss_all(), 0.85, true,
+                                            igraph_vss_all(), algos[j], NULL);
+            IGRAPH_ASSERT(igraph_vector_size(&res) == 0);
+        }
+
+        igraph_vector_destroy(&res);
+        igraph_vector_destroy(&reset);
         igraph_destroy(&g);
     }
 

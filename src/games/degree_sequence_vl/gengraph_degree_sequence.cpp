@@ -25,8 +25,6 @@
 #include <cstdlib>
 #include <cmath>
 #include <cassert>
-#include <vector>
-#include <stdexcept>
 
 // using namespace __gnu_cxx;
 using namespace std;

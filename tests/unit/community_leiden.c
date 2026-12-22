@@ -133,12 +133,13 @@ void run_leiden_modularity(igraph_t *graph, igraph_vector_t *edge_weights) {
 static void check_clusters_connected(const igraph_t *graph, const igraph_vector_int_t *membership,
                                      igraph_int_t nb_clusters) {
     igraph_vector_int_t members;
+    const igraph_int_t vcount = igraph_vcount(graph);
     igraph_vector_int_init(&members, 0);
     for (igraph_int_t c = 0; c < nb_clusters; c++) {
         igraph_t cluster;
         igraph_bool_t connected;
         igraph_vector_int_clear(&members);
-        for (igraph_int_t v = 0; v < igraph_vcount(graph); v++) {
+        for (igraph_int_t v = 0; v < vcount; v++) {
             if (VECTOR(*membership)[v] == c) {
                 igraph_vector_int_push_back(&members, v);
             }
@@ -171,7 +172,7 @@ static void test_last_level_moves_are_kept(void) {
         igraph_vector_int_init_array(&membership, start, 11);
         igraph_rng_seed(igraph_rng_default(), 1556328619);
         igraph_community_leiden_simple(&graph, &weights, IGRAPH_LEIDEN_OBJECTIVE_ER,
-                                       1.2087812986446955, 0.01, true, budgets[i],
+                                       1.1080495237576375, 0.01, true, budgets[i],
                                        &membership, &nb_clusters, NULL);
         check_clusters_connected(&graph, &membership, nb_clusters);
         igraph_vector_int_destroy(&membership);
@@ -235,6 +236,38 @@ static void test_refinement_singleton_stays(void) {
         IGRAPH_ASSERT(VECTOR(membership)[i] == expected[i]);
     }
     igraph_vector_int_destroy(&membership);
+    igraph_destroy(&graph);
+}
+
+/* The ER objective must work without weights, treating every edge as having
+ * weight 1. Running with unit weights and with NULL weights from the same seed
+ * must give the same result. */
+static void test_er_unweighted(void) {
+    igraph_t graph;
+    igraph_vector_t weights;
+    igraph_vector_int_t membership, membership_weighted;
+    igraph_real_t quality, quality_weighted;
+
+    igraph_small(&graph, 6, IGRAPH_UNDIRECTED,
+                 0, 1, 1, 2, 2, 0, 3, 4, 4, 5, 5, 3, 0, 3, -1);
+    igraph_vector_init(&weights, igraph_ecount(&graph));
+    igraph_vector_fill(&weights, 1);
+    igraph_vector_int_init(&membership, 0);
+    igraph_vector_int_init(&membership_weighted, 0);
+
+    igraph_rng_seed(igraph_rng_default(), 42);
+    igraph_community_leiden_simple(&graph, NULL, IGRAPH_LEIDEN_OBJECTIVE_ER,
+                                   1.0, 0.01, false, -1, &membership, NULL, &quality);
+    igraph_rng_seed(igraph_rng_default(), 42);
+    igraph_community_leiden_simple(&graph, &weights, IGRAPH_LEIDEN_OBJECTIVE_ER,
+                                   1.0, 0.01, false, -1, &membership_weighted, NULL, &quality_weighted);
+
+    IGRAPH_ASSERT(igraph_vector_int_all_e(&membership, &membership_weighted));
+    IGRAPH_ASSERT(quality == quality_weighted);
+
+    igraph_vector_int_destroy(&membership_weighted);
+    igraph_vector_int_destroy(&membership);
+    igraph_vector_destroy(&weights);
     igraph_destroy(&graph);
 }
 
@@ -415,6 +448,7 @@ int main(void) {
     test_last_level_moves_are_kept();
     test_refinement_ignores_self_loops();
     test_refinement_singleton_stays();
+    test_er_unweighted();
 
     VERIFY_FINALLY_STACK();
 

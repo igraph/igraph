@@ -223,7 +223,7 @@ int main(void) {
     destroy_all(&g, &w, &res1, NULL, &from, &to, NULL, NULL, NULL, NULL, NULL, NULL);
 
     /* ==================================================================== */
-    /* 4. Empty graph                                                       */
+    /* 4. Null graph                                                        */
 
     n = 0;
     m = 0;

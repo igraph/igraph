@@ -61,7 +61,7 @@
 #ifndef IGRAPH_HRG_GRAPH
 #define IGRAPH_HRG_GRAPH
 
-#include <igraph_types.h>
+#include "igraph_types.h"
 #include "hrg/rbtree.h"
 
 #include <string>

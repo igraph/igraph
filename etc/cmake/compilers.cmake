@@ -1,23 +1,9 @@
 include(CheckCCompilerFlag)
 
-# Enable POSIX features. This needs to be set here instead of in source files so
-# that it affects CMake-based feature tests.
-#
-# See:
-#  - https://pubs.opengroup.org/onlinepubs/007904875/functions/xsh_chap02_02.html
-#  - https://www.gnu.org/software/libc/manual/html_node/Feature-Test-Macros.html
-add_compile_definitions(_POSIX_C_SOURCE=200809L)
-
-# On some Apple systems, with some compilers, defining _POSIX_C_SOURCE causes compilation
-# failures when including C++ headers. Defining _DARWIN_C_SOURCE explicitly usually fixes
-# this. Refs: https://trac.macports.org/ticket/60655 and https://trac.macports.org/ticket/73145
-# This is claimed to be due to _POSIX_C_SOURCE disabling APIs that C++ headers rely on
-# on some systems. _DARWIN_C_SOURCE re-enables these APIs, but _GNU_SOURCE alone does not
-# necessarily do so. Using different global defined for C and C++ is problematic with CMake,
-# so instead of restricting _POSIX_C_SOURCE to C, we define _DARWIN_C_SOURCE.
-if(APPLE)
-  add_compile_definitions(_DARWIN_C_SOURCE)
-endif()
+# Definitions and options set in this file with add_compile_definitions() and
+# add_compile_options() apply to igraph's targets only. They are not seen by CMake's
+# feature checks (check_symbol_exists() etc.). Anything that must also affect the
+# checks belongs in quirks.cmake.
 
 if(MSVC)
   add_compile_options(/FS)
@@ -48,6 +34,20 @@ if(FORCE_COLORED_OUTPUT)
   endif()
 endif()
 
+# On ELF platforms, GCC assumes by default that exported functions of a shared library
+# may be replaced at load time (e.g. via LD_PRELOAD). It therefore neither inlines them
+# nor calls them directly, even within the library, and routes such calls through the PLT.
+# -fno-semantic-interposition lifts this restriction for calls within the same
+# translation unit, which with LTO means the entire library. Clang already inlines exported
+# functions by default, so the flag gains little there and is not used. Other platforms,
+# and static builds (where symbols are hidden), are not affected.
+if(BUILD_SHARED_LIBS AND CMAKE_EXECUTABLE_FORMAT STREQUAL "ELF")
+  add_compile_options(
+    $<$<COMPILE_LANG_AND_ID:C,GNU>:-fno-semantic-interposition>
+    $<$<COMPILE_LANG_AND_ID:CXX,GNU>:-fno-semantic-interposition>
+  )
+endif()
+
 macro(use_all_warnings TARGET_NAME)
   if(MSVC)
     target_compile_options(${TARGET_NAME} PRIVATE
@@ -66,26 +66,42 @@ macro(use_all_warnings TARGET_NAME)
     )
   else()
     # Notes:
-    # GCC does not complain when encountering an unsupported "no"-prefixed warning option such as -Wno-foo.
+    # GCC ignores unsupported "no"-prefixed warning options such as -Wno-foo unless another
+    # diagnostic is issued. GCC 9 and earlier then report them as warnings, which -Werror would
+    # turn into errors; GCC 10 and later only issue a note. -Werror is therefore not used with these
+    # legacy GCC versions, which also tend to issue more false positive warnings.
     # Clang does complain, but these complaints can be silenced with -Wno-unknown-warning-option.
     # Therefore it is generally safe to use -Wno-... options that are only supported by recent GCC/Clang.
     target_compile_options(${TARGET_NAME} PRIVATE
       # GCC-style compilers:
-      $<$<C_COMPILER_ID:GCC,Clang,AppleClang,Intel,IntelLLVM>:
-        $<$<BOOL:${IGRAPH_WARNINGS_AS_ERRORS}>:-Werror>
+      $<$<C_COMPILER_ID:GNU,Clang,AppleClang,Intel,IntelLLVM>:
+        $<$<AND:$<BOOL:${IGRAPH_WARNINGS_AS_ERRORS}>,$<NOT:$<AND:$<C_COMPILER_ID:GNU>,$<VERSION_LESS:$<C_COMPILER_VERSION>,10>>>>:-Werror>
         -Wall -Wextra -pedantic
-        -Wstrict-prototypes
-        -Wno-unused-function -Wno-unused-parameter -Wno-unused-but-set-variable -Wno-sign-compare -Wno-constant-logical-operand
+        $<$<COMPILE_LANGUAGE:C>:-Wstrict-prototypes>
+        -Wno-unused-function -Wno-unused-parameter -Wno-unused-but-set-variable -Wno-sign-compare
+        # Triggers in IGRAPH_I_ALLOC_CHECK_OVERFLOW with GCC due to 0 <= (n) when n is an unsigned type
+        -Wno-type-limits
+        # Triggers with flex-generated code and nanoflann with GCC
+        -Wno-implicit-fallthrough
       >
       $<$<BOOL:${COMPILER_SUPPORTS_UNKNOWN_WARNING_OPTION_FLAG}>:-Wno-unknown-warning-option>
-      # Intel compiler:
+      # Disable some Clang-specific warnings:
+      $<$<C_COMPILER_ID:Clang,AppleClang,IntelLLVM>:-Wno-constant-logical-operand>
+      # Disable some GCC-specific warnings:
+      $<$<C_COMPILER_ID:GNU>:
+        # Prone to false positives and are enabled by -Wall, -Wextra or -pedantic:
+        -Wno-maybe-uninitialized -Wno-use-after-free
+        # Unlike Clang, GCC warns when calling a deprecated function from another deprecated one
+        -Wno-error=deprecated-declarations
+      >
+      # Intel classic compiler (icc):
       $<$<C_COMPILER_ID:Intel>:
         # disable #279: controlling expression is constant; affecting assert(condition && "message")
         # disable #592: variable "var" is used before its value is set; affecting IGRAPH_UNUSED
         # disable #10148: warning option not supported, as a replacement for -Wno-unknown-warning-option
         -wd279 -wd592 -diag-disable=remark -diag-disable=10148
       >
-      # Intel LLVM:
+      # Intel LLVM compiler (icx):
       $<$<C_COMPILER_ID:IntelLLVM>:
         -fp-model=precise # The default 'fast' mode is not compatible with igraph's extensive use of NaN/Inf
       >

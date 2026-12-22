@@ -27,7 +27,8 @@
 
 #include "core/trie.h"
 #include "graph/attributes.h"
-#include "internal/hacks.h" /* strdup, strncasecmp */
+#include "internal/hacks.h" /* strdup */
+#include "internal/utils.h" /* igraph_i_strncasecmp_ascii */
 #include "math/safe_intop.h"
 
 #include "io/gml-header.h"
@@ -129,7 +130,7 @@ static igraph_error_t entity_decode(const char *src, char **dest, igraph_bool_t 
             int i;
             for (i=0; i < entity_count; i++) {
                 size_t entity_len = strlen(entity_names[i]);
-                if (!strncasecmp(s, entity_names[i], entity_len)) {
+                if (!igraph_i_strncasecmp_ascii(s, entity_names[i], entity_len)) {
                     *d++ = entity_values[i];
                     s += entity_len;
                     break;
@@ -393,17 +394,15 @@ igraph_error_t igraph_read_graph_gml(igraph_t *graph, FILE *instream) {
     igraph_bool_t directed = IGRAPH_UNDIRECTED;
     igraph_bool_t has_directed = false;
     igraph_gml_tree_t *gtree;
+    igraph_int_t gtree_length;
     igraph_int_t gidx;
     igraph_trie_t vattrnames;
     igraph_trie_t eattrnames;
     igraph_trie_t gattrnames;
     igraph_attribute_record_list_t gattrs, vattrs, eattrs;
-    igraph_attribute_record_list_t *attrs[3];
     igraph_int_t edgeptr = 0;
     igraph_i_gml_parsedata_t context;
     igraph_bool_t entity_warned = false; /* used to warn at most once about unsupported entities */
-
-    attrs[0] = &gattrs; attrs[1] = &vattrs; attrs[2] = &eattrs;
 
     IGRAPH_CHECK(igraph_i_gml_parsedata_init(&context));
     IGRAPH_FINALLY(igraph_i_gml_parsedata_destroy, &context);
@@ -490,8 +489,9 @@ igraph_error_t igraph_read_graph_gml(igraph_t *graph, FILE *instream) {
      * records which correspond to composite GML values and must therefore be removed
      * before creating the graph.
      */
+    gtree_length = igraph_gml_tree_length(gtree);
     node_no = 0;
-    for (i = 0; i < igraph_gml_tree_length(gtree); i++) {
+    for (i = 0; i < gtree_length; i++) {
         const char *name = igraph_gml_tree_name(gtree, i);
         if (!strcmp(name, "node")) {
             igraph_gml_tree_t *node;
@@ -504,7 +504,8 @@ igraph_error_t igraph_read_graph_gml(igraph_t *graph, FILE *instream) {
             }
             node = igraph_gml_tree_get_tree(gtree, i);
             hasid = false;
-            for (igraph_int_t j = 0; j < igraph_gml_tree_length(node); j++) {
+            const igraph_int_t node_length = igraph_gml_tree_length(node);
+            for (igraph_int_t j = 0; j < node_length; j++) {
                 const char *name = igraph_gml_tree_name(node, j);
                 igraph_i_gml_tree_type_t type = igraph_gml_tree_type(node, j);
                 IGRAPH_CHECK(create_or_update_attribute(name, type, &vattrnames, &vattrs));
@@ -549,7 +550,8 @@ igraph_error_t igraph_read_graph_gml(igraph_t *graph, FILE *instream) {
                               igraph_gml_tree_line(gtree, i));
             }
             edge = igraph_gml_tree_get_tree(gtree, i);
-            for (igraph_int_t j = 0; j < igraph_gml_tree_length(edge); j++) {
+            const igraph_int_t edge_length = igraph_gml_tree_length(edge);
+            for (igraph_int_t j = 0; j < edge_length; j++) {
                 const char *name = igraph_gml_tree_name(edge, j);
                 igraph_i_gml_tree_type_t type = igraph_gml_tree_type(edge, j);
                 if (!strcmp(name, "source")) {
@@ -636,7 +638,7 @@ igraph_error_t igraph_read_graph_gml(igraph_t *graph, FILE *instream) {
     /* Add edges, edge attributes and vertex attributes */
     IGRAPH_VECTOR_INT_INIT_FINALLY(&edges, no_of_edges * 2);
     node_no = 0;
-    for (i = 0; i < igraph_gml_tree_length(gtree); i++) {
+    for (i = 0; i < gtree_length; i++) {
         const char *name;
         name = igraph_gml_tree_name(gtree, i);
         if (!strcmp(name, "node")) {
@@ -652,7 +654,8 @@ igraph_error_t igraph_read_graph_gml(igraph_t *graph, FILE *instream) {
                 sid = strid(igraph_gml_tree_get_integer(node, iidx), "");
             }
             IGRAPH_CHECK(igraph_trie_get(&trie, sid, &trie_id));
-            for (igraph_int_t j = 0; j < igraph_gml_tree_length(node); j++) {
+            const igraph_int_t node_length = igraph_gml_tree_length(node);
+            for (igraph_int_t j = 0; j < node_length; j++) {
                 const char *aname = igraph_gml_tree_name(node, j);
                 igraph_attribute_record_t *atrec;
                 igraph_attribute_type_t type;
@@ -683,7 +686,8 @@ igraph_error_t igraph_read_graph_gml(igraph_t *graph, FILE *instream) {
             igraph_gml_tree_t *edge;
             igraph_int_t from, to, fromidx = 0, toidx = 0;
             edge = igraph_gml_tree_get_tree(gtree, i);
-            for (igraph_int_t j = 0; j < igraph_gml_tree_length(edge); j++) {
+            const igraph_int_t edge_length = igraph_gml_tree_length(edge);
+            for (igraph_int_t j = 0; j < edge_length; j++) {
                 const char *aname = igraph_gml_tree_name(edge, j);
                 if (!strcmp(aname, "source")) {
                     fromidx = igraph_gml_tree_find(edge, "source", 0);
@@ -1002,7 +1006,7 @@ igraph_error_t igraph_write_graph_gml(const igraph_t *graph, FILE *outstream,
     /* Check whether there is an 'id' node attribute if the supplied is 0 */
     if (!id) {
         igraph_bool_t found = false;
-        for (i = 0; i < igraph_vector_int_size(&vtypes); i++) {
+        for (i = 0; i < vattr_no; i++) {
             const char *n = igraph_strvector_get(&vnames, i);
             if (!strcmp(n, "id") && VECTOR(vtypes)[i] == IGRAPH_ATTRIBUTE_NUMERIC) {
                 found = true; break;
@@ -1030,7 +1034,7 @@ igraph_error_t igraph_write_graph_gml(const igraph_t *graph, FILE *outstream,
             igraph_real_t val = VECTOR(*myid)[i];
             igraph_real_t trunc_val = trunc(val);
             if (! (val == trunc_val && igraph_i_is_real_representable_as_integer(trunc_val))) {
-                IGRAPH_WARNINGF("%g is not a valid integer ID for GML files, ignoring all supplied IDs.", val);
+                IGRAPH_WARNINGF("%.17g is not a valid integer ID for GML files, ignoring all supplied IDs.", val);
                 if (myid == &v_myid) {
                     igraph_vector_destroy(&v_myid);
                     IGRAPH_FINALLY_CLEAN(1);

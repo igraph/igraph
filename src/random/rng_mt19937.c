@@ -22,7 +22,6 @@
 #include "igraph_types.h"
 
 #include <string.h> /* memset() */
-#include <ctype.h>
 
 
 #define N 624   /* Period parameters */

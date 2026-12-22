@@ -299,6 +299,7 @@ igraph_error_t igraph_eccentricity(
 
     IGRAPH_CHECK(igraph_vector_resize(res, 0));
     IGRAPH_CHECK(igraph_vit_create(graph, vids, &vit));
+    IGRAPH_FINALLY(igraph_vit_destroy, &vit);
 
     for (IGRAPH_VIT_RESET(vit); !IGRAPH_VIT_END(vit); IGRAPH_VIT_NEXT(vit)) {
         IGRAPH_CHECK(igraph_i_eccentricity_dijkstra(
@@ -307,8 +308,9 @@ igraph_error_t igraph_eccentricity(
         ));
         IGRAPH_CHECK(igraph_vector_push_back(res, ecc));
     }
+    igraph_vit_destroy(&vit);
     igraph_lazy_inclist_destroy(&inclist);
-    IGRAPH_FINALLY_CLEAN(1);
+    IGRAPH_FINALLY_CLEAN(2);
     return IGRAPH_SUCCESS;
 }
 
@@ -323,9 +325,9 @@ igraph_error_t igraph_eccentricity(
  * \param weights The edge weights. All edge weights must be
  *    non-negative for Dijkstra's algorithm to work. Additionally, no
  *    edge weight may be NaN. If either case does not hold, an error
- *    is returned. If this is a null pointer, then the unweighted
- *    version, \ref igraph_radius() is called. Edges with positive
- *    infinite weights are ignored.
+ *    is returned. If this is a null pointer, then the graph is
+ *    treated as unweighted. Edges with positive infinite weights
+ *    are ignored.
  * \param radius Pointer to a real variable, the result is stored
  *   here.
  * \param mode What kind of paths to consider for the calculation:
@@ -443,7 +445,7 @@ static igraph_error_t igraph_i_pseudo_diameter_unweighted(
         igraph_int_t vid_ecc_in;
         igraph_int_t vid_ecc_out;
         igraph_int_t vid_end;
-        igraph_bool_t direction;
+        igraph_bool_t direction; /* true: out-eccentricity of vid_start, false: in-eccentricity */
         igraph_lazy_adjlist_t adjlist_in;
         igraph_lazy_adjlist_t adjlist_out;
 
@@ -474,12 +476,16 @@ static igraph_error_t igraph_i_pseudo_diameter_unweighted(
             if (VECTOR(ecc_out)[0] > VECTOR(ecc_in)[0]) {
                 vid_ecc = vid_ecc_out;
                 ecc_u = VECTOR(ecc_out)[0];
+                direction = true;
             } else {
                 vid_ecc = vid_ecc_in;
                 ecc_u = VECTOR(ecc_in)[0];
+                direction = false;
             }
 
-            while (1) {
+            while (true) {
+                igraph_bool_t direction_v;
+
                 IGRAPH_ALLOW_INTERRUPTION();
 
                 vid_end = vid_ecc;
@@ -499,27 +505,30 @@ static igraph_error_t igraph_i_pseudo_diameter_unweighted(
                 if (VECTOR(ecc_out)[0] > VECTOR(ecc_in)[0]) {
                     vid_ecc = vid_ecc_out;
                     ecc_v = VECTOR(ecc_out)[0];
-                    direction = 1;
+                    direction_v = true;
                 } else {
                     vid_ecc = vid_ecc_in;
                     ecc_v = VECTOR(ecc_in)[0];
-                    direction = 0;
+                    direction_v = false;
                 }
 
                 if (ecc_u < ecc_v) {
                     ecc_u = ecc_v;
+                    direction = direction_v;
                     vid_start = vid_end;
                 } else {
                     break;
                 }
             }
 
+            /* The pseudo-diameter ecc_u is the distance between vid_start and vid_end,
+             * measured from vid_start in the direction given by 'direction'. */
             if (direction) {
-                ifrom = vid_end;
-                ito   = vid_start;
-            } else {
                 ifrom = vid_start;
                 ito   = vid_end;
+            } else {
+                ifrom = vid_end;
+                ito   = vid_start;
             }
 
         }
@@ -622,7 +631,7 @@ static igraph_error_t igraph_i_pseudo_diameter_dijkstra(
         inf = !isfinite(ecc_u);
 
         if (!inf) {
-            while (1) {
+            while (true) {
                 IGRAPH_ALLOW_INTERRUPTION();
 
                 ito = vid_ecc;
@@ -644,7 +653,7 @@ static igraph_error_t igraph_i_pseudo_diameter_dijkstra(
         igraph_int_t vid_ecc_in;
         igraph_int_t vid_ecc_out;
         igraph_int_t vid_end;
-        igraph_bool_t direction;
+        igraph_bool_t direction; /* true: out-eccentricity of vid_start, false: in-eccentricity */
         igraph_lazy_inclist_t inclist_out;
         igraph_lazy_inclist_t inclist_in;
 
@@ -665,12 +674,16 @@ static igraph_error_t igraph_i_pseudo_diameter_dijkstra(
             if (ecc_out > ecc_in) {
                 vid_ecc = vid_ecc_out;
                 ecc_u = ecc_out;
+                direction = true;
             } else {
                 vid_ecc = vid_ecc_in;
                 ecc_u = ecc_in;
+                direction = false;
             }
 
-            while (1) {
+            while (true) {
+                igraph_bool_t direction_v;
+
                 IGRAPH_ALLOW_INTERRUPTION();
 
                 vid_end = vid_ecc;
@@ -684,27 +697,30 @@ static igraph_error_t igraph_i_pseudo_diameter_dijkstra(
                 if (ecc_out > ecc_in) {
                     vid_ecc = vid_ecc_out;
                     ecc_v = ecc_out;
-                    direction = 1;
+                    direction_v = true;
                 } else {
                     vid_ecc = vid_ecc_in;
                     ecc_v = ecc_in;
-                    direction = 0;
+                    direction_v = false;
                 }
 
                 if (ecc_u < ecc_v) {
                     ecc_u = ecc_v;
+                    direction = direction_v;
                     vid_start = vid_end;
                 } else {
                     break;
                 }
             }
 
+            /* The pseudo-diameter ecc_u is the distance between vid_start and vid_end,
+             * measured from vid_start in the direction given by 'direction'. */
             if (direction) {
-                ifrom = vid_end;
-                ito   = vid_start;
-            } else {
                 ifrom = vid_start;
                 ito   = vid_end;
+            } else {
+                ifrom = vid_end;
+                ito   = vid_start;
             }
         }
         igraph_lazy_inclist_destroy(&inclist_out);

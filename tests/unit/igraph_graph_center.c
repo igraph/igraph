@@ -28,7 +28,9 @@ void check_radius(const igraph_t *graph, const igraph_vector_int_t *center, igra
     igraph_int_t n = igraph_vector_int_size(center);
 
     igraph_radius(graph, NULL, &radius, mode);
-    printf("Radius: %g\n", radius);
+    printf("Radius: ");
+    print_real(stdout, radius, "%g");
+    printf("\n");
 
     if (n == 0) {
         /* Null graph has radius NaN */
@@ -51,7 +53,9 @@ void check_radius_dijkstra(const igraph_t *graph, const igraph_vector_t *weights
     const igraph_real_t eps = IGRAPH_SHORTEST_PATH_EPSILON;
 
     igraph_radius(graph, weights, &radius, mode);
-    printf("Radius: %g\n", radius);
+    printf("Radius: ");
+    print_real(stdout, radius, "%g");
+    printf("\n");
 
     if (n == 0) {
         /* Null graph has radius NaN */

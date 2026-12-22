@@ -48,7 +48,7 @@ static void FUNCTION(igraph_heap, i_switch)(BASE* arr, igraph_int_t e1, igraph_i
  * \param capacity Number of elements to allocate memory for.
  * \return Error code.
  *
- * Time complexity: O(\p alloc_size), assuming memory allocation is a
+ * Time complexity: O(\p capacity), assuming memory allocation is a
  * linear operation.
  */
 

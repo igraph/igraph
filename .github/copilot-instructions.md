@@ -89,6 +89,8 @@ Skip adding this message if the PR was opened by an igraph team member.
 
  - Check that edge and vertex weights, as well as spatial coordinates, are protected against invalid values such as NaN, or that there is a comment explaining why such a check is not present.
 
+ - To validate real vectors (to be positive, non-negative, etc.), prefer functions such as `igraph_vector_min()` (`igraph_vector_max()`, `igraph_vector_minmax()`) instead of writing a loop, unless a loop has a clear performance advantage. These return NaN if any element is NaN, so a single call covers both range and NaN checks. They require a non-empty vector. See igraph_diameter_dijkstra() for an example.
+
 ## Mathematical correctness and consistency
 
  - Check that choices made for the behaviour of new functions, and especially the treatment of edge cases, are consistent with the pre-existing choices of igraph. Examples of prior choices where consistency is of importance:

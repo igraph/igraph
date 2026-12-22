@@ -320,6 +320,8 @@ vcount: 3
 edges: {
 0 0
 0 0
+0 0
+0 0
 0 1
 0 1
 0 1
@@ -334,6 +336,9 @@ edges: {
 1 2
 1 2
 1 2
+2 2
+2 2
+2 2
 2 2
 2 2
 2 2
@@ -466,3 +471,12 @@ Check handling of odd number in diagonal.
 Check handling of invalid adjacency mode.
 
 Check handling of non-symmetric matrix for IGRAPH_ADJ_UNDIRECTED.
+
+Lower triangle only, IGRAPH_ADJ_MAX:
+directed: false
+vcount: 3
+edges: {
+0 1
+0 1
+1 2
+}

@@ -150,7 +150,7 @@ Copyright (C) Christine Solnon.
 License: [CeCILL-B license](https://cecill.info/licences.en.html)
 
 
-#### [LAPACK 3.5.0](http://www.netlib.org/lapack/) and [BLAS 3.12.0](http://www.netlib.org/blas/)
+#### [LAPACK 3.5.0](https://netlib.org/lapack/) and [BLAS 3.12.0](https://netlib.org/blas/)
 
 Copyright (c) 1992-2013 The University of Tennessee and The University of Tennessee Research Foundation.  All rights reserved.
 
@@ -158,7 +158,7 @@ Copyright (c) 2000-2013 The University of California Berkeley. All rights reserv
 
 Copyright (c) 2006-2013 The University of Colorado Denver.  All rights reserved.
 
-License: [New BSD license](http://www.netlib.org/lapack/LICENSE.txt)
+License: [New BSD license](https://netlib.org/lapack/LICENSE.txt)
 
 Redistribution and use in source and binary forms, with or without
 modification, are permitted provided that the following conditions are
@@ -196,7 +196,7 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 
-#### [f2c](http://www.netlib.org/f2c/)
+#### [f2c](https://netlib.org/f2c/)
 
 Copyright 1990 - 1997 by AT&T, Lucent Technologies and Bellcore.
 
@@ -220,7 +220,7 @@ other tortious action, arising out of or in connection with the
 use or performance of this software.
 
 
-#### [SuiteSparse](http://www.suitesparse.com)
+#### [SuiteSparse](https://people.engr.tamu.edu/davis/suitesparse.html)
 
 CXSPARSE: a Concise Sparse Matrix package - Extended. Copyright (c) 2006-2017, Timothy A. Davis.
 
@@ -252,7 +252,7 @@ Copyright (C) Free Software Foundation, Inc.
 License: [GNU LGPLv3][lgpl3] or later; or [GNU GPLv2][gpl2] or later
 
 
-#### [libxml2](http://xmlsoft.org/)
+#### [libxml2](https://gitlab.gnome.org/GNOME/libxml2)
 
 Copyright (C) 1998-2012 Daniel Veillard.
 

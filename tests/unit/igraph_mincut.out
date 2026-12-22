@@ -1,0 +1,26 @@
+Undirected, two triangles joined by an edge:
+value: 1.5
+cut:   ( 6 )
+
+Undirected multigraph with self-loops:
+value: 1.5
+cut:   ( 6 7 )
+
+Directed multigraph with self-loops:
+value: 0.5
+cut:   ( 7 )
+
+Directed, two cycles sharing vertices 0 and 3:
+value: 1
+cut:   ( 1 )
+
+Directed cycle:
+value: 1
+cut:   ( 1 )
+
+Directed, unit capacities:
+value: 1
+cut:   ( 4 )
+
+Directed, capacity vector of wrong length.
+Undirected, capacity vector of wrong length.

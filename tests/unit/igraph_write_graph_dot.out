@@ -21,12 +21,10 @@ graph {
     VAB=0
   ];
   4 [
-    VAN=NaN
     VAS=""
     VAB=0
   ];
   5 [
-    VAN=NaN
     VAS=""
     VAB=0
   ];
@@ -37,7 +35,6 @@ graph {
     EAB=1
   ];
   2 -- 0 [
-    EAN=NaN
     EAS=""
     EAB=0
   ];
@@ -47,28 +44,78 @@ graph {
     EAB=0
   ];
   3 -- 1 [
-    EAN=NaN
     EAS=""
     EAB=0
   ];
   2 -- 0 [
-    EAN=NaN
     EAS=""
     EAB=0
   ];
   3 -- 2 [
-    EAN=NaN
     EAS=""
     EAB=0
   ];
   4 -- 3 [
-    EAN=NaN
     EAS=""
     EAB=0
   ];
   4 -- 3 [
-    EAN=NaN
     EAS=""
     EAB=0
   ];
+}
+
+/* Created by igraph @VERSION@ */
+digraph {
+  graph [
+    "-x"="-y"
+  ];
+  0 [
+    s="192.168.0.1"
+    n="-Inf"
+  ];
+  1 [
+    s="1.2.3"
+    n=Inf
+  ];
+  2 [
+    s="-"
+  ];
+  3 [
+    s="-abc"
+  ];
+  4 [
+    s="-1a"
+  ];
+  5 [
+    s="."
+  ];
+  6 [
+    s="..5"
+  ];
+  7 [
+    s="1e5"
+  ];
+  8 [
+    s=1.
+  ];
+  9 [
+    s=-.5
+  ];
+  10 [
+    s=007
+  ];
+  11 [
+    s=a_1
+  ];
+  12 [
+    s=_
+  ];
+  13 [
+    s="Graph"
+  ];
+  14 [
+    s=""
+  ];
+
 }

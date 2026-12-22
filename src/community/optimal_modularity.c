@@ -261,7 +261,7 @@ igraph_error_t igraph_community_optimal_modularity(const igraph_t *graph,
                 l = i; i = j; j = l;
             }
             c = weights ? VECTOR(*weights)[k] : 1.0;
-            if (!directed || i == j) {
+            if (!directed) {
                 c *= 2.0;
             }
             glp_set_obj_coef(ip, st + IDX(i, j), c + glp_get_obj_coef(ip, st + IDX(i, j)));

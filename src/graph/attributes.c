@@ -76,7 +76,7 @@
  * \section about_attribute_record
  *
  * <para>Functions in the attribute handler interface may refer to
- * \em "attribute records" or \em "attribute record lists". An attribute record
+ * \emb "attribute records"\eme or \emb "attribute record lists"\eme. An attribute record
  * is simply a triplet consisting of an attribute name, an attribute type and
  * a vector containing the values of the attribute. Attribute record lists are
  * typed containers that contain a sequence of attribute records. Attribute
@@ -158,6 +158,7 @@ igraph_error_t igraph_attribute_record_init_copy(
     igraph_attribute_record_t *to, const igraph_attribute_record_t *from
 ) {
     IGRAPH_CHECK(igraph_attribute_record_init(to, from->name, from->type));
+    IGRAPH_FINALLY(igraph_attribute_record_destroy, to);
 
     switch (from->type) {
         case IGRAPH_ATTRIBUTE_NUMERIC:
@@ -178,6 +179,8 @@ igraph_error_t igraph_attribute_record_init_copy(
         default:
             break;
     }
+
+    IGRAPH_FINALLY_CLEAN(1);
 
     return IGRAPH_SUCCESS;
 }
@@ -309,7 +312,7 @@ igraph_int_t igraph_attribute_record_size(const igraph_attribute_record_t *attr)
             return 0;
 
         default:
-            IGRAPH_ERRORF("Unsupported attribute type: %d.", IGRAPH_EINVAL, (int) attr->type);
+            IGRAPH_FATALF("Unsupported attribute type: %d.", (int) attr->type);
     }
 }
 
@@ -747,7 +750,7 @@ igraph_bool_t igraph_i_attribute_has_attr(const igraph_t *graph,
     if (igraph_i_attribute_table) {
         return igraph_i_attribute_table->has_attr(graph, type, name);
     } else {
-        return IGRAPH_SUCCESS;
+        return false;
     }
 }
 

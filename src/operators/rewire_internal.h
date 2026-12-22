@@ -5,6 +5,7 @@
 #include "igraph_constants.h"
 #include "igraph_datatype.h"
 #include "igraph_error.h"
+#include "igraph_operators.h"
 
 IGRAPH_BEGIN_C_DECLS
 

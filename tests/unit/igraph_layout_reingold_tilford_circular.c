@@ -30,7 +30,7 @@ int main(void) {
     igraph_matrix_t result;
     igraph_vector_int_t roots, rootlevel;
 
-    printf("Empty graph check:\n");
+    printf("Null graph check:\n");
     igraph_small(&g, 0, 0, -1);
     igraph_matrix_init(&result, 0, 0);
     IGRAPH_ASSERT(igraph_layout_reingold_tilford_circular(&g, &result, IGRAPH_ALL, /*roots*/ NULL, /*rootlevel*/ NULL) == IGRAPH_SUCCESS);

@@ -550,7 +550,7 @@ igraph_error_t igraph_full_bipartite(igraph_t *graph,
  * Time complexity: O(|V|+|E|), linear in the number of vertices and
  * edges.
  *
- * \example examples/simple/igraph_bipartite_create.c
+ * \example examples/simple/igraph_create_bipartite.c
  */
 
 igraph_error_t igraph_create_bipartite(igraph_t *graph, const igraph_vector_bool_t *types,
@@ -1480,7 +1480,7 @@ igraph_error_t igraph_bipartite_iea_game(
 
     return igraph_bipartite_game_gnm(
         graph, types, n1, n2, m, directed, mode,
-        IGRAPH_MULTI_SW, IGRAPH_EDGE_UNLABELED);
+        IGRAPH_MULTI_SW, IGRAPH_EDGE_LABELED);
 }
 
 
@@ -1666,14 +1666,14 @@ igraph_error_t igraph_bipartite_game_gnp(
     IGRAPH_CHECK(igraph_i_edge_type_to_loops_multiple(allowed_edge_types, &loops, &multiple));
 
     if (multiple) {
-        if (p < 0.0) {
+        if (!(p >= 0.0 && p < IGRAPH_INFINITY)) { /* also rejects NaN */
             IGRAPH_ERROR(
                 "Invalid expected edge multiplicity given for "
                 "bipartite G(n,p) multigraph model.",
                 IGRAPH_EINVAL);
         }
     } else {
-        if (p < 0.0 || p > 1.0) {
+        if (!(p >= 0.0 && p <= 1.0)) { /* also rejects NaN */
             IGRAPH_ERROR(
                 "Invalid connection probability given for bipartite G(n,p) model.",
                 IGRAPH_EINVAL);

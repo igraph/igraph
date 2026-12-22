@@ -7,6 +7,13 @@
 #  * cmake -E cat (3.18)
 cmake_minimum_required(VERSION 3.18...4.5)
 
+# CMake 4.4 introduces test preparation targets, see
+# https://cmake.org/cmake/help/latest/manual/cmake-buildsystem.7.html#test-preparation-targets
+# CMake 4.5 enables them by default, also for Makefiles. igraph's test names contain
+# the : character, which cannot be used in Makefile target names, so each test produces a warning
+# We turn test preparation targets off to avoid this.
+set(CMAKE_SKIP_TEST_PREP_TARGETS ON)
+
 # CMake 3.31.0 issues warnings due to the following bug:
 # https://gitlab.kitware.com/cmake/cmake/-/issues/26449
 # Setting policy CMP0175 to OLD avoids the warnings.
@@ -49,7 +56,11 @@ project(
 # Include some compiler-related helpers and set global compiler options
 include(compilers)
 
-# Detect is certain attributes are supported by the compiler
+# Platform-specific workarounds. These must be set up before any feature checks are run,
+# so that the checks see the same definitions as the build.
+include(quirks)
+
+# Detect if certain attributes are supported by the compiler
 include(attribute_support)
 
 # Set default symbol visibility to hidden
@@ -102,10 +113,6 @@ cmake_push_check_state()
 if(NEED_LINKING_AGAINST_LIBM)
   list(APPEND CMAKE_REQUIRED_LIBRARIES m)
 endif()
-check_symbol_exists(strcasecmp strings.h HAVE_STRCASECMP)
-check_symbol_exists(strncasecmp strings.h HAVE_STRNCASECMP)
-check_symbol_exists(_stricmp string.h HAVE__STRICMP)
-check_symbol_exists(_strnicmp string.h HAVE__STRNICMP)
 check_symbol_exists(strdup string.h HAVE_STRDUP)
 check_symbol_exists(strndup string.h HAVE_STRNDUP)
 check_include_files(xlocale.h HAVE_XLOCALE)

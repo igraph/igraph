@@ -21,6 +21,7 @@
 
 #include "igraph_constructors.h"
 
+#include "igraph_interface.h"
 #include "igraph_operators.h"
 
 #include "math/safe_intop.h"
@@ -39,7 +40,8 @@
  * \param graph Pointer to an uninitialized graph object.
  * \param n Integer constant giving the number of vertices. This
  *    is normally set to the number of shifts multiplied by the
- *    number of repeats.
+ *    number of repeats. It must not be negative, and it must be
+ *    positive if there are shifts to apply.
  * \param shifts An integer vector giving the shifts.
  * \param repeats The number of repeats for the shifts.
  * \return Error code.
@@ -60,8 +62,14 @@ igraph_error_t igraph_lcf(igraph_t *graph, igraph_int_t n,
     igraph_int_t no_of_edges;
     igraph_int_t no_of_edges2;
 
+    if (n < 0) {
+        IGRAPH_ERRORF("Number of vertices must not be negative, got %" IGRAPH_PRId ".", IGRAPH_EINVAL, n);
+    }
     if (repeats < 0) {
         IGRAPH_ERROR("Number of repeats must not be negative.", IGRAPH_EINVAL);
+    }
+    if (n == 0 && no_of_shifts > 0 && repeats > 0) {
+        IGRAPH_ERROR("Shifts cannot be applied to a graph with no vertices.", IGRAPH_EINVAL);
     }
 
     /* no_of_edges = n + no_of_shifts * repeats */
@@ -91,9 +99,10 @@ igraph_error_t igraph_lcf(igraph_t *graph, igraph_int_t n,
     }
 
     IGRAPH_CHECK(igraph_create(graph, &edges, no_of_nodes, IGRAPH_UNDIRECTED));
+    IGRAPH_FINALLY(igraph_destroy, graph);
     IGRAPH_CHECK(igraph_simplify(graph, true, true, NULL));
     igraph_vector_int_destroy(&edges);
-    IGRAPH_FINALLY_CLEAN(1);
+    IGRAPH_FINALLY_CLEAN(2); /* +1 for graph */
 
     return IGRAPH_SUCCESS;
 }
@@ -107,7 +116,8 @@ igraph_error_t igraph_lcf(igraph_t *graph, igraph_int_t n,
  * of LCF notation.
  *
  * \param graph Pointer to an uninitialized graph object.
- * \param n Integer, the number of vertices in the graph.
+ * \param n Integer, the number of vertices in the graph. It must not
+ *    be negative, and it must be positive if there are shifts to apply.
  * \param ... The shifts and the number of repeats for the shifts,
  *        plus an additional 0 to mark the end of the arguments.
  * \return Error code.

@@ -1,0 +1,37 @@
+Vertex count after format, no newline at end of file:
+directed: true
+vcount: 3
+edges: {
+0 1
+1 2
+}
+
+DL alone on first line, DIAGONAL PRESENT:
+directed: true
+vcount: 3
+edges: {
+0 1
+1 2
+2 0
+}
+
+Embedded labels and weights, vertex count after format:
+directed: true
+vcount: 3
+edges: {
+0 1
+1 2
+}
+"foo" "bar" "baz" 
+0.5 2 
+
+Labels with surrounding whitespace:
+directed: true
+vcount: 3
+edges: {
+0 1
+1 2
+2 0
+}
+"A" "B" "C" 
+

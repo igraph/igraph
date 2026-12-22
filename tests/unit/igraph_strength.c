@@ -39,6 +39,28 @@ void check_strength(const igraph_t *g, igraph_vs_t vids,
     igraph_vector_destroy(&s);
 }
 
+/* Checks that the weighted strength of all vertices is the same whether
+ * computed with igraph_vss_all() or with an explicit vertex range. */
+void check_strength_all(const igraph_t *g, const igraph_vector_t *weights) {
+    const igraph_neimode_t modes[] = { IGRAPH_OUT, IGRAPH_IN, IGRAPH_ALL };
+    const igraph_loops_t loops[] = { IGRAPH_NO_LOOPS, IGRAPH_LOOPS_ONCE, IGRAPH_LOOPS_TWICE };
+    igraph_vector_t s1, s2;
+
+    igraph_vector_init(&s1, 0);
+    igraph_vector_init(&s2, 0);
+
+    for (igraph_int_t i = 0; i < 3; i++) {
+        for (igraph_int_t j = 0; j < 3; j++) {
+            igraph_strength(g, &s1, igraph_vss_all(), modes[i], loops[j], weights);
+            igraph_strength(g, &s2, igraph_vss_range(0, igraph_vcount(g)), modes[i], loops[j], weights);
+            IGRAPH_ASSERT(igraph_vector_all_e(&s1, &s2));
+        }
+    }
+
+    igraph_vector_destroy(&s2);
+    igraph_vector_destroy(&s1);
+}
+
 int main(void) {
     igraph_t g;
     igraph_vector_t s, weights;
@@ -95,6 +117,26 @@ int main(void) {
     igraph_vector_resize(&weights, 5);
     CHECK_ERROR(igraph_strength(&g, &s, igraph_vss_all(), IGRAPH_ALL, IGRAPH_LOOPS, &weights), IGRAPH_EINVAL);
     printf("OK\n");
+
+    /* With all vertices selected, IGRAPH_LOOPS_ONCE used to count self-loops
+     * twice in undirected graphs and in directed graphs with IGRAPH_ALL. */
+    printf("\nAll vertices, all, loops once:\n");
+    check_strength(&g, igraph_vss_all(), IGRAPH_ALL, IGRAPH_LOOPS_ONCE);
+
+    igraph_vector_destroy(&weights);
+    igraph_vector_init_int(&weights, 6, 1, 2, 3, 4, 5, 6);
+    check_strength_all(&g, &weights);
+
+    igraph_destroy(&g);
+
+    igraph_small(&g, 4, IGRAPH_UNDIRECTED,
+                 0,1, 1,2, 2,3, 2,2, 3,2, 2,3,
+                 -1);
+
+    printf("\nUndirected, all vertices, out, loops once:\n");
+    check_strength(&g, igraph_vss_all(), IGRAPH_OUT, IGRAPH_LOOPS_ONCE);
+
+    check_strength_all(&g, &weights);
 
     igraph_vector_destroy(&weights);
     igraph_destroy(&g);

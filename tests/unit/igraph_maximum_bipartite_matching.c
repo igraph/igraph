@@ -20,7 +20,7 @@
 
 int test_weighted_graph_from_mit_notes(void) {
     /* Test graph from the following lecture notes:
-     * http://math.mit.edu/~goemans/18433S07/matching-notes.pdf
+     * https://math.mit.edu/~goemans/18433S07/matching-notes.pdf
      */
     igraph_t graph;
     igraph_vector_bool_t types;
@@ -128,6 +128,42 @@ int test_weighted_graph_generated(void) {
     return 0;
 }
 
+int test_weighted_multigraph(igraph_bool_t directed) {
+    igraph_t graph;
+    igraph_vector_bool_t types;
+    igraph_vector_int_t matching;
+    igraph_vector_t weights;
+    igraph_int_t matching_size;
+    igraph_real_t matching_weight;
+
+    /* Parallel undirected edges or reciprocal directed edges. */
+    igraph_small(&graph, 2, directed, 0, 1, 1, 0, -1);
+    igraph_vector_bool_init(&types, 2);
+    VECTOR(types)[0] = false;
+    VECTOR(types)[1] = true;
+    igraph_vector_int_init(&matching, 0);
+    igraph_vector_init(&weights, 2);
+    VECTOR(weights)[0] = 5;
+
+    /* Both tied and unequal weights must contribute only one edge. */
+    for (igraph_real_t weight = 5; weight <= 6; weight++) {
+        VECTOR(weights)[1] = weight;
+        igraph_maximum_bipartite_matching(&graph, &types, &matching_size,
+                                          &matching_weight, &matching, &weights, 0);
+        IGRAPH_ASSERT(matching_size == 1);
+        IGRAPH_ASSERT(matching_weight == weight);
+        IGRAPH_ASSERT(igraph_vector_int_size(&matching) == 2);
+        IGRAPH_ASSERT(VECTOR(matching)[0] == 1 && VECTOR(matching)[1] == 0);
+    }
+
+    igraph_vector_destroy(&weights);
+    igraph_vector_int_destroy(&matching);
+    igraph_vector_bool_destroy(&types);
+    igraph_destroy(&graph);
+
+    return 0;
+}
+
 int main(void) {
     igraph_t g;
     igraph_vector_bool_t types;
@@ -150,7 +186,7 @@ int main(void) {
 
     igraph_vector_int_init(&matching, 0);
 
-    igraph_vector_init(&weights, igraph_vcount(&g));
+    igraph_vector_init(&weights, igraph_ecount(&g));
     igraph_vector_fill(&weights, 1.0);
 
     // Test incorrect types
@@ -159,6 +195,38 @@ int main(void) {
     // Test incorrect types for weighted graph
     VECTOR(types)[2] = 0;
     CHECK_ERROR(igraph_maximum_bipartite_matching(&g, &types, &matching_size, &weighted_size, &matching, &weights, 0), IGRAPH_EINVAL);
+
+    // Test types vector of the wrong length in igraph_is_matching() and igraph_is_maximal_matching()
+    {
+        igraph_vector_bool_t short_types;
+        igraph_bool_t is_matching;
+
+        igraph_vector_bool_init(&short_types, 0);
+        igraph_vector_int_resize(&matching, 4);
+        igraph_vector_int_fill(&matching, -1);
+        VECTOR(matching)[0] = 1;
+        VECTOR(matching)[1] = 0;
+        CHECK_ERROR(igraph_is_matching(&g, &short_types, &matching, &is_matching), IGRAPH_EINVAL);
+        CHECK_ERROR(igraph_is_maximal_matching(&g, &short_types, &matching, &is_matching), IGRAPH_EINVAL);
+        igraph_vector_bool_destroy(&short_types);
+    }
+
+    // Test vectors that are too long
+    {
+        igraph_vector_bool_t long_types;
+        igraph_vector_t long_weights;
+
+        igraph_vector_bool_init(&long_types, 5);
+        igraph_vector_init(&long_weights, 4);
+        VECTOR(long_types)[1] = true;
+        VECTOR(long_types)[2] = true;
+        VECTOR(long_types)[3] = true;
+        CHECK_ERROR(igraph_maximum_bipartite_matching(&g, &long_types, &matching_size, NULL, &matching, NULL, 0), IGRAPH_EINVAL);
+        VECTOR(types)[2] = 1;
+        CHECK_ERROR(igraph_maximum_bipartite_matching(&g, &types, &matching_size, &weighted_size, &matching, &long_weights, 0), IGRAPH_EINVAL);
+        igraph_vector_destroy(&long_weights);
+        igraph_vector_bool_destroy(&long_types);
+    }
 
     igraph_vector_destroy(&weights);
     igraph_vector_int_destroy(&matching);
@@ -172,6 +240,11 @@ int main(void) {
 
     if (test_weighted_graph_from_mit_notes()) {
         return 2;
+    }
+
+    if (test_weighted_multigraph(IGRAPH_UNDIRECTED) ||
+        test_weighted_multigraph(IGRAPH_DIRECTED)) {
+        return 3;
     }
 
     VERIFY_FINALLY_STACK();

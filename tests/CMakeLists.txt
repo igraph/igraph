@@ -66,6 +66,7 @@ add_examples(
 add_legacy_tests(
   FOLDER tests/unit NAMES
   bitset
+  dqueue_get
   heap
   igraph_complex
   igraph_psumtree
@@ -76,6 +77,7 @@ add_legacy_tests(
   igraph_sparsemat_getelements_sorted
   igraph_sparsemat_is_symmetric
   igraph_sparsemat_iterator_idx
+  igraph_sparsemat_max_min
   igraph_sparsemat_minmax
   igraph_sparsemat_nonzero_storage
   igraph_sparsemat_normalize
@@ -87,6 +89,7 @@ add_legacy_tests(
   matrix2
   matrix3
   matrix_complex
+  igraph_matrix_is_symmetric
   stack
   strvector_set_len_remove_print
   vector
@@ -189,6 +192,7 @@ add_examples(
 
 add_legacy_tests(
   FOLDER tests/unit NAMES
+  bipartite_games
   constructor-failure
   erdos_renyi_game_gnm
   erdos_renyi_game_gnp
@@ -197,7 +201,6 @@ add_legacy_tests(
   igraph_atlas
   igraph_barabasi_aging_game
   igraph_barabasi_game
-  igraph_bipartite_game
   igraph_callaway_traits_game
   igraph_chung_lu_game
   igraph_circulant
@@ -226,7 +229,7 @@ add_legacy_tests(
   igraph_lcf
   igraph_kautz
   igraph_preference_game
-  igraph_perfect
+  igraph_is_perfect
   igraph_realize_degree_sequence
   igraph_recent_degree_aging_game
   igraph_recent_degree_game
@@ -234,6 +237,7 @@ add_legacy_tests(
   igraph_simple_interconnected_islands_game
   igraph_hamming
   igraph_square_lattice
+  igraph_static_fitness_game
   igraph_static_power_law_game
   igraph_tree_from_parent_vector
   igraph_trussness
@@ -277,7 +281,7 @@ add_examples(
   igraph_similarity
   igraph_simplify
   igraph_topological_sorting
-  igraph_transitivity
+  igraph_transitivity_undirected
 )
 
 add_legacy_tests(
@@ -298,7 +302,7 @@ add_legacy_tests(
   igraph_count_adjacent_triangles
   igraph_are_adjacent
   igraph_average_path_length
-  igraph_average_path_length_dijkstra
+  igraph_average_path_length_weighted
   igraph_betweenness
   igraph_betweenness_subset
   igraph_closeness
@@ -307,14 +311,12 @@ add_legacy_tests(
   igraph_count_multiple
   igraph_density
   igraph_diameter
-  igraph_diameter_dijkstra
   igraph_diversity
   igraph_distances_floyd_warshall
   igraph_distances_floyd_warshall_speedup
   igraph_distances_johnson
   igraph_ecc
   igraph_eccentricity
-  igraph_eccentricity_dijkstra
   igraph_edge_betweenness
   igraph_edge_betweenness_subset
   igraph_feedback_arc_set
@@ -348,7 +350,7 @@ add_legacy_tests(
   igraph_local_scan_k_ecount
   igraph_local_scan_k_ecount_them
   igraph_local_scan_subset_ecount
-  igraph_local_transitivity
+  igraph_transitivity_local_undirected
   igraph_mean_degree
   igraph_neighborhood
   igraph_neighborhood_graphs
@@ -356,7 +358,7 @@ add_legacy_tests(
   igraph_pagerank
   igraph_path_length_hist
   igraph_pseudo_diameter
-  igraph_pseudo_diameter_dijkstra
+  igraph_pseudo_diameter_weighted
   igraph_random_walk
   igraph_rewire # Uses internal igraph_i_rewire
   igraph_rooted_product
@@ -434,8 +436,8 @@ add_legacy_tests(
   igraph_layout_merge2
   igraph_layout_merge3
   igraph_layout_random_3d
+  igraph_layout_reingold_tilford
   igraph_layout_reingold_tilford_circular
-  igraph_layout_reingold_tilford_extended
   igraph_layout_sphere
   igraph_layout_star
   igraph_layout_sugiyama
@@ -540,6 +542,7 @@ add_legacy_tests(
   foreign_empty
   gml
   igraph_read_graph_graphdb
+  igraph_read_graph_dl
   igraph_read_graph_graphml
   igraph_write_graph_leda
   igraph_write_graph_dimacs_flow
@@ -644,6 +647,7 @@ add_legacy_tests(
   FOLDER tests/unit NAMES
   igraph_all_st_mincuts
   igraph_dominator_tree
+  igraph_mincut
   igraph_st_mincut_value
   igraph_vertex_disjoint_paths
   igraph_adhesion
@@ -739,6 +743,7 @@ add_legacy_tests(
 # eigen.at
 add_legacy_tests(
   FOLDER tests/unit NAMES
+  igraph_eigen_adjacency
   igraph_eigen_matrix
   igraph_eigen_matrix2
   igraph_eigen_matrix3
@@ -762,6 +767,7 @@ add_legacy_tests(
   igraph_attribute_combination_remove
   cattributes5
   cattributes6
+  cattributes_string_combination
 )
 add_legacy_tests(
   FOLDER tests/regression NAMES
@@ -783,6 +789,8 @@ add_examples(
 
 add_legacy_tests(
   FOLDER tests/unit NAMES
+  arpack_2x2
+  arpack_auto_ncv
   dgemv
   igraph_arpack_rnsolve
   igraph_arpack_unpack_complex
@@ -799,13 +807,13 @@ add_legacy_tests(
 # bipartite.at
 add_examples(
   FOLDER examples/simple NAMES
-  igraph_bipartite_create
+  igraph_create_bipartite
   igraph_bipartite_projection
 )
 
 add_legacy_tests(
   FOLDER tests/unit NAMES
-  igraph_bipartite_create
+  igraph_create_bipartite
   igraph_bipartite_projection
   igraph_biadjacency
   igraph_get_biadjacency
@@ -836,9 +844,9 @@ add_legacy_tests(
 add_examples(
   FOLDER examples/simple NAMES
   cohesive_blocks
+  igraph_all_minimal_st_separators
   igraph_is_minimal_separator
   igraph_is_separator
-  igraph_minimal_separators
   igraph_minimum_size_separators
 )
 
@@ -862,9 +870,9 @@ add_legacy_tests(
 add_legacy_tests(
   FOLDER tests/unit NAMES
   igraph_hrg
-  igraph_hrg2
-  igraph_hrg3
+  igraph_hrg_consensus
   igraph_hrg_create
+  igraph_hrg_predict
 )
 
 # mt.at -- only if we have pthreads
@@ -887,7 +895,7 @@ endif()
 # random.at
 add_examples(
   FOLDER examples/simple NAMES
-  igraph_fisher_yates_shuffle
+  igraph_vector_shuffle
   igraph_random_sample
   random_seed
 )
@@ -1016,12 +1024,12 @@ add_benchmarks(
   erdos_renyi
   graphicality
   igraph_adjacency
-  igraph_average_path_length_unweighted
+  igraph_average_path_length
   beta_skeletons
   igraph_betweenness
   igraph_betweenness_weighted
   igraph_cliques
-  igraph_closeness_weighted
+  igraph_closeness
   coloring
   igraph_decompose
   igraph_degree
@@ -1045,7 +1053,6 @@ add_benchmarks(
   igraph_realize_degree_sequence
   igraph_rewire
   igraph_strength
-  igraph_transitivity
   igraph_tree_game
   igraph_vertex_connectivity
   igraph_voronoi
@@ -1054,13 +1061,14 @@ add_benchmarks(
   lad
   modularity
   spanning_tree
+  transitivity
 )
 
 # sampling
 add_legacy_tests(
   FOLDER tests/unit NAMES
   igraph_rng_sample_dirichlet
-  igraph_rng_sample_sphere
+  sample_sphere
 )
 
 # lattices

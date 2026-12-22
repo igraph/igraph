@@ -22,8 +22,9 @@
 
 #include "igraph_blas.h"
 #include "linalg/blas_internal.h"
+#include "linalg/linalg_common.h"
 
-#include <limits.h>
+#include <math.h> /* hypot */
 
 /**
  * \function igraph_blas_dgemv
@@ -59,15 +60,30 @@ igraph_error_t igraph_blas_dgemv(igraph_bool_t transpose, igraph_real_t alpha,
     int m, n;
     int inc = 1;
 
-    if (igraph_matrix_nrow(a) > INT_MAX || igraph_matrix_ncol(a) > INT_MAX) {
-        IGRAPH_ERROR("Matrix too large for BLAS.", IGRAPH_EOVERFLOW);
-    }
+    IGRAPH_I_LINALG_CHECK_MATRIX(igraph_matrix_nrow(a), igraph_matrix_ncol(a), "BLAS");
+#ifdef INTERNAL_BLAS
+    IGRAPH_I_LINALG_CHECK_MATRIX_SIZE(igraph_matrix_nrow(a), igraph_matrix_ncol(a), "BLAS");
+#endif
 
     m = (int) igraph_matrix_nrow(a);
     n = (int) igraph_matrix_ncol(a);
 
-    IGRAPH_ASSERT(igraph_vector_size(x) == transpose ? m : n);
-    IGRAPH_ASSERT(igraph_vector_size(y) == transpose ? n : m);
+    IGRAPH_ASSERT(igraph_vector_size(x) == (transpose ? m : n));
+    IGRAPH_ASSERT(igraph_vector_size(y) == (transpose ? n : m));
+
+    /* The only argument dgemv can reject here is lda = m when m == 0, since
+     * it requires lda >= 1. This is reported through xerbla, which aborts
+     * with the vendored BLAS. Moreover, when m == 0 or n == 0, dgemv returns
+     * early without scaling y. Handle both cases by computing y = beta*y
+     * without calling BLAS. */
+    if (m == 0 || n == 0) {
+        if (beta == 0) {
+            igraph_vector_null(y);
+        } else {
+            igraph_vector_scale(y, beta);
+        }
+        return IGRAPH_SUCCESS;
+    }
 
 #ifdef HAVE_GFORTRAN
     igraphdgemv_(&trans, &m, &n, &alpha, VECTOR(a->data), &m,
@@ -123,17 +139,19 @@ igraph_error_t igraph_blas_dgemm(igraph_bool_t transpose_a, igraph_bool_t transp
                " matrices cannot be multiplied, incompatible dimensions.", IGRAPH_EINVAL,
                nrow_oa, ncol_oa, nrow_ob, ncol_ob);
     }
-    if (beta != 0 && (ncol_oa != igraph_matrix_ncol(c) || nrow_oa != igraph_matrix_nrow(c))) {
+    if (beta != 0 && (ncol_ob != igraph_matrix_ncol(c) || nrow_oa != igraph_matrix_nrow(c))) {
         IGRAPH_ERRORF("%" IGRAPH_PRId "-by-%" IGRAPH_PRId " and %" IGRAPH_PRId "-by-%" IGRAPH_PRId
                " matrices cannot be added, incompatible dimensions.", IGRAPH_EINVAL,
                nrow_oa, ncol_ob, igraph_matrix_nrow(c), igraph_matrix_ncol(c));
     }
-    if (nrow_oa > INT_MAX || ncol_oa > INT_MAX) {
-        IGRAPH_ERROR("Matrix A too large for BLAS.", IGRAPH_EOVERFLOW);
-    }
-    if (ncol_ob > INT_MAX) {
-        IGRAPH_ERROR("Matrix B too large for BLAS.", IGRAPH_EOVERFLOW);
-    }
+    IGRAPH_I_LINALG_CHECK_MATRIX(igraph_matrix_nrow(a), igraph_matrix_ncol(a), "BLAS");
+    IGRAPH_I_LINALG_CHECK_MATRIX(igraph_matrix_nrow(b), igraph_matrix_ncol(b), "BLAS");
+    IGRAPH_I_LINALG_CHECK_MATRIX(nrow_oa, ncol_ob, "BLAS");
+#ifdef INTERNAL_BLAS
+    IGRAPH_I_LINALG_CHECK_MATRIX_SIZE(igraph_matrix_nrow(a), igraph_matrix_ncol(a), "BLAS");
+    IGRAPH_I_LINALG_CHECK_MATRIX_SIZE(igraph_matrix_nrow(b), igraph_matrix_ncol(b), "BLAS");
+    IGRAPH_I_LINALG_CHECK_MATRIX_SIZE(nrow_oa, ncol_ob, "BLAS");
+#endif
     if (beta == 0) {
         IGRAPH_CHECK(igraph_matrix_resize(c, nrow_oa, ncol_ob));
     }
@@ -141,9 +159,11 @@ igraph_error_t igraph_blas_dgemm(igraph_bool_t transpose_a, igraph_bool_t transp
     m = (int) nrow_oa;
     k = (int) ncol_oa;
     n = (int) ncol_ob;
-    lda = (int) igraph_matrix_nrow(a);
-    ldb = (int) igraph_matrix_nrow(b);
-    ldc = (int) igraph_matrix_nrow(c);
+    /* BLAS requires leading dimensions of at least 1, even for matrices
+     * with no rows. */
+    lda = igraph_matrix_nrow(a) > 0 ? (int) igraph_matrix_nrow(a) : 1;
+    ldb = igraph_matrix_nrow(b) > 0 ? (int) igraph_matrix_nrow(b) : 1;
+    ldc = igraph_matrix_nrow(c) > 0 ? (int) igraph_matrix_nrow(c) : 1;
 
 
 #ifdef HAVE_GFORTRAN
@@ -186,26 +206,12 @@ igraph_error_t igraph_blas_dgemm(igraph_bool_t transpose_a, igraph_bool_t transp
 igraph_error_t igraph_blas_dgemv_array(igraph_bool_t transpose, igraph_real_t alpha,
                              const igraph_matrix_t* a, const igraph_real_t* x,
                              igraph_real_t beta, igraph_real_t* y) {
-    char trans = transpose ? 'T' : 'N';
-    int m, n;
-    int inc = 1;
+    const igraph_int_t nrow = igraph_matrix_nrow(a);
+    const igraph_int_t ncol = igraph_matrix_ncol(a);
+    const igraph_vector_t xv = igraph_vector_view(x, transpose ? nrow : ncol);
+    igraph_vector_t yv = igraph_vector_view(y, transpose ? ncol : nrow);
 
-    if (igraph_matrix_nrow(a) > INT_MAX || igraph_matrix_ncol(a) > INT_MAX) {
-        IGRAPH_ERROR("Matrix too large for BLAS.", IGRAPH_EOVERFLOW);
-    }
-
-    m = (int) igraph_matrix_nrow(a);
-    n = (int) igraph_matrix_ncol(a);
-
-#ifdef HAVE_GFORTRAN
-    igraphdgemv_(&trans, &m, &n, &alpha, VECTOR(a->data), &m,
-                 (igraph_real_t*)x, &inc, &beta, y, &inc, /* trans_len = */ 1);
-#else
-    igraphdgemv_(&trans, &m, &n, &alpha, VECTOR(a->data), &m,
-                 (igraph_real_t*)x, &inc, &beta, y, &inc);
-#endif
-
-    return IGRAPH_SUCCESS;
+    return igraph_blas_dgemv(transpose, alpha, a, &xv, beta, &yv);
 }
 
 /**
@@ -218,13 +224,25 @@ igraph_error_t igraph_blas_dgemv_array(igraph_bool_t transpose, igraph_real_t al
  * Time complexity: O(n) where n is the length of the vector.
  */
 igraph_real_t igraph_blas_dnrm2(const igraph_vector_t *v) {
-    if (igraph_vector_size(v) > INT_MAX) {
-        IGRAPH_ERROR("Vector too large for BLAS.", IGRAPH_EOVERFLOW);
+    /* BLAS takes the length as an int, see IGRAPH_I_LINALG_MAX_DIM. Longer
+     * vectors are processed in chunks, combining the partial norms with
+     * hypot() to avoid overflow. */
+    const igraph_int_t max_chunk = IGRAPH_I_LINALG_MAX_DIM;
+    const igraph_int_t size = igraph_vector_size(v);
+    int one = 1;
+
+    if (size <= max_chunk) {
+        int n = (int) size;
+        return igraphdnrm2_(&n, VECTOR(*v), &one);
     }
 
-    int n = (int) igraph_vector_size(v);
-    int one = 1;
-    return igraphdnrm2_(&n, VECTOR(*v), &one);
+    igraph_real_t norm = 0.0;
+    for (igraph_int_t offset = 0; offset < size; ) {
+        int n = (int) (size - offset < max_chunk ? size - offset : max_chunk);
+        norm = hypot(norm, igraphdnrm2_(&n, VECTOR(*v) + offset, &one));
+        offset += n;
+    }
+    return norm;
 }
 
 /**
@@ -243,9 +261,7 @@ igraph_real_t igraph_blas_dnrm2(const igraph_vector_t *v) {
 igraph_error_t igraph_blas_ddot(const igraph_vector_t *v1, const igraph_vector_t *v2,
                        igraph_real_t *res) {
 
-    if (igraph_vector_size(v1) > INT_MAX) {
-        IGRAPH_ERROR("Vector too large for BLAS.", IGRAPH_EOVERFLOW);
-    }
+    IGRAPH_I_LINALG_CHECK_LENGTH(igraph_vector_size(v1), "BLAS");
 
     int n = (int) igraph_vector_size(v1);
     int one = 1;

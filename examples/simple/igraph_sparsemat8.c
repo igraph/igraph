@@ -30,7 +30,7 @@
 int main(void) {
     igraph_matrix_t mat, mat2;
     igraph_sparsemat_t spmat, spmat2;
-    igraph_int_t i, j, nz1, nz2;
+    igraph_int_t i, j, nz1, nz2, nrow, ncol;
     igraph_vector_t sums1, sums2;
 
     /* Initialize the library. */
@@ -125,8 +125,10 @@ int main(void) {
     igraph_sparsemat_as_matrix(&mat, &spmat2);
 
     nz1 = igraph_sparsemat_count_nonzero(&spmat2);
-    for (nz2 = 0, i = 0; i < igraph_matrix_nrow(&mat); i++) {
-        for (j = 0; j < igraph_matrix_ncol(&mat); j++) {
+    nrow = igraph_matrix_nrow(&mat);
+    ncol = igraph_matrix_ncol(&mat);
+    for (nz2 = 0, i = 0; i < nrow; i++) {
+        for (j = 0; j < ncol; j++) {
             if (MATRIX(mat, i, j) != 0) {
                 nz2++;
             }
@@ -138,8 +140,8 @@ int main(void) {
     }
 
     nz1 = igraph_sparsemat_count_nonzerotol(&spmat2, 1e-10);
-    for (nz2 = 0, i = 0; i < igraph_matrix_nrow(&mat); i++) {
-        for (j = 0; j < igraph_matrix_ncol(&mat); j++) {
+    for (nz2 = 0, i = 0; i < nrow; i++) {
+        for (j = 0; j < ncol; j++) {
             if (fabs(MATRIX(mat, i, j)) >= 1e-10) {
                 nz2++;
             }

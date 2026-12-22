@@ -196,7 +196,7 @@ igraph_int_t FUNCTION(igraph_dqueue, size)(const TYPE(igraph_dqueue)* q) {
 BASE FUNCTION(igraph_dqueue, head)(const TYPE(igraph_dqueue)* q) {
     IGRAPH_ASSERT(q != NULL);
     IGRAPH_ASSERT(q->stor_begin != NULL);
-    IGRAPH_ASSERT(q->stor_end != NULL); /* queue is not empty */
+    IGRAPH_ASSERT(q->end != NULL); /* queue is not empty */
     return *(q->begin);
 }
 
@@ -216,7 +216,7 @@ BASE FUNCTION(igraph_dqueue, head)(const TYPE(igraph_dqueue)* q) {
 BASE FUNCTION(igraph_dqueue, back)(const TYPE(igraph_dqueue)* q) {
     IGRAPH_ASSERT(q != NULL);
     IGRAPH_ASSERT(q->stor_begin != NULL);
-    IGRAPH_ASSERT(q->stor_end != NULL); /* queue is not empty */
+    IGRAPH_ASSERT(q->end != NULL); /* queue is not empty */
     if (q->end == q->stor_begin) {
         return *(q->stor_end - 1);
     }
@@ -240,7 +240,7 @@ BASE FUNCTION(igraph_dqueue, back)(const TYPE(igraph_dqueue)* q) {
 BASE FUNCTION(igraph_dqueue, pop)(TYPE(igraph_dqueue)* q) {
     IGRAPH_ASSERT(q != NULL);
     IGRAPH_ASSERT(q->stor_begin != NULL);
-    IGRAPH_ASSERT(q->stor_end != NULL); /* queue is not empty */
+    IGRAPH_ASSERT(q->end != NULL); /* queue is not empty */
     BASE tmp = *(q->begin);
     (q->begin)++;
     if (q->begin == q->stor_end) {
@@ -271,7 +271,7 @@ BASE FUNCTION(igraph_dqueue, pop_back)(TYPE(igraph_dqueue)* q) {
     BASE tmp;
     IGRAPH_ASSERT(q != NULL);
     IGRAPH_ASSERT(q->stor_begin != NULL);
-    IGRAPH_ASSERT(q->stor_end != NULL); /* queue is not empty */
+    IGRAPH_ASSERT(q->end != NULL); /* queue is not empty */
     if (q->end != q->stor_begin) {
         tmp = *((q->end) - 1);
         q->end = (q->end) - 1;
@@ -416,15 +416,7 @@ igraph_error_t FUNCTION(igraph_dqueue, fprint)(const TYPE(igraph_dqueue)* q, FIL
 BASE FUNCTION(igraph_dqueue, get)(const TYPE(igraph_dqueue) *q, igraph_int_t idx) {
     IGRAPH_ASSERT(idx >= 0);
     IGRAPH_ASSERT(idx < FUNCTION(igraph_dqueue, size)(q));
-    if ((q->begin + idx < q->end) ||
-        (q->begin >= q->end && q->begin + idx < q->stor_end)) {
-        return q->begin[idx];
-    } else if (q->begin >= q->end && q->stor_begin + idx < q->end) {
-        idx = idx - (q->stor_end - q->begin);
-        return q->stor_begin[idx];
-    } else {
-        /* The assertions at the top make it impossible to reach here,
-           but omitting this branch would cause compiler warnings. */
-        IGRAPH_FATAL("Out-of-bounds access in dqueue.");
-    }
+    /* Number of elements from 'begin' to the end of the storage. */
+    const igraph_int_t tail = q->stor_end - q->begin;
+    return idx < tail ? q->begin[idx] : q->stor_begin[idx - tail];
 }

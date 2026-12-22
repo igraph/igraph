@@ -81,7 +81,7 @@ whitespace [ \t\v\f]
 
 <*>\n\r|\r\n|\r|\n             { return NEWLINE; }
 
-dl{whitespace}+                { return DL; }
+dl{whitespace}*                { return DL; }
 n{whitespace}*[=]{whitespace}* { return NEQ; }
 {digit}+                       { return NUM; }
 
@@ -99,15 +99,15 @@ n{whitespace}*[=]{whitespace}* { return NEQ; }
 labels:  { BEGIN(LABELM); return LABELS; }
 <INITIAL,LABELM>labels{whitespace}+embedded:?{whitespace}* {
   return LABELSEMBEDDED; }
-format{whitespace}*[=]{whitespace}*fullmatrix{whitespace}* {
+format{whitespace}*[=]{whitespace}*fullmatrix({whitespace}+diagonal{whitespace}+present)?{whitespace}* {
   yyextra->mode=0; return FORMATFULLMATRIX; }
 format{whitespace}*[=]{whitespace}*edgelist1{whitespace}* {
   yyextra->mode=1; return FORMATEDGELIST1; }
 format{whitespace}*[=]{whitespace}*nodelist1{whitespace}* {
   yyextra->mode=2; return FORMATNODELIST1; }
 
-<LABELM>[, ]                               { /* eaten up */ }
-<LABELM>[^, \t\n\r\f\v\0]+{whitespace}*    { return LABEL; }
+<LABELM>[,]|{whitespace}                  { /* eaten up */ }
+<LABELM>[^, \t\n\r\f\v\0]+                { return LABEL; }
 
 <FULLMATRIX>{digit}{whitespace}*          { return DIGIT; }
 <FULLMATRIX>[^ \t\n\r\v\f\0,]+            { return LABEL; }
@@ -124,13 +124,18 @@ format{whitespace}*[=]{whitespace}*nodelist1{whitespace}* {
 {whitespace}+                      { /* eaten up */ }
 
 <<EOF>>                 {
-                          if (yyextra->eof) {
-                            yyterminate();
-                          } else {
+                          /* Return an extra NEWLINE before EOFF so that a missing
+                           * newline at the end of the last line is not an error. */
+                          if (yyextra->eof == 0) {
                             yyextra->eof=1;
+                            return NEWLINE;
+                          } else if (yyextra->eof == 1) {
+                            yyextra->eof=2;
                             BEGIN(INITIAL);
                             return EOFF;
+                          } else {
+                            yyterminate();
                           }
                         }
 
-<*>. { return 0; }
+<*>. { return ERROR; }

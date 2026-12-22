@@ -766,7 +766,7 @@ double PottsModel::HeatBathLookup(double gamma, double prob, double kT, unsigned
 //###############################################################################################
 //# Here we try to minimize the affinity to the rest of the network
 //###############################################################################################
-double PottsModel::FindCommunityFromStart(
+igraph_error_t PottsModel::FindCommunityFromStart(
         double gamma,
         const char *nodename,
         igraph_vector_int_t *result,
@@ -799,9 +799,10 @@ double PottsModel::FindCommunityFromStart(
         }
         n_cur = iter.Next();
     }
-    if (!found) {
-        return -1;
-    }
+    /* The caller validates the vertex ID and derives nodename from it the
+     * same way igraph_i_read_network_spinglass() names the vertices, so the
+     * start vertex is always found. */
+    IGRAPH_ASSERT(found);
     //#############################
     // initialize the to_do list and community with the neighbours of start node
     //#############################
@@ -982,14 +983,13 @@ double PottsModel::FindCommunityFromStart(
             node = iter.Next();
         }
     }
-    igraph_int_t size = community.Size();
-    return size;
+    return IGRAPH_SUCCESS;
 }
 
 //################################################################################################
 // this Function writes the clusters to disk
 //################################################################################################
-igraph_int_t PottsModel::WriteClusters(igraph_real_t *modularity,
+igraph_error_t PottsModel::WriteClusters(igraph_real_t *modularity,
                                igraph_real_t *temperature,
                                igraph_vector_int_t *csize,
                                igraph_vector_int_t *membership,
@@ -1068,7 +1068,7 @@ igraph_int_t PottsModel::WriteClusters(igraph_real_t *modularity,
         }
     }
 
-    return num_of_nodes;
+    return IGRAPH_SUCCESS;
 }
 
 //#################################################################################################
@@ -1105,12 +1105,12 @@ void PottsModelN::assign_initial_conf(bool init_spins) {
     if (init_spins) {
         // Free the arrays before (re-)allocating them
         // These arrays are initialized to NULL, so it is safe to delete even before allocation
-        delete [] degree_pos_in;
-        delete [] degree_neg_in;
-        delete [] degree_pos_out;
-        delete [] degree_neg_out;
+        delete [] degree_pos_in; degree_pos_in = nullptr;
+        delete [] degree_neg_in; degree_neg_in = nullptr;
+        delete [] degree_pos_out; degree_pos_out = nullptr;
+        delete [] degree_neg_out; degree_neg_out = nullptr;
 
-        delete [] spin;
+        delete [] spin; spin = nullptr;
 
         //Bookkeeping of the various degrees (positive/negative) and (in/out)
         degree_pos_in   = new double[num_nodes]; //Postive indegree of the nodes (or sum of weights)
@@ -1122,14 +1122,14 @@ void PottsModelN::assign_initial_conf(bool init_spins) {
     }
 
     if (is_init) {
-        delete [] degree_community_pos_in;
-        delete [] degree_community_neg_in;
-        delete [] degree_community_pos_out;
-        delete [] degree_community_neg_out;
+        delete [] degree_community_pos_in; degree_community_pos_in = nullptr;
+        delete [] degree_community_neg_in; degree_community_neg_in = nullptr;
+        delete [] degree_community_pos_out; degree_community_pos_out = nullptr;
+        delete [] degree_community_neg_out; degree_community_neg_out = nullptr;
 
-        delete [] weights;
-        delete [] neighbours;
-        delete [] csize;
+        delete [] weights; weights = nullptr;
+        delete [] neighbours; neighbours = nullptr;
+        delete [] csize; csize = nullptr;
     }
 
     is_init = true;
@@ -1165,7 +1165,7 @@ void PottsModelN::assign_initial_conf(bool init_spins) {
             degree_neg_out[i]   = 0.0;
 
 #ifdef SPINGLASS_DEBUG
-            printf("Initializing spin %d", i);
+            printf("Initializing spin %" IGRAPH_PRId, i);
 #endif
             spin[i] = 0;
         }
@@ -1186,7 +1186,7 @@ void PottsModelN::assign_initial_conf(bool init_spins) {
         }
 
 #ifdef SPINGLASS_DEBUG
-        printf("Spin %d assigned to node %d.\n", s, v);
+        printf("Spin %" IGRAPH_PRId " assigned to node %" IGRAPH_PRId ".\n", s, v);
 #endif
 
         n_cur               =  net->node_list.Get(v);
@@ -1444,8 +1444,8 @@ double PottsModelN::HeatBathLookup(double gamma, double lambda, double t, unsign
     }  // while sweep
 #ifdef SPINGLASS_DEBUG
     printf("Done %d sweeps.\n", max_sweeps);
-    printf("%ld changes made for %d nodes.\n", changes, num_nodes);
-    printf("Last node is %d and last random number is %f with sum of weights %f with spin %d.\n", v, r, sum_weights, old_spin);
+    printf("%" IGRAPH_PRId " changes made for %" IGRAPH_PRId " nodes.\n", changes, num_nodes);
+    printf("Last node is %" IGRAPH_PRId " and last random number is %f with sum of weights %f with spin %" IGRAPH_PRId ".\n", v, r, sum_weights, old_spin);
 #endif
 
     return (double(changes) / double(num_nodes) / double(sweep));
@@ -1470,7 +1470,7 @@ double PottsModelN::FindStartTemp(double gamma, double lambda, double ts) {
     return kT;
 }
 
-igraph_int_t PottsModelN::WriteClusters(igraph_real_t *modularity,
+igraph_error_t PottsModelN::WriteClusters(igraph_real_t *modularity,
                                 igraph_real_t *temperature,
                                 igraph_vector_int_t *community_size,
                                 igraph_vector_int_t *membership,
@@ -1499,7 +1499,7 @@ igraph_int_t PottsModelN::WriteClusters(igraph_real_t *modularity,
             num_clusters++;
             cluster_assign[s] = num_clusters;
 #ifdef SPINGLASS_DEBUG
-            printf("Setting cluster %d to %d.\n", s, num_clusters);
+            printf("Setting cluster %" IGRAPH_PRId " to %" IGRAPH_PRId ".\n", s, num_clusters);
 #endif
         }
     }
@@ -1508,12 +1508,12 @@ igraph_int_t PottsModelN::WriteClusters(igraph_real_t *modularity,
     q = num_clusters;
     for (igraph_int_t i = 0; i < num_nodes; i++) {
 #ifdef SPINGLASS_DEBUG
-        printf("Setting node %d to %d.\n", i, cluster_assign[spin[i]]);
+        printf("Setting node %" IGRAPH_PRId " to %" IGRAPH_PRId ".\n", i, cluster_assign[spin[i]]);
 #endif
         igraph_int_t s = cluster_assign[spin[i]];
         spin[i] = s;
 #ifdef SPINGLASS_DEBUG
-        printf("Have set node %d to %d.\n", i, s);
+        printf("Have set node %" IGRAPH_PRId " to %" IGRAPH_PRId ".\n", i, s);
 #endif
     }
     assign_initial_conf(false);
@@ -1704,5 +1704,5 @@ igraph_int_t PottsModelN::WriteClusters(igraph_real_t *modularity,
 #ifdef SPINGLASS_DEBUG
     printf("Finished writing cluster.\n");
 #endif
-    return num_nodes;
+    return IGRAPH_SUCCESS;
 }

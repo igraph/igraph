@@ -52,10 +52,11 @@ igraph_error_t igraph_running_mean(const igraph_vector_t *data, igraph_vector_t 
 
     double sum = 0;
     igraph_int_t i;
+    const igraph_int_t data_size = igraph_vector_size(data);
 
     /* Check */
-    if (igraph_vector_size(data) < binwidth) {
-        IGRAPH_ERRORF("Data vector length (%" IGRAPH_PRId ") smaller than bin width (%" IGRAPH_PRId ").", IGRAPH_EINVAL, igraph_vector_size(data), binwidth);
+    if (data_size < binwidth) {
+        IGRAPH_ERRORF("Data vector length (%" IGRAPH_PRId ") smaller than bin width (%" IGRAPH_PRId ").", IGRAPH_EINVAL, data_size, binwidth);
     }
     if (binwidth < 1) {
         IGRAPH_ERRORF("Bin width for running mean should be at least 1, got %" IGRAPH_PRId ".", IGRAPH_EINVAL, binwidth);
@@ -63,7 +64,8 @@ igraph_error_t igraph_running_mean(const igraph_vector_t *data, igraph_vector_t 
 
     /* Memory for result */
 
-    IGRAPH_CHECK(igraph_vector_resize(res, (igraph_vector_size(data) - binwidth + 1)));
+    const igraph_int_t bin_count = data_size - binwidth + 1;
+    IGRAPH_CHECK(igraph_vector_resize(res, bin_count));
 
     /* Initial bin */
     for (i = 0; i < binwidth; i++) {
@@ -72,7 +74,7 @@ igraph_error_t igraph_running_mean(const igraph_vector_t *data, igraph_vector_t 
 
     VECTOR(*res)[0] = sum / binwidth;
 
-    for (i = 1; i < igraph_vector_size(data) - binwidth + 1; i++) {
+    for (i = 1; i < bin_count; i++) {
         IGRAPH_ALLOW_INTERRUPTION();
         sum -= VECTOR(*data)[i - 1];
         sum += VECTOR(*data)[ (i + binwidth - 1)];

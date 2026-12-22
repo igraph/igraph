@@ -406,6 +406,10 @@ Communities::Communities(Graph* graph, int random_walks_length,
         communities[i].last_member = i;
         communities[i].size = 1;
         communities[i].sub_community_of = 0;
+        /* Input self-loops are internal to the community. Their weight is counted
+         * once in total_weight (half the strength) to match G->total_weight. */
+        communities[i].internal_weight = G->vertices[i].loop_weight;
+        communities[i].total_weight = G->vertices[i].loop_weight;
     }
 
     nb_communities = G->nb_vertices;
@@ -427,10 +431,8 @@ Communities::Communities(Graph* graph, int random_walks_length,
 
     /*   int c = 0; */
     Neighbor* N = H->get_first();
-    if (N == nullptr) {
-        return;    /* this can happen if there are no edges */
-    }
-    while (!N->exact) {
+    /* N is null when there are no edges other than self-loops. */
+    while (N != nullptr && !N->exact) {
         update_neighbor(N, compute_delta_sigma(N->community1, N->community2));
         N->exact = true;
         N = H->get_first();
@@ -444,7 +446,8 @@ Communities::Communities(Graph* graph, int random_walks_length,
         /*     } */
     }
 
-    if (modularity) {
+    /* The modularity of edgeless graphs is set to NaN by the caller. */
+    if (modularity && G->total_weight > 0) {
         double Q = 0.0;
         for (int i = 0; i < nb_communities; i++) {
             if (communities[i].sub_community_of == 0) {

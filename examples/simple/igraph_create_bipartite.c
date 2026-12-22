@@ -33,7 +33,8 @@ int main(void) {
     igraph_setup();
 
     igraph_vector_bool_init(&types, igraph_vector_int_max(&edges) + 1);
-    for (igraph_int_t i = 0; i < igraph_vector_bool_size(&types); i++) {
+    const igraph_int_t vcount = igraph_vector_bool_size(&types);
+    for (igraph_int_t i = 0; i < vcount; i++) {
         VECTOR(types)[i] = i % 2;
     }
     igraph_create_bipartite(&g, &types, &edges, IGRAPH_DIRECTED);

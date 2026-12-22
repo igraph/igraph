@@ -44,7 +44,7 @@ static void igraph_i_norm2d(igraph_real_t *x, igraph_real_t *y) {
  *
  * </para><para>
  * This is a layout generator similar to the Large Graph Layout
- * algorithm and program (http://lgl.sourceforge.net/). But unlike LGL, this
+ * algorithm and program (https://lgl.sourceforge.net/). But unlike LGL, this
  * version uses a Fruchterman-Reingold style simulated annealing
  * algorithm for placing the vertices. The speedup is achieved by
  * placing the vertices on a grid and calculating the repulsion only
@@ -121,23 +121,23 @@ igraph_error_t igraph_layout_lgl(const igraph_t *graph, igraph_matrix_t *res,
         IGRAPH_ERRORF("Maximum number of iterations must not be negative, got %" IGRAPH_PRId ".", IGRAPH_EINVAL, maxit);
     }
 
-    if (maxdelta <= 0) {
+    if (!(maxdelta > 0)) {
         IGRAPH_ERRORF("Maximum delta must be positive, got %g.", IGRAPH_EINVAL, maxdelta);
     }
 
-    if (area <= 0) {
+    if (!(area > 0)) {
         IGRAPH_ERRORF("Placement area size must be positive, got %g.", IGRAPH_EINVAL, area);
     }
 
-    if (coolexp <= 0) {
+    if (!(coolexp > 0)) {
         IGRAPH_ERRORF("Cooling exponent must be positive, got %g.", IGRAPH_EINVAL, coolexp);
     }
 
-    if (repulserad <= 0) {
+    if (!(repulserad > 0)) {
         IGRAPH_ERRORF("Repulsion cutoff radius must be positive, got %g.", IGRAPH_EINVAL, repulserad);
     }
 
-    if (cellsize <= 0) {
+    if (!(cellsize > 0)) {
         IGRAPH_ERRORF("Cell size must be positive, got %g.", IGRAPH_EINVAL, cellsize);
     }
 
@@ -275,7 +275,8 @@ igraph_error_t igraph_layout_lgl(const igraph_t *graph, igraph_matrix_t *res,
             igraph_int_t k;
             IGRAPH_ALLOW_INTERRUPTION();
             IGRAPH_CHECK(igraph_incident(graph, &eids, vid, IGRAPH_ALL, IGRAPH_LOOPS));
-            for (k = 0; k < igraph_vector_int_size(&eids); k++) {
+            const igraph_int_t incident_count = igraph_vector_int_size(&eids);
+            for (k = 0; k < incident_count; k++) {
                 igraph_int_t eid = VECTOR(eids)[k];
                 igraph_int_t from = IGRAPH_FROM(graph, eid), to = IGRAPH_TO(graph, eid);
                 if ((from != vid && igraph_2dgrid_in(&grid, from)) ||
@@ -289,6 +290,7 @@ igraph_error_t igraph_layout_lgl(const igraph_t *graph, igraph_matrix_t *res,
         /* Step 3: let the springs spring          */
         /*-----------------------------------------*/
 
+        const igraph_int_t active_edge_count = igraph_vector_int_size(&edges);
         maxchange = epsilon + 1;
         while (it < maxit && maxchange > epsilon) {
             igraph_int_t jj;
@@ -305,7 +307,7 @@ igraph_error_t igraph_layout_lgl(const igraph_t *graph, igraph_matrix_t *res,
             maxchange = 0;
 
             /* attractive "forces" along the edges */
-            for (jj = 0; jj < igraph_vector_int_size(&edges); jj++) {
+            for (jj = 0; jj < active_edge_count; jj++) {
                 igraph_int_t from = IGRAPH_FROM(graph, VECTOR(edges)[jj]);
                 igraph_int_t to = IGRAPH_TO(graph, VECTOR(edges)[jj]);
                 igraph_real_t xd, yd, dist, force;

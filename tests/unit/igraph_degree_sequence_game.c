@@ -245,6 +245,8 @@ int main(void) {
 
     igraph_destroy(&g);
 
+    /* The null graph is not connected according to igraph's definition,
+     * but VL accepts the empty degree sequence on purpose, for convenience. */
     igraph_degree_sequence_game(&g, &empty, NULL, IGRAPH_DEGSEQ_VL);
     IGRAPH_ASSERT(! igraph_is_directed(&g));
     IGRAPH_ASSERT(igraph_vcount(&g) == 0);
@@ -254,6 +256,10 @@ int main(void) {
 
     /* This degree sequence contains a zero degree, so it cannot be realized by a connected graph. */
     CHECK_ERROR(igraph_degree_sequence_game(&g, &indeg, NULL, IGRAPH_DEGSEQ_VL), IGRAPH_EINVAL);
+
+    /* Only undirected graphs are supported, so any in-degree vector is rejected, even an empty one. */
+    CHECK_ERROR(igraph_degree_sequence_game(&g, &outdeg, &empty, IGRAPH_DEGSEQ_VL), IGRAPH_EINVAL);
+    CHECK_ERROR(igraph_degree_sequence_game(&g, &empty, &empty, IGRAPH_DEGSEQ_VL), IGRAPH_EINVAL);
 
     igraph_vector_int_destroy(&rg_degrees);
     igraph_vector_int_destroy(&degrees);

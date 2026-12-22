@@ -1,0 +1,150 @@
+name: Unix build
+
+# Reusable workflow that builds igraph and runs its tests on a Linux or macOS runner.
+# It mirrors the .azure/build.yml template: the build options below correspond to the
+# parameters of that template and have the same defaults. Jobs that use it are in unix.yml.
+
+on:
+  workflow_call:
+    inputs:
+      name:
+        description: 'Job name, also used in the ccache cache key. Must be unique among the jobs.'
+        type: string
+        required: true
+      os:
+        description: 'Runner image, e.g. macos-latest or ubuntu-latest.'
+        type: string
+        required: true
+      install_deps:
+        description: 'Shell commands that install the dependencies. ccache is required when use_ccache is true.'
+        type: string
+        default: ''
+      int_blas:
+        type: boolean
+        default: true
+      int_lapack:
+        type: boolean
+        default: true
+      int_arpack:
+        type: boolean
+        default: true
+      int_gmp:
+        type: boolean
+        default: true
+      int_glpk:
+        type: boolean
+        default: true
+      int_plfit:
+        type: boolean
+        default: true
+      verify_finally:
+        type: boolean
+        default: true
+      build_shared:
+        type: boolean
+        default: false
+      enable_tls:
+        type: boolean
+        default: true
+      build_type:
+        type: string
+        default: 'Release'
+      extra_cmake_args:
+        description: 'Extra CMake arguments. They are inserted into a bash command line, so quote them as in bash.'
+        type: string
+        default: ''
+      extra_ctest_args:
+        type: string
+        default: ''
+      use_ccache:
+        type: boolean
+        default: true
+      print_arith_header:
+        type: boolean
+        default: true
+      force_colored_output:
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+env:
+  CMAKE_COLOR_DIAGNOSTICS: ON
+  CMAKE_GENERATOR: Ninja
+  CCACHE_DIR: ${{ github.workspace }}/ccache
+  CCACHE_MAXSIZE: 256M
+  ASAN_OPTIONS: detect_stack_use_after_return=1:color=always
+  UBSAN_OPTIONS: print_stacktrace=1:color=always
+  OMP_NUM_THREADS: 1
+  CTEST_PARALLEL_LEVEL: 4
+
+jobs:
+  build:
+    name: ${{ inputs.name }}
+    runs-on: ${{ inputs.os }}
+
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - name: Install dependencies
+        if: ${{ inputs.install_deps != '' }}
+        run: ${{ inputs.install_deps }}
+
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      # The cache is restored and saved in separate steps so that it is saved even when
+      # the build or the tests fail.
+      - name: Restore ccache cache
+        id: ccache-restore
+        if: ${{ inputs.use_ccache }}
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ env.CCACHE_DIR }}
+          key: ccache-${{ inputs.name }}-${{ github.ref_name }}-${{ github.sha }}
+          restore-keys: |
+            ccache-${{ inputs.name }}-${{ github.ref_name }}-
+            ccache-${{ inputs.name }}-
+
+      - name: Configure
+        run: >
+          cmake -B build
+          -DIGRAPH_USE_INTERNAL_BLAS=${{ inputs.int_blas }}
+          -DIGRAPH_USE_INTERNAL_LAPACK=${{ inputs.int_lapack }}
+          -DIGRAPH_USE_INTERNAL_ARPACK=${{ inputs.int_arpack }}
+          -DIGRAPH_USE_INTERNAL_GLPK=${{ inputs.int_glpk }}
+          -DIGRAPH_USE_INTERNAL_GMP=${{ inputs.int_gmp }}
+          -DIGRAPH_USE_INTERNAL_PLFIT=${{ inputs.int_plfit }}
+          -DIGRAPH_VERIFY_FINALLY_STACK=${{ inputs.verify_finally }}
+          -DBUILD_SHARED_LIBS=${{ inputs.build_shared }}
+          -DIGRAPH_ENABLE_TLS=${{ inputs.enable_tls }}
+          -DUSE_CCACHE=${{ inputs.use_ccache }}
+          -DCMAKE_BUILD_TYPE=${{ inputs.build_type }}
+          -DIGRAPH_PRINT_ARITH_HEADER=${{ inputs.print_arith_header }}
+          -DFORCE_COLORED_OUTPUT=${{ inputs.force_colored_output }}
+          -DFLEX_KEEP_LINE_NUMBERS=ON
+          ${{ inputs.extra_cmake_args }}
+
+      - name: Build
+        run: |
+          if [ '${{ inputs.use_ccache }}' = true ]; then ccache -z; fi
+          cmake --build build --target build_tests --target build_benchmarks
+
+      - name: Test
+        run: ctest --test-dir build --output-on-failure --timeout 60 ${{ inputs.extra_ctest_args }}
+
+      - name: Ccache statistics
+        if: ${{ !cancelled() && inputs.use_ccache }}
+        run: ccache -s
+
+      - name: Save ccache cache
+        if: ${{ !cancelled() && steps.ccache-restore.outcome == 'success' }}
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ env.CCACHE_DIR }}
+          key: ${{ steps.ccache-restore.outputs.cache-primary-key }}

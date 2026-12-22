@@ -913,7 +913,7 @@ static igraph_error_t igraph_i_realize_directed_degree_sequence(
  * V. Havel:
  * Poznámka o existenci konečných grafů (A remark on the existence of finite graphs),
  * Časopis pro pěstování matematiky 80, 477-480 (1955).
- * http://eudml.org/doc/19050
+ * https://eudml.org/doc/19050
  *
  * </para><para>
  * S. L. Hakimi:
@@ -930,7 +930,7 @@ static igraph_error_t igraph_i_realize_directed_degree_sequence(
  * P. L. Erdős, I. Miklós, Z. Toroczkai:
  * A simple Havel-Hakimi type algorithm to realize graphical degree sequences of directed graphs,
  * The Electronic Journal of Combinatorics 17.1 (2010).
- * http://eudml.org/doc/227072
+ * https://eudml.org/doc/227072
  *
  * </para><para>
  * Sz. Horvát and C. D. Modes:

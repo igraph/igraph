@@ -1,6 +1,6 @@
 -- Test graph with 1 vertex --
 directed: false
-vcount: 0
+vcount: 1
 edges: {
 }
 

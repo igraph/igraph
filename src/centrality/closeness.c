@@ -342,6 +342,10 @@ igraph_error_t igraph_closeness_cutoff(const igraph_t *graph, igraph_vector_t *r
     igraph_int_t nodes_to_calc;
     igraph_vit_t vit;
 
+    if (isnan(cutoff)) {
+        IGRAPH_ERROR("The cutoff must not be NaN.", IGRAPH_EINVAL);
+    }
+
     if (weights) {
         return igraph_i_closeness_cutoff_weighted(graph, res, reachable_count, all_reachable, vids, mode, cutoff,
                 weights, normalized);
@@ -724,6 +728,10 @@ igraph_error_t igraph_harmonic_centrality_cutoff(const igraph_t *graph, igraph_v
                                       const igraph_vector_t *weights,
                                       igraph_bool_t normalized,
                                       igraph_real_t cutoff) {
+    if (isnan(cutoff)) {
+        IGRAPH_ERROR("The cutoff must not be NaN.", IGRAPH_EINVAL);
+    }
+
     if (weights) {
         return igraph_i_harmonic_centrality_weighted(graph, res, vids, mode, weights, normalized, cutoff);
     } else {

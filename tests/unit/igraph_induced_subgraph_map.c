@@ -37,7 +37,8 @@ int main(void) {
     igraph_vector_int_init(&map, 0);
     igraph_vector_int_init(&invmap, 0);
     igraph_vector_int_init(&keep, igraph_vcount(&g));
-    for (i = 0; i < igraph_vector_int_size(&keep); i++) {
+    const igraph_int_t keep_size = igraph_vector_int_size(&keep);
+    for (i = 0; i < keep_size; i++) {
         VECTOR(keep)[i] = i;
     }
 

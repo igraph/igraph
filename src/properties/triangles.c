@@ -611,7 +611,7 @@ igraph_error_t igraph_list_triangles(const igraph_t *graph,
  * Time complexity: O(|V|*d^2), |V| is the number of vertices in
  * the graph, d is the average node degree.
  *
- * \example examples/simple/igraph_transitivity.c
+ * \example examples/simple/igraph_transitivity_undirected.c
  */
 
 igraph_error_t igraph_transitivity_undirected(const igraph_t *graph,

@@ -1633,8 +1633,8 @@ igraph_error_t igraph_mincut(const igraph_t *graph,
 
     if (igraph_is_directed(graph)) {
         if (partition || partition2 || cut) {
-            igraph_i_mincut_directed(graph, value, partition, partition2, cut,
-                                     capacity);
+            IGRAPH_CHECK(igraph_i_mincut_directed(graph, value, partition, partition2, cut,
+                                                  capacity));
         } else {
             return igraph_mincut_value(graph, value, capacity);
         }
@@ -1911,7 +1911,7 @@ static igraph_error_t igraph_i_st_vertex_connectivity_undirected(
  *     \c IGRAPH_VCONN_NEI_IGNORE, ignore the fact that the two vertices
  *        are connected and calculate the number of vertices needed
  *        to eliminate all paths except for the trivial (direct) paths
- *        between \p source and \p vertex.
+ *        between \p source and \p target.
  * \return Error code.
  *
  * Time complexity: O(|V|^3), but see the discussion at \ref
@@ -2617,18 +2617,8 @@ igraph_error_t igraph_gomory_hu_tree(const igraph_t *graph,
         VECTOR(partition)[mid + 1] = VECTOR(neighbors)[i];
     }
 
-    /* Create the tree graph; we use igraph_subgraph_from_edges here to keep the
-     * graph and vertex attributes */
-    IGRAPH_CHECK(igraph_subgraph_from_edges(graph, tree, igraph_ess_none(), 0));
-    IGRAPH_CHECK(igraph_add_edges(tree, &partition, 0));
-
-    /* Free the allocated memory */
-    igraph_vector_int_destroy(&partition2);
-    igraph_vector_int_destroy(&partition);
-    igraph_vector_int_destroy(&neighbors);
-    IGRAPH_FINALLY_CLEAN(3);
-
-    /* Return the flow values to the caller */
+    /* Return the flow values to the caller. This is done before creating the
+     * tree so that no step can fail after the tree was created. */
     if (flows != 0) {
         IGRAPH_CHECK(igraph_vector_update(flows, &flow_values));
         if (no_of_nodes > 0) {
@@ -2636,9 +2626,19 @@ igraph_error_t igraph_gomory_hu_tree(const igraph_t *graph,
         }
     }
 
-    /* Free the remaining allocated memory */
+    /* Create the tree graph; we use igraph_subgraph_from_edges here to keep the
+     * graph and vertex attributes */
+    IGRAPH_CHECK(igraph_subgraph_from_edges(graph, tree, igraph_ess_none(), 0));
+    IGRAPH_FINALLY(igraph_destroy, tree);
+    IGRAPH_CHECK(igraph_add_edges(tree, &partition, 0));
+    IGRAPH_FINALLY_CLEAN(1); /* ownership of 'tree' passed to the caller */
+
+    /* Free the allocated memory */
+    igraph_vector_int_destroy(&partition2);
+    igraph_vector_int_destroy(&partition);
     igraph_vector_destroy(&flow_values);
-    IGRAPH_FINALLY_CLEAN(1);
+    igraph_vector_int_destroy(&neighbors);
+    IGRAPH_FINALLY_CLEAN(4);
 
     return IGRAPH_SUCCESS;
 }

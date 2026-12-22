@@ -54,6 +54,24 @@ int main(void) {
     printf("out-star, betweenness: %g\n", cent);
     igraph_destroy(&g);
 
+    /* The most centralized directed graph for total degree with self-loops:
+     * mutual edges between the centre and all other vertices, and a
+     * self-loop on the centre. */
+    igraph_small(&g, 4, IGRAPH_DIRECTED,
+                 0,1, 1,0, 0,2, 2,0, 0,3, 3,0, 0,0,
+                 -1);
+    igraph_centralization_degree(&g, /*res=*/ NULL,
+                                 /*mode=*/ IGRAPH_ALL, IGRAPH_LOOPS_ONCE,
+                                 &cent, /*theoretical_max=*/ NULL,
+                                 /*normalized=*/ true);
+    IGRAPH_ASSERT(cent == 1);
+    igraph_centralization_degree(&g, /*res=*/ NULL,
+                                 /*mode=*/ IGRAPH_ALL, IGRAPH_LOOPS_TWICE,
+                                 &cent, /*theoretical_max=*/ NULL,
+                                 /*normalized=*/ true);
+    IGRAPH_ASSERT(cent == 1);
+    igraph_destroy(&g);
+
     igraph_small(&g, /*n=*/ 10, /*directed=*/ 0, 0, 1, -1);
     igraph_arpack_options_init(&arpack_options);
     igraph_centralization_eigenvector_centrality(

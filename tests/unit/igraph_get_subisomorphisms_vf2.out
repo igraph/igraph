@@ -1,4 +1,4 @@
-Two empty graphs:
+Two null graphs:
 {
   0: ( )
 }
@@ -8,11 +8,11 @@ Two singleton graphs:
   0: ( 0 )
 }
 
-Empty and singleton graphs:
+Null and singleton graphs:
 {
 }
 
-Singleton and empty graphs:
+Singleton and null graphs:
 {
   0: ( )
 }

@@ -571,8 +571,8 @@ igraph_error_t igraph_product(igraph_t *res,
  * \param root The root vertex ID of the second graph.
  *
  * \return Error code:
- *         \c IGRAPH_EINVAL if the specified \p type is unsupported or the input
- *         graphs \p g1 and \p g2 are incompatible for the requested product.
+ *         \c IGRAPH_EINVAL if the input graphs \p g1 and \p g2 are
+ *         incompatible for the requested product.
  *         \c IGRAPH_EINVVID if invalid vertex ID passed as \p root.
  *
  * \sa \ref igraph_product() for other types of graph products.

@@ -20,13 +20,15 @@
 
 #include "igraph_constructors.h"
 #include "igraph_interface.h"
+#include "igraph_nongraph.h"
 #include "igraph_random.h"
 #include "igraph_vector.h"
 
 #include "core/interruption.h"
 #include "math/safe_intop.h"
 
-#include <math.h> /* isfinite() */
+#include <float.h> /* DBL_EPSILON */
+#include <math.h> /* isfinite(), sqrt() */
 
 /* This implementation follows the ideas in:
  *
@@ -223,9 +225,12 @@ igraph_error_t igraph_chung_lu_game(igraph_t *graph,
     if (directed) {
         IGRAPH_CHECK(check_expected_degrees(in_weights));
 
-        if (igraph_vector_sum(in_weights) != wsum) {
-            IGRAPH_ERRORF("Sums of out- and in-weights must be the same, got %g and %g, respectively.",
-                          IGRAPH_EINVAL, wsum, igraph_vector_sum(in_weights));
+        /* The sums are compared with a tolerance, as floating point sums
+         * of the same values in a different order may differ slightly. */
+        const igraph_real_t in_wsum = igraph_vector_sum(in_weights);
+        if (! igraph_almost_equals(in_wsum, wsum, sqrt(DBL_EPSILON))) {
+            IGRAPH_ERRORF("Sums of out- and in-weights must be the same, got %.17g and %.17g, respectively.",
+                          IGRAPH_EINVAL, wsum, in_wsum);
         }
     }
 

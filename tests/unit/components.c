@@ -41,8 +41,24 @@ void compute_and_print(const igraph_t *g, igraph_connectedness_t mode) {
     igraph_vector_int_destroy(&membership);
 }
 
+/* Checks that strongly connected components are indexed in topological order,
+ * i.e. that for every edge, the component ID of its head is not smaller than
+ * that of its tail. */
+void check_scc_topological_order(const igraph_t *g) {
+    igraph_vector_int_t membership;
+    const igraph_int_t ecount = igraph_ecount(g);
+
+    igraph_vector_int_init(&membership, 0);
+    igraph_connected_components(g, &membership, NULL, NULL, IGRAPH_STRONG);
+    for (igraph_int_t e = 0; e < ecount; e++) {
+        IGRAPH_ASSERT(VECTOR(membership)[IGRAPH_FROM(g, e)] <= VECTOR(membership)[IGRAPH_TO(g, e)]);
+    }
+    igraph_vector_int_destroy(&membership);
+}
+
 int main(void) {
     igraph_t g;
+    igraph_int_t component_count;
 
     /* Component calculations are run twice to exercise the cache */
 
@@ -89,6 +105,36 @@ int main(void) {
     igraph_invalidate_cache(&g);
     compute_and_print(&g, IGRAPH_WEAK);
     compute_and_print(&g, IGRAPH_WEAK);
+    igraph_destroy(&g);
+
+    /* Topological ordering of strongly connected components. The labelling
+     * is chosen so that neither index order nor reverse index order is a
+     * topological order, also when components are ordered by their smallest
+     * or largest vertex ID, and edges between components point both towards
+     * larger and towards smaller IDs. The graph is not weakly connected.
+     * Components:
+     *   A = {2,6,9,11,14}: two 3-cycles sharing vertex 9,
+     *   B = {0,4,8,13}: a 4-cycle with a backward chord and a multi-edge,
+     *   C = {5,12}: a 2-cycle with a self-loop,
+     *   D = {3}: a single vertex on no cycle,
+     *   E = {10}: a single vertex with a self-loop,
+     *   F = {7}: a single vertex with an out-edge only,
+     *   G = {1}: an isolated vertex.
+     * The condensation is A -> B -> C -> D -> E, A -> D, F -> C,
+     * with a multi-edge from B to C. */
+    igraph_small(&g, 15, IGRAPH_DIRECTED,
+                 9,2, 2,14, 14,9, 9,6, 6,11, 11,9,
+                 0,8, 8,4, 8,4, 4,13, 13,0, 4,0,
+                 5,12, 12,5, 12,12,
+                 10,10,
+                 2,13, 11,3,
+                 13,5, 13,5,
+                 12,3, 3,10,
+                 7,12,
+                 -1);
+    igraph_connected_components(&g, NULL, NULL, &component_count, IGRAPH_STRONG);
+    IGRAPH_ASSERT(component_count == 7);
+    check_scc_topological_order(&g);
     igraph_destroy(&g);
 
     VERIFY_FINALLY_STACK();
