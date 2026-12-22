@@ -209,6 +209,11 @@ int main(void) {
         CHECK_ERROR(igraph_is_matching(&g, &short_types, &matching, &is_matching), IGRAPH_EINVAL);
         CHECK_ERROR(igraph_is_maximal_matching(&g, &short_types, &matching, &is_matching), IGRAPH_EINVAL);
         igraph_vector_bool_destroy(&short_types);
+
+        // Matching vector of the wrong length
+        igraph_vector_int_resize(&matching, 3);
+        CHECK_ERROR(igraph_is_matching(&g, NULL, &matching, &is_matching), IGRAPH_EINVAL);
+        CHECK_ERROR(igraph_is_maximal_matching(&g, NULL, &matching, &is_matching), IGRAPH_EINVAL);
     }
 
     // Test vectors that are too long

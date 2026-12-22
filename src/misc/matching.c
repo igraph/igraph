@@ -42,10 +42,10 @@
  * \function igraph_is_matching
  * Checks whether the given matching is valid for the given graph.
  *
- * This function checks a matching vector and verifies whether its length
- * matches the number of vertices in the given graph, its values are between
- * -1 (inclusive) and the number of vertices (exclusive), and whether there
- * exists a corresponding edge in the graph for every matched vertex pair.
+ * This function checks a matching vector and verifies whether its values
+ * are between -1 (inclusive) and the number of vertices (exclusive), and
+ * whether there exists a corresponding edge in the graph for every matched
+ * vertex pair.
  * For bipartite graphs, it also verifies whether the matched vertices are
  * in different parts of the graph.
  *
@@ -56,9 +56,13 @@
  *              non-bipartite, simply pass \c NULL.
  * \param matching The matching itself. It must be a vector where element i
  *                 contains the ID of the vertex that vertex i is matched to,
- *                 or -1 if vertex i is unmatched.
+ *                 or -1 if vertex i is unmatched. Its length must equal the
+ *                 number of vertices, otherwise an error is returned.
  * \param result Pointer to a boolean variable, the result will be returned
  *               here.
+ * \return Error code:
+ *         \c IGRAPH_EINVAL if the length of \p types or \p matching
+ *         does not match the number of vertices.
  *
  * \sa \ref igraph_is_maximal_matching() if you are also interested in whether
  *     the matching is maximal (i.e. non-extendable).
@@ -79,9 +83,9 @@ igraph_error_t igraph_is_matching(const igraph_t *graph,
                       IGRAPH_EINVAL, igraph_vector_bool_size(types), no_of_nodes);
     }
 
-    /* Checking match vector length */
     if (igraph_vector_int_size(matching) != no_of_nodes) {
-        *result = false; return IGRAPH_SUCCESS;
+        IGRAPH_ERRORF("Matching vector length (%" IGRAPH_PRId ") does not match number of vertices (%" IGRAPH_PRId ").",
+                      IGRAPH_EINVAL, igraph_vector_int_size(matching), no_of_nodes);
     }
 
     for (i = 0; i < no_of_nodes; i++) {
@@ -143,10 +147,13 @@ igraph_error_t igraph_is_matching(const igraph_t *graph,
  *              non-bipartite, simply pass \c NULL.
  * \param matching The matching itself. It must be a vector where element i
  *                 contains the ID of the vertex that vertex i is matched to,
- *                 or -1 if vertex i is unmatched.
+ *                 or -1 if vertex i is unmatched. Its length must equal the
+ *                 number of vertices, otherwise an error is returned.
  * \param result Pointer to a boolean variable, the result will be returned
  *               here.
- * \return Error code.
+ * \return Error code:
+ *         \c IGRAPH_EINVAL if the length of \p types or \p matching
+ *         does not match the number of vertices.
  *
  * \sa \ref igraph_is_matching() if you are only interested in whether a
  *     matching vector is valid for a given graph.

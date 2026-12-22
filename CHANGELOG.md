@@ -20,6 +20,7 @@
 - `igraph_distances_floyd_warshall()` with the `IGRAPH_FLOYD_WARSHALL_ORIGINAL` method and `igraph_widest_path_widths_floyd_warshall()` are about two to three times as fast. With some compilers, such as GCC, the largest speedup is achieved only at the highest optimization level (`-O3`).
 - `igraph_layout_kamada_kawai()` and `igraph_layout_kamada_kawai_3d()` are about 25-30% faster. With some compilers, such as GCC, the speedup is achieved only at the highest optimization level (`-O3`).
 - `igraph_layout_sugiyama()` is much faster on graphs with many weakly connected components. Previously, it could take time quadratic in the number of vertices, e.g. for graphs with many isolated vertices, especially when these were placed in different layers.
+- `igraph_is_matching()` and `igraph_is_maximal_matching()` now return an `IGRAPH_EINVAL` error when the length of the `matching` vector differs from the vertex count. Previously, they reported such a vector as not being a matching.
 
 ### Fixed
 
