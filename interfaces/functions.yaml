@@ -2199,8 +2199,9 @@ igraph_maxflow_value:
 
 igraph_mincut:
     PARAMS: |-
-        GRAPH graph, OUT REAL value, OUT VERTEX_INDICES partition1,
-        OUT VERTEX_INDICES partition2, OUT EDGE_INDICES cut,
+        GRAPH graph, OPTIONAL OUT REAL value,
+        OPTIONAL OUT VERTEX_INDICES partition1,
+        OPTIONAL OUT VERTEX_INDICES partition2, OPTIONAL OUT EDGE_INDICES cut,
         OPTIONAL EDGE_CAPACITIES capacity
     DEPS: capacity ON graph, partition1 ON graph, partition2 ON graph, cut ON graph
 
