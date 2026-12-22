@@ -141,7 +141,7 @@ igraph_error_t igraph_i_degree_sequence_game_vl(igraph_t *graph,
     IGRAPH_HANDLE_EXCEPTIONS(
         igraph_bool_t is_graphical;
 
-        if (in_seq && igraph_vector_int_size(in_seq) != 0) {
+        if (in_seq) {
             IGRAPH_ERROR("The Viger-Latapy sampler supports only undirected graphs.", IGRAPH_EINVAL);
         }
 
