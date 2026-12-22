@@ -43,6 +43,11 @@ void test_mincut(const igraph_t *graph, const igraph_vector_t *capacity) {
     igraph_mincut(graph, &value, &partition, &partition2, &cut, capacity);
     igraph_mincut(graph, &value_only, NULL, NULL, NULL, capacity);
     IGRAPH_ASSERT(value == value_only);
+    /* 'value' is optional. The checks below use the outputs of this call. */
+    igraph_vector_int_clear(&partition);
+    igraph_vector_int_clear(&partition2);
+    igraph_vector_int_clear(&cut);
+    igraph_mincut(graph, NULL, &partition, &partition2, &cut, capacity);
 
     const igraph_int_t size1 = igraph_vector_int_size(&partition);
     const igraph_int_t size2 = igraph_vector_int_size(&partition2);
