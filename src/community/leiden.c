@@ -625,6 +625,7 @@ static igraph_error_t leiden_aggregate(
 
     const igraph_bool_t directed = (vertex_in_weights != NULL);
     igraph_vector_int_t aggregated_edges;
+    igraph_t new_graph;
     igraph_vector_t edge_weight_to_cluster;
     igraph_vector_int_list_t refined_clusters;
     igraph_vector_int_t *incident_edges;
@@ -717,9 +718,12 @@ static igraph_error_t leiden_aggregate(
     igraph_vector_int_list_destroy(&refined_clusters);
     IGRAPH_FINALLY_CLEAN(4);
 
-    igraph_destroy(aggregated_graph);
-    IGRAPH_CHECK(igraph_create(aggregated_graph, &aggregated_edges, nb_refined_clusters,
+    /* The caller has 'aggregated_graph' on the finally stack, so it must stay
+     * valid if creating the new graph fails. Replace it only on success. */
+    IGRAPH_CHECK(igraph_create(&new_graph, &aggregated_edges, nb_refined_clusters,
                                directed));
+    igraph_destroy(aggregated_graph);
+    *aggregated_graph = new_graph;
 
     igraph_vector_int_destroy(&aggregated_edges);
     IGRAPH_FINALLY_CLEAN(1);

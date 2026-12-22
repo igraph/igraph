@@ -186,6 +186,7 @@ static igraph_error_t igraph_i_subclique_next(const igraph_t *graph,
         igraph_vector_int_t *newids = (*resultids) + c;
         igraph_vector_t *neww = (*resultweights) + c;
         igraph_t *newgraph = (*result) + c;
+        igraph_t new_graph;
 
         igraph_vector_int_clear(&edges);
         igraph_vector_int_clear(&newedges);
@@ -266,7 +267,10 @@ static igraph_error_t igraph_i_subclique_next(const igraph_t *graph,
             }
         }
 
-        IGRAPH_CHECK(igraph_create(newgraph, &newedges, nov, IGRAPH_UNDIRECTED));
+        /* 'newgraph' is destroyed by igraph_i_subclique_next_free() on error,
+         * so it may only be set once the graph was created successfully. */
+        IGRAPH_CHECK(igraph_create(&new_graph, &newedges, nov, IGRAPH_UNDIRECTED));
+        *newgraph = new_graph;
 
         /* --------------------------------------------------- */
 
