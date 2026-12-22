@@ -96,6 +96,14 @@ int main(void) {
     igraph_vector_destroy(&capacity);
     igraph_destroy(&g);
 
+    /* A zero-capacity cut ends the Stoer-Wagner algorithm early. */
+    printf("Undirected path with a zero-capacity edge:\n");
+    igraph_small(&g, 4, IGRAPH_UNDIRECTED, 0,1, 1,2, 2,3, -1);
+    igraph_vector_init_real(&capacity, 3, 1.0, 0.0, 1.0);
+    test_mincut(&g, &capacity);
+    igraph_vector_destroy(&capacity);
+    igraph_destroy(&g);
+
     /* Parallel edges add up, self-loops never contribute to a cut. */
     printf("Undirected multigraph with self-loops:\n");
     igraph_small(&g, 4, IGRAPH_UNDIRECTED,

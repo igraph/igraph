@@ -2,6 +2,10 @@ Undirected, two triangles joined by an edge:
 value: 1.5
 cut:   ( 6 )
 
+Undirected path with a zero-capacity edge:
+value: 0
+cut:   ( 1 )
+
 Undirected multigraph with self-loops:
 value: 1.5
 cut:   ( 6 7 )
