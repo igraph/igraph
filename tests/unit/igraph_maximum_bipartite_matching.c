@@ -186,7 +186,7 @@ int main(void) {
 
     igraph_vector_int_init(&matching, 0);
 
-    igraph_vector_init(&weights, igraph_vcount(&g));
+    igraph_vector_init(&weights, igraph_ecount(&g));
     igraph_vector_fill(&weights, 1.0);
 
     // Test incorrect types
@@ -209,6 +209,23 @@ int main(void) {
         CHECK_ERROR(igraph_is_matching(&g, &short_types, &matching, &is_matching), IGRAPH_EINVAL);
         CHECK_ERROR(igraph_is_maximal_matching(&g, &short_types, &matching, &is_matching), IGRAPH_EINVAL);
         igraph_vector_bool_destroy(&short_types);
+    }
+
+    // Test vectors that are too long
+    {
+        igraph_vector_bool_t long_types;
+        igraph_vector_t long_weights;
+
+        igraph_vector_bool_init(&long_types, 5);
+        igraph_vector_init(&long_weights, 4);
+        VECTOR(long_types)[1] = true;
+        VECTOR(long_types)[2] = true;
+        VECTOR(long_types)[3] = true;
+        CHECK_ERROR(igraph_maximum_bipartite_matching(&g, &long_types, &matching_size, NULL, &matching, NULL, 0), IGRAPH_EINVAL);
+        VECTOR(types)[2] = 1;
+        CHECK_ERROR(igraph_maximum_bipartite_matching(&g, &types, &matching_size, &weighted_size, &matching, &long_weights, 0), IGRAPH_EINVAL);
+        igraph_vector_destroy(&long_weights);
+        igraph_vector_bool_destroy(&long_types);
     }
 
     igraph_vector_destroy(&weights);
