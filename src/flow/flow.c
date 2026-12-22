@@ -1444,7 +1444,9 @@ static igraph_error_t igraph_i_mincut_undirected(
         IGRAPH_CHECK(igraph_i_cutheap_reset_undefine(&heap, last));
     }
 
-    *res = mincut;
+    if (res) {
+        *res = mincut;
+    }
 
     igraph_inclist_destroy(&inclist);
     igraph_adjlist_destroy(&adjlist);
@@ -1700,8 +1702,8 @@ static igraph_error_t igraph_i_mincut_small(
  * undirected graphs was made by Gregory Benison, thanks Greg.
  *
  * \param graph The input graph.
- * \param value Pointer to a float, the value of the cut will be
- *    stored here.
+ * \param value Pointer to a real number, the value of the cut will be
+ *    stored here. It may be a null pointer, then it is ignored.
  * \param partition Pointer to an initialized vector, the IDs
  *    of the vertices in the first partition after separating the
  *    graph will be stored here. The vector will be resized as
