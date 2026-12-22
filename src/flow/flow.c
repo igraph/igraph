@@ -1370,16 +1370,18 @@ static igraph_error_t igraph_i_mincut_undirected(
             mincut_step = act_step;
         }
 
-        if (mincut == 0) {
-            break;
-        }
-
         /* And contract the last and the remaining vertex (a and last) */
         /* Before actually doing that, make some notes */
         act_step++;
         if (calc_cut) {
             IGRAPH_CHECK(igraph_vector_int_push_back(&mergehist, a));
             IGRAPH_CHECK(igraph_vector_int_push_back(&mergehist, last));
+        }
+
+        /* A zero cut cannot be improved. Stop only after recording the
+           merge above, since the partition is reconstructed from it. */
+        if (mincut == 0) {
+            break;
         }
         /* First remove the a--last edge if there is one, a is still the
            last deactivated vertex */
