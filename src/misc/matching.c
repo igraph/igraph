@@ -74,6 +74,11 @@ igraph_error_t igraph_is_matching(const igraph_t *graph,
     igraph_int_t i, j, no_of_nodes = igraph_vcount(graph);
     igraph_bool_t conn;
 
+    if (types && igraph_vector_bool_size(types) != no_of_nodes) {
+        IGRAPH_ERRORF("Vertex type vector length (%" IGRAPH_PRId ") does not match number of vertices (%" IGRAPH_PRId ").",
+                      IGRAPH_EINVAL, igraph_vector_bool_size(types), no_of_nodes);
+    }
+
     /* Checking match vector length */
     if (igraph_vector_int_size(matching) != no_of_nodes) {
         *result = false; return IGRAPH_SUCCESS;
