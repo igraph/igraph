@@ -234,6 +234,39 @@ int main(void) {
     igraph_vector_destroy(&flow);
     igraph_destroy(&g);
 
+    /* Invalid capacities must be rejected, both in directed and in undirected
+     * graphs, and also by functions that compute several flows. */
+    for (igraph_int_t directed = 0; directed < 2; directed++) {
+        igraph_t tree;
+        igraph_vector_t short_capacity;
+        const igraph_real_t invalid[] = { -1, IGRAPH_NAN };
+
+        igraph_small(&g, 4, directed ? IGRAPH_DIRECTED : IGRAPH_UNDIRECTED,
+                     0,1, 0,2, 1,3, 2,3, -1);
+        igraph_vector_int_init(&cut, 0);
+
+        igraph_vector_init_int(&short_capacity, 3, 1, 1, 1);
+        CHECK_ERROR(igraph_maxflow_value(&g, &flow_value, 0, 3, &short_capacity, NULL), IGRAPH_EINVAL);
+        igraph_vector_destroy(&short_capacity);
+
+        for (size_t k = 0; k < sizeof(invalid) / sizeof(invalid[0]); k++) {
+            igraph_vector_init_int(&capacity, 4, 1, 1, 1, 1);
+            VECTOR(capacity)[2] = invalid[k];
+
+            CHECK_ERROR(igraph_maxflow_value(&g, &flow_value, 0, 3, &capacity, NULL), IGRAPH_EINVAL);
+            CHECK_ERROR(igraph_mincut_value(&g, &flow_value, &capacity), IGRAPH_EINVAL);
+            CHECK_ERROR(igraph_mincut(&g, &flow_value, NULL, NULL, &cut, &capacity), IGRAPH_EINVAL);
+            if (!directed) {
+                CHECK_ERROR(igraph_gomory_hu_tree(&g, &tree, NULL, &capacity), IGRAPH_EINVAL);
+            }
+
+            igraph_vector_destroy(&capacity);
+        }
+
+        igraph_vector_int_destroy(&cut);
+        igraph_destroy(&g);
+    }
+
     VERIFY_FINALLY_STACK();
 
     return 0;

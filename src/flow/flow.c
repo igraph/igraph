@@ -41,6 +41,8 @@
 #include "flow/flow_internal.h"
 #include "math/safe_intop.h"
 
+#include <math.h>
+
 /*
  * Some general remarks about the functions in this file.
  *
@@ -154,6 +156,44 @@
  * undirected edge.
  */
 
+static igraph_error_t igraph_i_maxflow(
+        const igraph_t *graph, igraph_real_t *value,
+        igraph_vector_t *flow, igraph_vector_int_t *cut,
+        igraph_vector_int_t *partition, igraph_vector_int_t *partition2,
+        igraph_int_t source, igraph_int_t target,
+        const igraph_vector_t *capacity,
+        igraph_maxflow_stats_t *stats);
+
+/*
+ * Checks that 'capacity' has one entry per edge of 'graph', and that
+ * no entry is NaN or negative. 'capacity' may be NULL, which stands for
+ * unit capacities and is always valid.
+ */
+static igraph_error_t igraph_i_check_capacity(
+        const igraph_t *graph, const igraph_vector_t *capacity) {
+
+    if (capacity == NULL) {
+        return IGRAPH_SUCCESS;
+    }
+
+    const igraph_int_t ecount = igraph_ecount(graph);
+
+    if (igraph_vector_size(capacity) != ecount) {
+        IGRAPH_ERRORF("Capacity vector length (%" IGRAPH_PRId ") does not match the number of edges (%" IGRAPH_PRId ").",
+                      IGRAPH_EINVAL, igraph_vector_size(capacity), ecount);
+    }
+    if (ecount > 0) {
+        const igraph_real_t min = igraph_vector_min(capacity);
+        if (min < 0) {
+            IGRAPH_ERRORF("Capacities must not be negative, got %g.", IGRAPH_EINVAL, min);
+        } else if (isnan(min)) {
+            IGRAPH_ERROR("Capacities must not be NaN.", IGRAPH_EINVAL);
+        }
+    }
+
+    return IGRAPH_SUCCESS;
+}
+
 static igraph_error_t igraph_i_maxflow_undirected(
         const igraph_t *graph,
         igraph_real_t *value,
@@ -193,8 +233,8 @@ static igraph_error_t igraph_i_maxflow_undirected(
     IGRAPH_CHECK(igraph_create(&newgraph, &edges, no_of_nodes, IGRAPH_DIRECTED));
     IGRAPH_FINALLY(igraph_destroy, &newgraph);
 
-    IGRAPH_CHECK(igraph_maxflow(&newgraph, value, flow, cut, partition,
-                                partition2, source, target, &newcapacity, stats));
+    IGRAPH_CHECK(igraph_i_maxflow(&newgraph, value, flow, cut, partition,
+                                  partition2, source, target, &newcapacity, stats));
 
     if (cut) {
         igraph_int_t cs = igraph_vector_int_size(cut);
@@ -462,8 +502,9 @@ static igraph_error_t igraph_i_mf_bfs(igraph_dqueue_int_t *bfsq,
  *        contains the target vertex.
  * \param source The ID of the source vertex.
  * \param target The ID of the target vertex.
- * \param capacity Vector containing the capacity of the edges. If \c NULL, then
- *        every edge is considered to have capacity 1.0.
+ * \param capacity Vector containing the capacity of the edges. Capacities
+ *        must be non-negative. If \c NULL, then every edge is considered
+ *        to have capacity 1.
  * \param stats Counts of the number of different operations
  *        performed by the algorithm are stored here.
  * \return Error code.
@@ -492,6 +533,36 @@ igraph_error_t igraph_maxflow(const igraph_t *graph, igraph_real_t *value,
                               const igraph_vector_t *capacity,
                               igraph_maxflow_stats_t *stats) {
 
+    const igraph_int_t vcount = igraph_vcount(graph);
+
+    if (source < 0 || source >= vcount || target < 0 || target >= vcount) {
+        IGRAPH_ERROR("Invalid source or target vertex.", IGRAPH_EINVVID);
+    }
+    if (source == target) {
+        IGRAPH_ERROR("Source and target vertices are the same.", IGRAPH_EINVAL);
+    }
+    IGRAPH_CHECK(igraph_i_check_capacity(graph, capacity));
+
+    return igraph_i_maxflow(graph, value, flow, cut, partition, partition2,
+                            source, target, capacity, stats);
+}
+
+/*
+ * Implementation of igraph_maxflow() without input validation. Callers
+ * must ensure that 'source' and 'target' are valid and distinct, and that
+ * 'capacity' passes igraph_i_check_capacity(). This lets functions that
+ * compute many flows with the same capacities validate them only once.
+ * 'value', 'flow', 'cut', 'partition', 'partition2', 'capacity' and
+ * 'stats' may be NULL.
+ */
+static igraph_error_t igraph_i_maxflow(
+        const igraph_t *graph, igraph_real_t *value,
+        igraph_vector_t *flow, igraph_vector_int_t *cut,
+        igraph_vector_int_t *partition, igraph_vector_int_t *partition2,
+        igraph_int_t source, igraph_int_t target,
+        const igraph_vector_t *capacity,
+        igraph_maxflow_stats_t *stats) {
+
     const igraph_int_t no_of_nodes = igraph_vcount(graph);
     const igraph_int_t no_of_orig_edges = igraph_ecount(graph);
     const igraph_int_t no_of_edges = 2 * no_of_orig_edges;
@@ -519,16 +590,6 @@ igraph_error_t igraph_maxflow(const igraph_t *graph, igraph_real_t *value,
                      partition, partition2, source,
                      target, capacity, stats));
         return IGRAPH_SUCCESS;
-    }
-
-    if (capacity && igraph_vector_size(capacity) != no_of_orig_edges) {
-        IGRAPH_ERROR("Capacity vector must match number of edges in length.", IGRAPH_EINVAL);
-    }
-    if (source < 0 || source >= no_of_nodes || target < 0 || target >= no_of_nodes) {
-        IGRAPH_ERROR("Invalid source or target vertex.", IGRAPH_EINVVID);
-    }
-    if (source == target) {
-        IGRAPH_ERROR("Source and target vertices are the same.", IGRAPH_EINVAL);
     }
 
     stats->nopush = stats->norelabel = stats->nogap = stats->nogapnodes =
@@ -1073,8 +1134,9 @@ igraph_error_t igraph_maxflow(const igraph_t *graph, igraph_real_t *value,
  * \param value Pointer to a real number, the result will be placed here.
  * \param source The ID of the source vertex.
  * \param target The ID of the target vertex.
- * \param capacity Vector containing the capacity of the edges. If NULL, then
- *        every edge is considered to have capacity 1.0.
+ * \param capacity Vector containing the capacity of the edges. Capacities
+ *        must be non-negative. If \c NULL, then every edge is considered
+ *        to have capacity 1.
  * \param stats Counts of the number of different operations
  *        performed by the algorithm are stored here.
  * \return Error code.
@@ -1164,9 +1226,9 @@ igraph_error_t igraph_st_mincut_value(const igraph_t *graph, igraph_real_t *valu
  *        target vertex. This argument is ignored if it is a null pointer.
  * \param source Integer, the ID of the source vertex.
  * \param target Integer, the ID of the target vertex.
- * \param capacity Vector containing the capacity of the edges. If a
- *        null pointer, then every edge is considered to have capacity
- *        1.0.
+ * \param capacity Vector containing the capacity of the edges. Capacities
+ *        must be non-negative. If a null pointer, then every edge is
+ *        considered to have capacity 1.
  * \return Error code.
  *
  * \sa \ref igraph_maxflow().
@@ -1213,10 +1275,6 @@ static igraph_error_t igraph_i_mincut_undirected(
     igraph_vector_int_t mergehist;
     igraph_bool_t calc_cut = partition || partition2 || cut;
     igraph_int_t act_step = 0, mincut_step = 0;
-
-    if (capacity && igraph_vector_size(capacity) != no_of_edges) {
-        IGRAPH_ERROR("Invalid capacity vector size", IGRAPH_EINVAL);
-    }
 
     /* Check if the graph is connected at all */
     {
@@ -1458,6 +1516,10 @@ static igraph_error_t igraph_i_mincut_undirected(
     return IGRAPH_SUCCESS;
 }
 
+static igraph_error_t igraph_i_mincut_value(
+        const igraph_t *graph, igraph_real_t *res,
+        const igraph_vector_t *capacity);
+
 static igraph_error_t igraph_i_mincut_directed(
         const igraph_t *graph,
         igraph_real_t *value,
@@ -1498,9 +1560,9 @@ static igraph_error_t igraph_i_mincut_directed(
     }
 
     for (i = 1; i < no_of_nodes; i++) {
-        IGRAPH_CHECK(igraph_maxflow(graph, /*value=*/ &flow, /*flow=*/ NULL,
-                                    pcut, ppartition, ppartition2, /*source=*/ 0,
-                                    /*target=*/ i, capacity, NULL));
+        IGRAPH_CHECK(igraph_i_maxflow(graph, /*value=*/ &flow, /*flow=*/ NULL,
+                                      pcut, ppartition, ppartition2, /*source=*/ 0,
+                                      /*target=*/ i, capacity, NULL));
         if (flow < minmaxflow) {
             minmaxflow = flow;
             if (cut) {
@@ -1517,10 +1579,10 @@ static igraph_error_t igraph_i_mincut_directed(
                 break;
             }
         }
-        IGRAPH_CHECK(igraph_maxflow(graph, /*value=*/ &flow, /*flow=*/ NULL,
-                                    pcut, ppartition, ppartition2,
-                                    /*source=*/ i,
-                                    /*target=*/ 0, capacity, NULL));
+        IGRAPH_CHECK(igraph_i_maxflow(graph, /*value=*/ &flow, /*flow=*/ NULL,
+                                      pcut, ppartition, ppartition2,
+                                      /*source=*/ i,
+                                      /*target=*/ 0, capacity, NULL));
         if (flow < minmaxflow) {
             minmaxflow = flow;
             if (cut) {
@@ -1610,7 +1672,8 @@ static igraph_error_t igraph_i_mincut_directed(
  *    in the cut will be stored here. This argument is ignored if it
  *    is a NULL pointer.
  * \param capacity A numeric vector giving the capacities of the
- *    edges. If a null pointer then all edges have unit capacity.
+ *    edges. Capacities must be non-negative. If a null pointer then all
+ *    edges have unit capacity.
  * \return Error code.
  *
  * \sa \ref igraph_mincut_value(), a simpler interface for calculating
@@ -1631,12 +1694,14 @@ igraph_error_t igraph_mincut(const igraph_t *graph,
                              igraph_vector_int_t *cut,
                              const igraph_vector_t *capacity) {
 
+    IGRAPH_CHECK(igraph_i_check_capacity(graph, capacity));
+
     if (igraph_is_directed(graph)) {
         if (partition || partition2 || cut) {
             IGRAPH_CHECK(igraph_i_mincut_directed(graph, value, partition, partition2, cut,
                                                   capacity));
         } else {
-            return igraph_mincut_value(graph, value, capacity);
+            return igraph_i_mincut_value(graph, value, capacity);
         }
     } else {
         IGRAPH_CHECK(igraph_i_mincut_undirected(graph, value, partition,
@@ -1695,6 +1760,16 @@ static igraph_error_t igraph_i_mincut_value_undirected(
 igraph_error_t igraph_mincut_value(const igraph_t *graph, igraph_real_t *res,
                                    const igraph_vector_t *capacity) {
 
+    IGRAPH_CHECK(igraph_i_check_capacity(graph, capacity));
+
+    return igraph_i_mincut_value(graph, res, capacity);
+}
+
+/* igraph_mincut_value() without validating 'capacity', which may be NULL. */
+static igraph_error_t igraph_i_mincut_value(
+        const igraph_t *graph, igraph_real_t *res,
+        const igraph_vector_t *capacity) {
+
     igraph_int_t no_of_nodes = igraph_vcount(graph);
     igraph_real_t minmaxflow, flow;
     igraph_int_t i;
@@ -1707,16 +1782,16 @@ igraph_error_t igraph_mincut_value(const igraph_t *graph, igraph_real_t *res,
     }
 
     for (i = 1; i < no_of_nodes; i++) {
-        IGRAPH_CHECK(igraph_maxflow_value(graph, &flow, 0, i,
-                                          capacity, NULL));
+        IGRAPH_CHECK(igraph_i_maxflow(graph, &flow, NULL, NULL, NULL, NULL,
+                                      0, i, capacity, NULL));
         if (flow < minmaxflow) {
             minmaxflow = flow;
             if (flow == 0) {
                 break;
             }
         }
-        IGRAPH_CHECK(igraph_maxflow_value(graph, &flow, i, 0,
-                                          capacity, NULL));
+        IGRAPH_CHECK(igraph_i_maxflow(graph, &flow, NULL, NULL, NULL, NULL,
+                                      i, 0, capacity, NULL));
         if (flow < minmaxflow) {
             minmaxflow = flow;
             if (flow == 0) {
@@ -1838,8 +1913,8 @@ static igraph_error_t igraph_i_st_vertex_connectivity_directed(
     IGRAPH_FINALLY_CLEAN(1);
 
     /* Do the maximum flow */
-    IGRAPH_CHECK(igraph_maxflow_value(&newgraph, &real_res,
-                                      source, target + no_of_nodes, &capacity, NULL));
+    IGRAPH_CHECK(igraph_i_maxflow(&newgraph, &real_res, NULL, NULL, NULL, NULL,
+                                  source, target + no_of_nodes, &capacity, NULL));
     *res = (igraph_int_t) real_res;
 
     *res -= no_conn;
@@ -2007,8 +2082,9 @@ static igraph_error_t igraph_i_vertex_connectivity_directed(
                 }
 
                 /* Do the maximum flow */
-                IGRAPH_CHECK(igraph_maxflow_value(
-                                 &split_graph, &real_res, i, j + no_of_nodes, &capacity, NULL
+                IGRAPH_CHECK(igraph_i_maxflow(
+                                 &split_graph, &real_res, NULL, NULL, NULL, NULL,
+                                 i, j + no_of_nodes, &capacity, NULL
                              ));
 
                 /* Restore the capacities */
@@ -2535,8 +2611,9 @@ igraph_error_t igraph_cohesion(const igraph_t *graph,
  *              corresponding to each edge in the Gomory-Hu tree will
  *              be returned here. You may pass a NULL pointer here if you are
  *              not interested in the flow values.
- * \param capacity Vector containing the capacity of the edges. If NULL, then
- *        every edge is considered to have capacity 1.0.
+ * \param capacity Vector containing the capacity of the edges. Capacities
+ *        must be non-negative. If \c NULL, then every edge is considered
+ *        to have capacity 1.
  * \return Error code.
  *
  * Time complexity: O(|V|^4) since it performs a max-flow calculation
@@ -2562,6 +2639,7 @@ igraph_error_t igraph_gomory_hu_tree(const igraph_t *graph,
         IGRAPH_ERROR("Gomory-Hu tree can only be calculated for undirected graphs.",
                      IGRAPH_EINVAL);
     }
+    IGRAPH_CHECK(igraph_i_check_capacity(graph, capacity));
 
     /* Allocate memory */
     IGRAPH_VECTOR_INT_INIT_FINALLY(&neighbors, no_of_nodes);
@@ -2582,8 +2660,8 @@ igraph_error_t igraph_gomory_hu_tree(const igraph_t *graph,
         target = VECTOR(neighbors)[source];
 
         /* Find the maximum flow between source and target */
-        IGRAPH_CHECK(igraph_maxflow(graph, &flow_value, NULL, NULL, &partition, &partition2,
-                                    source, target, capacity, 0));
+        IGRAPH_CHECK(igraph_i_maxflow(graph, &flow_value, NULL, NULL, &partition, &partition2,
+                                      source, target, capacity, NULL));
 
         /* Store the maximum flow */
         VECTOR(flow_values)[source] = flow_value;
