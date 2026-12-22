@@ -232,6 +232,12 @@ void test_errors(void) {
 
     CHECK_ERROR(igraph_get_adjacency(&graph, &m, (igraph_get_adjacency_t) 42, NULL, IGRAPH_LOOPS_ONCE), IGRAPH_EINVAL);
 
+    /* Weight vector length must match the edge count. */
+    igraph_vector_t weights;
+    igraph_vector_init(&weights, 0);
+    CHECK_ERROR(igraph_get_adjacency(&graph, &m, IGRAPH_GET_ADJACENCY_BOTH, &weights, IGRAPH_LOOPS_ONCE), IGRAPH_EINVAL);
+    igraph_vector_destroy(&weights);
+
     igraph_matrix_destroy(&m);
     igraph_destroy(&graph);
 

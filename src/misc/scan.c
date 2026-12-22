@@ -225,6 +225,13 @@ igraph_error_t igraph_local_scan_1_ecount(const igraph_t *graph, igraph_vector_t
                                const igraph_vector_t *weights,
                                igraph_neimode_t mode) {
 
+    const igraph_int_t ecount = igraph_ecount(graph);
+
+    if (weights && igraph_vector_size(weights) != ecount) {
+        IGRAPH_ERRORF("Weight vector length (%" IGRAPH_PRId ") does not match number of edges (%" IGRAPH_PRId ").",
+                      IGRAPH_EINVAL, igraph_vector_size(weights), ecount);
+    }
+
     if (igraph_is_directed(graph)) {
         if (mode != IGRAPH_ALL) {
             return igraph_i_local_scan_1_directed(graph, res, weights, mode);

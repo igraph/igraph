@@ -90,6 +90,8 @@ int main(void) {
     printf("Wrong size weights.\n");
     igraph_vector_clear(&weights);
     CHECK_ERROR(igraph_local_scan_k_ecount(&g_lmu, 3, &result, &weights, IGRAPH_ALL), IGRAPH_EINVAL);
+    CHECK_ERROR(igraph_local_scan_1_ecount(&g_lm, &result, &weights, IGRAPH_IN), IGRAPH_EINVAL);
+    CHECK_ERROR(igraph_local_scan_1_ecount(&g_lm, &result, &weights, IGRAPH_ALL), IGRAPH_EINVAL);
 
     printf("Negative k.\n");
     CHECK_ERROR(igraph_local_scan_k_ecount(&g_lmu, -3, &result, NULL, IGRAPH_ALL), IGRAPH_EINVAL);
