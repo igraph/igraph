@@ -27,7 +27,7 @@
  * capacity is the value. Only the value and the cut are printed, because the
  * test cases are chosen so that these are unique, while the partitions are
  * not always unique. */
-static void test_mincut(const igraph_t *graph, const igraph_vector_t *capacity) {
+void test_mincut(const igraph_t *graph, const igraph_vector_t *capacity) {
     const igraph_int_t vcount = igraph_vcount(graph);
     const igraph_int_t ecount = igraph_ecount(graph);
     const igraph_bool_t directed = igraph_is_directed(graph);
@@ -76,6 +76,45 @@ static void test_mincut(const igraph_t *graph, const igraph_vector_t *capacity) 
 
     igraph_vector_int_destroy(&side);
     igraph_vector_int_destroy(&crossing);
+    igraph_vector_int_destroy(&cut);
+    igraph_vector_int_destroy(&partition2);
+    igraph_vector_int_destroy(&partition);
+}
+
+/* TODO: The minimum cut of graphs with fewer than two vertices is a
+ * convention that is subject to future revision, and is not documented.
+ *
+ * Graphs with fewer than two vertices: the null graph has minimum cut 0,
+ * the singleton graph has no cut, so its minimum cut is infinite and its
+ * vertex is in the first partition. Self-loops do not change this. */
+void test_small(const igraph_t *graph) {
+    const igraph_int_t vcount = igraph_vcount(graph);
+    const igraph_real_t expected = vcount == 0 ? 0 : IGRAPH_INFINITY;
+    igraph_vector_int_t partition, partition2, cut;
+    igraph_real_t value;
+
+    /* Fill the outputs, to check that they are overwritten. */
+    igraph_vector_int_init_int(&partition, 2, 5, 6);
+    igraph_vector_int_init_int(&partition2, 2, 5, 6);
+    igraph_vector_int_init_int(&cut, 2, 5, 6);
+
+    value = -1;
+    igraph_mincut(graph, &value, &partition, &partition2, &cut, NULL);
+    IGRAPH_ASSERT(value == expected);
+    IGRAPH_ASSERT(igraph_vector_int_size(&partition) == vcount);
+    if (vcount == 1) {
+        IGRAPH_ASSERT(VECTOR(partition)[0] == 0);
+    }
+    IGRAPH_ASSERT(igraph_vector_int_empty(&partition2));
+    IGRAPH_ASSERT(igraph_vector_int_empty(&cut));
+
+    value = -1;
+    igraph_mincut(graph, &value, NULL, NULL, NULL, NULL);
+    IGRAPH_ASSERT(value == expected);
+    value = -1;
+    igraph_mincut_value(graph, &value, NULL);
+    IGRAPH_ASSERT(value == expected);
+
     igraph_vector_int_destroy(&cut);
     igraph_vector_int_destroy(&partition2);
     igraph_vector_int_destroy(&partition);
@@ -166,6 +205,20 @@ int main(void) {
     igraph_vector_int_destroy(&partition2);
     igraph_vector_int_destroy(&partition);
     igraph_vector_destroy(&capacity);
+
+    for (igraph_int_t directed = 0; directed < 2; directed++) {
+        igraph_small(&g, 0, directed ? IGRAPH_DIRECTED : IGRAPH_UNDIRECTED, -1);
+        test_small(&g);
+        igraph_destroy(&g);
+
+        igraph_small(&g, 1, directed ? IGRAPH_DIRECTED : IGRAPH_UNDIRECTED, -1);
+        test_small(&g);
+        igraph_destroy(&g);
+
+        igraph_small(&g, 1, directed ? IGRAPH_DIRECTED : IGRAPH_UNDIRECTED, 0,0, -1);
+        test_small(&g);
+        igraph_destroy(&g);
+    }
 
     VERIFY_FINALLY_STACK();
 

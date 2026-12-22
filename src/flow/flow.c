@@ -1638,6 +1638,46 @@ static igraph_error_t igraph_i_mincut_directed(
     return IGRAPH_SUCCESS;
 }
 
+/*
+ * Handles the minimum cut of graphs with fewer than two vertices, which
+ * have no partition into two non-empty sets. The null graph is not
+ * connected, so its minimum cut is 0. The singleton graph has no cut at
+ * all, so its minimum cut is infinite; it is placed in 'partition'. This
+ * does not depend on self-loops, which never cross a cut. Sets 'done' to
+ * true if the graph was handled here. 'value', 'partition', 'partition2'
+ * and 'cut' may be NULL.
+ */
+static igraph_error_t igraph_i_mincut_small(
+        const igraph_t *graph,
+        igraph_real_t *value,
+        igraph_vector_int_t *partition,
+        igraph_vector_int_t *partition2,
+        igraph_vector_int_t *cut,
+        igraph_bool_t *done) {
+
+    const igraph_int_t vcount = igraph_vcount(graph);
+
+    *done = vcount < 2;
+    if (! *done) {
+        return IGRAPH_SUCCESS;
+    }
+
+    if (value) {
+        *value = vcount == 0 ? 0 : IGRAPH_INFINITY;
+    }
+    if (partition) {
+        IGRAPH_CHECK(igraph_vector_int_range(partition, 0, vcount));
+    }
+    if (partition2) {
+        igraph_vector_int_clear(partition2);
+    }
+    if (cut) {
+        igraph_vector_int_clear(cut);
+    }
+
+    return IGRAPH_SUCCESS;
+}
+
 /**
  * \function igraph_mincut
  * \brief Calculates the minimum cut in a graph.
@@ -1696,7 +1736,14 @@ igraph_error_t igraph_mincut(const igraph_t *graph,
                              igraph_vector_int_t *cut,
                              const igraph_vector_t *capacity) {
 
+    igraph_bool_t done;
+
     IGRAPH_CHECK(igraph_i_check_capacity(graph, capacity));
+
+    IGRAPH_CHECK(igraph_i_mincut_small(graph, value, partition, partition2, cut, &done));
+    if (done) {
+        return IGRAPH_SUCCESS;
+    }
 
     if (igraph_is_directed(graph)) {
         if (partition || partition2 || cut) {
@@ -1762,7 +1809,14 @@ static igraph_error_t igraph_i_mincut_value_undirected(
 igraph_error_t igraph_mincut_value(const igraph_t *graph, igraph_real_t *res,
                                    const igraph_vector_t *capacity) {
 
+    igraph_bool_t done;
+
     IGRAPH_CHECK(igraph_i_check_capacity(graph, capacity));
+
+    IGRAPH_CHECK(igraph_i_mincut_small(graph, res, NULL, NULL, NULL, &done));
+    if (done) {
+        return IGRAPH_SUCCESS;
+    }
 
     return igraph_i_mincut_value(graph, res, capacity);
 }
