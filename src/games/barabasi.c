@@ -638,10 +638,10 @@ static igraph_real_t attraction_aging(
  * \param graph Pointer to an uninitialized graph object.
  * \param nodes The number of vertices in the graph.
  * \param m The number of edges to add in each time step.
- *        Ignored if \p outseq is a non-zero length vector.
+ *        Only used when \p outseq is \c NULL.
  * \param outseq The number of edges to add in each time step. If it
- *        is \c NULL or a zero-length vector then it is ignored
- *        and the \p m argument is used instead.
+ *        is \c NULL then it is ignored and the \p m argument is used
+ *        instead. Otherwise its length must equal the number of vertices.
  * \param outpref Boolean constant, whether the edges
  *        initiated by a vertex contribute to the probability to gain
  *        a new edge.
