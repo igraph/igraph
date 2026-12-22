@@ -102,6 +102,11 @@ igraph_error_t igraph_get_adjacency(
     igraph_bool_t directed = igraph_is_directed(graph);
     igraph_int_t i, from, to;
 
+    if (weights && igraph_vector_size(weights) != no_of_edges) {
+        IGRAPH_ERRORF("Weight vector length (%" IGRAPH_PRId ") does not match number of edges (%" IGRAPH_PRId ").",
+                      IGRAPH_EINVAL, igraph_vector_size(weights), no_of_edges);
+    }
+
     IGRAPH_CHECK(igraph_matrix_resize(res, no_of_nodes, no_of_nodes));
     igraph_matrix_null(res);
 
@@ -216,6 +221,11 @@ igraph_error_t igraph_get_adjacency_sparse(
     igraph_bool_t directed = igraph_is_directed(graph);
     igraph_int_t nzmax = directed ? no_of_edges : no_of_edges * 2;
     igraph_int_t i, from, to;
+
+    if (weights && igraph_vector_size(weights) != no_of_edges) {
+        IGRAPH_ERRORF("Weight vector length (%" IGRAPH_PRId ") does not match number of edges (%" IGRAPH_PRId ").",
+                      IGRAPH_EINVAL, igraph_vector_size(weights), no_of_edges);
+    }
 
     IGRAPH_CHECK(igraph_sparsemat_resize(res, no_of_nodes, no_of_nodes, nzmax));
 
