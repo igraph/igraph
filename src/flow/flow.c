@@ -2151,6 +2151,9 @@ static igraph_error_t igraph_i_vertex_connectivity_undirected(
  * This is sufficient to determine both the vertex and edge connectivity,
  * which are returned in 'res'. 'found' will indicate if the connectivity
  * could be determined.
+ *
+ * The graph must have at least two vertices. On the singleton graph, the
+ * minimum degree check would be misled by a self-loop.
  */
 static igraph_error_t igraph_i_connectivity_checks(
         const igraph_t *graph,
@@ -2159,12 +2162,6 @@ static igraph_error_t igraph_i_connectivity_checks(
 
     igraph_bool_t conn;
     *found = false;
-
-    if (igraph_vcount(graph) == 0) {
-        *res = 0;
-        *found = true;
-        return IGRAPH_SUCCESS;
-    }
 
     IGRAPH_CHECK(igraph_is_connected(graph, &conn, IGRAPH_STRONG));
     if (!conn) {
@@ -2214,6 +2211,10 @@ static igraph_error_t igraph_i_connectivity_checks(
  * cohesion as defined by White and Harary.
  *
  * </para><para>
+ * Complete graphs have no vertex separators. Their vertex connectivity
+ * is taken to be the vertex count minus one.
+ *
+ * </para><para>
  * Reference:
  *
  * </para><para>
@@ -2245,6 +2246,14 @@ igraph_error_t igraph_vertex_connectivity(
         igraph_bool_t checks) {
 
     igraph_bool_t ret = false;
+
+    /* The vertex connectivity of the null graph and of the singleton graph
+     * is zero. This must not depend on 'checks' or on the presence of
+     * self-loops, and the code below does not ensure that. */
+    if (igraph_vcount(graph) <= 1) {
+        *res = 0;
+        return IGRAPH_SUCCESS;
+    }
 
     if (checks) {
         IGRAPH_CHECK(igraph_i_connectivity_checks(graph, res, &ret));

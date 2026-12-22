@@ -44,6 +44,24 @@ int main(void) {
 
     igraph_destroy(&g);
 
+    /* The null graph and the singleton graph have cohesion 0, with or
+     * without checks. A self-loop makes no difference.
+     * TODO: The choice of these values is subject to future revision. */
+
+    igraph_empty(&g, 0, IGRAPH_UNDIRECTED);
+    igraph_cohesion(&g, &value, /* checks */ false);
+    IGRAPH_ASSERT(value == 0);
+    igraph_cohesion(&g, &value, /* checks */ true);
+    IGRAPH_ASSERT(value == 0);
+    igraph_destroy(&g);
+
+    igraph_small(&g, 1, IGRAPH_DIRECTED, 0, 0, -1);
+    igraph_cohesion(&g, &value, /* checks */ false);
+    IGRAPH_ASSERT(value == 0);
+    igraph_cohesion(&g, &value, /* checks */ true);
+    IGRAPH_ASSERT(value == 0);
+    igraph_destroy(&g);
+
     VERIFY_FINALLY_STACK();
     return 0;
 }
