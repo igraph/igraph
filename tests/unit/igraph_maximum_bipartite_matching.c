@@ -196,6 +196,21 @@ int main(void) {
     VECTOR(types)[2] = 0;
     CHECK_ERROR(igraph_maximum_bipartite_matching(&g, &types, &matching_size, &weighted_size, &matching, &weights, 0), IGRAPH_EINVAL);
 
+    // Test types vector of the wrong length in igraph_is_matching() and igraph_is_maximal_matching()
+    {
+        igraph_vector_bool_t short_types;
+        igraph_bool_t is_matching;
+
+        igraph_vector_bool_init(&short_types, 0);
+        igraph_vector_int_resize(&matching, 4);
+        igraph_vector_int_fill(&matching, -1);
+        VECTOR(matching)[0] = 1;
+        VECTOR(matching)[1] = 0;
+        CHECK_ERROR(igraph_is_matching(&g, &short_types, &matching, &is_matching), IGRAPH_EINVAL);
+        CHECK_ERROR(igraph_is_maximal_matching(&g, &short_types, &matching, &is_matching), IGRAPH_EINVAL);
+        igraph_vector_bool_destroy(&short_types);
+    }
+
     igraph_vector_destroy(&weights);
     igraph_vector_int_destroy(&matching);
 
