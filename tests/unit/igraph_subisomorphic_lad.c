@@ -172,6 +172,39 @@ int main(void) {
     igraph_vector_int_list_destroy(&maps);
 
 
+    /* Check error: invalid domains */
+    {
+        igraph_t p3, t5;
+        igraph_vector_int_list_t domains;
+
+        igraph_ring(&p3, 3, IGRAPH_UNDIRECTED, false, true);
+        igraph_ring(&t5, 5, IGRAPH_UNDIRECTED, false, true);
+
+        /* too short */
+        igraph_vector_int_list_init(&domains, 2);
+        CHECK_ERROR(igraph_subisomorphic_lad(&p3, &t5, &domains, &iso, NULL, NULL, false),
+                    IGRAPH_EINVAL);
+
+        /* too long */
+        igraph_vector_int_list_resize(&domains, 4);
+        CHECK_ERROR(igraph_subisomorphic_lad(&p3, &t5, &domains, &iso, NULL, NULL, false),
+                    IGRAPH_EINVAL);
+
+        /* invalid target vertex IDs */
+        igraph_vector_int_list_resize(&domains, 3);
+        igraph_vector_int_push_back(igraph_vector_int_list_get_ptr(&domains, 1), 5);
+        CHECK_ERROR(igraph_subisomorphic_lad(&p3, &t5, &domains, &iso, NULL, NULL, false),
+                    IGRAPH_EINVVID);
+        igraph_vector_int_clear(igraph_vector_int_list_get_ptr(&domains, 1));
+        igraph_vector_int_push_back(igraph_vector_int_list_get_ptr(&domains, 2), -1);
+        CHECK_ERROR(igraph_subisomorphic_lad(&p3, &t5, &domains, &iso, NULL, NULL, false),
+                    IGRAPH_EINVVID);
+
+        igraph_vector_int_list_destroy(&domains);
+        igraph_destroy(&t5);
+        igraph_destroy(&p3);
+    }
+
     /* Check error: pattern and target differ in directedness */
     igraph_vector_int_init(&map, 0);
     igraph_vector_int_list_init(&maps, 0);
