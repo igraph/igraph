@@ -57,6 +57,8 @@ When performing a code review, keep in mind the following.
 
  - Check that edge and vertex weights, as well as spatial coordinates, are protected against invalid values such as NaN, or that there is a comment explaining why such a check is not present.
 
+ - To validate real vectors (to be positive, non-negative, etc.), prefer functions such as `igraph_vector_min()` (`igraph_vector_max()`, `igraph_vector_minmax()`) instead of writing a loop, unless a loop has a clear performance advantage. These return NaN if any element is NaN, so a single call covers both range and NaN checks. They require a non-empty vector. See igraph_diameter_dijkstra() for an example.
+
 ## Testing
 
  - Check that all newly added public functions have tests. If they do not, include a link in your response to the testing guide in our wiki at https://github.com/igraph/igraph/wiki/How-to-write-unit-tests%3F. Check that edge cases, such as the null graph and singleton graph (i.e. graphs with 0 and 1 vertices) are included in tests when relevant.
