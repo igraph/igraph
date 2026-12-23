@@ -75,6 +75,7 @@ typedef struct {
     igraph_t *result;
     igraph_vector_t *resultweights;
     igraph_int_t nc;
+    igraph_vector_t *next_thr; /* may be NULL */
 } igraph_i_subclique_next_free_t;
 
 static void igraph_i_subclique_next_free(void *ptr) {
@@ -97,6 +98,9 @@ static void igraph_i_subclique_next_free(void *ptr) {
             igraph_vector_destroy(&data->resultweights[i]);
         }
         IGRAPH_FREE(data->resultweights);
+    }
+    if (data->next_thr) {
+        igraph_vector_destroy(data->next_thr);
     }
 }
 
@@ -138,7 +142,7 @@ static igraph_error_t igraph_i_subclique_next(const igraph_t *graph,
     igraph_int_t c, nc = igraph_vector_int_list_size(cliques);
     igraph_int_t no_of_nodes = igraph_vcount(graph);
     igraph_int_t no_of_edges = igraph_ecount(graph);
-    igraph_i_subclique_next_free_t freedata = { NULL, NULL, NULL, nc };
+    igraph_i_subclique_next_free_t freedata = { NULL, NULL, NULL, nc, NULL };
 
     if (igraph_vector_size(weights) != no_of_edges) {
         IGRAPH_ERROR("Invalid length of weight vector", IGRAPH_EINVAL);
@@ -318,12 +322,14 @@ static igraph_error_t igraph_i_graphlets(const igraph_t *graph,
     igraph_vector_t *newweights = NULL;
     igraph_vector_int_t *newids = NULL;
     igraph_vector_t clique_thr, next_thr;
-    igraph_i_subclique_next_free_t freedata = { NULL, NULL, NULL, 0 };
+    igraph_i_subclique_next_free_t freedata = { NULL, NULL, NULL, 0, &next_thr };
 
-    /* 'next_thr' and 'freedata' are needed until the end, so they must be on
-     * the finally stack below 'mycliques' and 'clique_thr', which are destroyed
-     * earlier. 'freedata' is filled in once igraph_i_subclique_next() succeeds. */
-    IGRAPH_VECTOR_INIT_FINALLY(&next_thr, 0);
+    /* 'next_thr' and the results of igraph_i_subclique_next() are needed until
+     * the end, so they must be on the finally stack below 'mycliques' and
+     * 'clique_thr', which are destroyed earlier. They share a single entry, to
+     * keep the finally stack small in deep recursion. The results are added to
+     * 'freedata' once igraph_i_subclique_next() succeeds. */
+    IGRAPH_CHECK(igraph_vector_init(&next_thr, 0));
     IGRAPH_FINALLY(igraph_i_subclique_next_free, &freedata);
 
     IGRAPH_VECTOR_INT_LIST_INIT_FINALLY(&mycliques, 0);
@@ -404,9 +410,8 @@ static igraph_error_t igraph_i_graphlets(const igraph_t *graph,
         }
     }
 
-    igraph_vector_destroy(&next_thr);
     igraph_i_subclique_next_free(&freedata);
-    IGRAPH_FINALLY_CLEAN(2);
+    IGRAPH_FINALLY_CLEAN(1);
 
     return IGRAPH_SUCCESS;
 }
