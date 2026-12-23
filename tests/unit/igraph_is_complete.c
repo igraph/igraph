@@ -20,7 +20,7 @@
 #include "test_utilities.h"
 
 /* Check that the null graph is complete */
-static igraph_error_t check_null(void)
+igraph_error_t check_null(void)
 {
     igraph_t null;
     igraph_bool_t complete;
@@ -37,7 +37,7 @@ static igraph_error_t check_null(void)
 }
 
 /* Check that the singleton graph is complete */
-static igraph_error_t check_singleton(void)
+igraph_error_t check_singleton(void)
 {
     igraph_t singleton;
     igraph_bool_t complete;
@@ -59,7 +59,7 @@ static igraph_error_t check_singleton(void)
 /* - Removing an edge */
 /* - Checking that it is not complete anymore */
 /* - Then doing the same for multiple graphs */
-static igraph_error_t check(const igraph_bool_t directed, const igraph_int_t vertices)
+igraph_error_t check(const igraph_bool_t directed, const igraph_int_t vertices)
 {
     igraph_t simple, multiple;
     igraph_bool_t complete = false;

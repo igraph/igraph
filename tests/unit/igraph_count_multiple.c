@@ -4,7 +4,7 @@
 #include "test_utilities.h"
 
 /* Checks that igraph_count_multiple_1() agrees with igraph_count_multiple(). */
-static void check_count_multiple_1(const igraph_t *graph, const igraph_vector_int_t *counts) {
+void check_count_multiple_1(const igraph_t *graph, const igraph_vector_int_t *counts) {
     const igraph_int_t ecount = igraph_ecount(graph);
     for (igraph_int_t eid = 0; eid < ecount; eid++) {
         igraph_int_t count;

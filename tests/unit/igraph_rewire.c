@@ -22,7 +22,7 @@
 
 #include "test_utilities.h"
 
-static void check_rewiring(igraph_tree_mode_t tree_mode, igraph_bool_t use_adjlist, igraph_bool_t allow_loops, const char* description) {
+void check_rewiring(igraph_tree_mode_t tree_mode, igraph_bool_t use_adjlist, igraph_bool_t allow_loops, const char* description) {
 
     igraph_t g;
     igraph_vector_int_t indegree_before, outdegree_before, indegree_after, outdegree_after;

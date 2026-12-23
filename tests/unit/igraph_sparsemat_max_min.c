@@ -21,7 +21,7 @@
 #include "test_utilities.h"
 
 /* Builds a column-compressed 1x3 matrix with entries a, b, c stored in this order. */
-static void make_row(igraph_sparsemat_t *res, igraph_real_t a, igraph_real_t b, igraph_real_t c) {
+void make_row(igraph_sparsemat_t *res, igraph_real_t a, igraph_real_t b, igraph_real_t c) {
     igraph_sparsemat_t t;
     igraph_sparsemat_init(&t, 1, 3, 3);
     igraph_sparsemat_entry(&t, 0, 0, a);
@@ -31,8 +31,8 @@ static void make_row(igraph_sparsemat_t *res, igraph_real_t a, igraph_real_t b, 
     igraph_sparsemat_destroy(&t);
 }
 
-static void check(igraph_real_t a, igraph_real_t b, igraph_real_t c,
-                  igraph_real_t expected_min, igraph_real_t expected_max) {
+void check(igraph_real_t a, igraph_real_t b, igraph_real_t c,
+           igraph_real_t expected_min, igraph_real_t expected_max) {
     igraph_sparsemat_t A;
     igraph_real_t min, max;
 

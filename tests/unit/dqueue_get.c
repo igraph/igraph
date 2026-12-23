@@ -21,7 +21,7 @@
 #include "test_utilities.h"
 
 /* Checks that igraph_dqueue_int_get() returns first, first + 1, ... */
-static void check_contents(const igraph_dqueue_int_t *q, igraph_int_t first) {
+void check_contents(const igraph_dqueue_int_t *q, igraph_int_t first) {
     const igraph_int_t size = igraph_dqueue_int_size(q);
     for (igraph_int_t i = 0; i < size; i++) {
         IGRAPH_ASSERT(igraph_dqueue_int_get(q, i) == first + i);

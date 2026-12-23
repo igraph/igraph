@@ -24,14 +24,14 @@
 
 #include "test_utilities.h"
 
-static void simplify_write_destroy(igraph_t *g, igraph_attribute_combination_t *comb) {
+void simplify_write_destroy(igraph_t *g, igraph_attribute_combination_t *comb) {
     igraph_simplify(g, /*remove_multiple=*/ true, /*remove_loops=*/ true, comb);
     igraph_write_graph_graphml(g, stdout, /*prefixattr=*/ true);
     igraph_attribute_combination_destroy(comb);
     igraph_destroy(g);
 }
 
-static void type_test(igraph_t *g, igraph_attribute_combination_type_t type_attr) {
+void type_test(igraph_t *g, igraph_attribute_combination_type_t type_attr) {
     igraph_t g2;
     igraph_attribute_combination_t comb;
 

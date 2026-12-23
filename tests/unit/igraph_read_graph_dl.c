@@ -22,7 +22,7 @@
 #define FILENAME TEST_TMP_FILE("dl.tmp")
 
 /* Writes 'contents' to a file and reads it back as a DL file. */
-static igraph_error_t read_dl_string(igraph_t *graph, const char *contents) {
+igraph_error_t read_dl_string(igraph_t *graph, const char *contents) {
     FILE *file = fopen(FILENAME, "wb");
     IGRAPH_ASSERT(file != NULL);
     IGRAPH_ASSERT(fputs(contents, file) >= 0);
@@ -37,7 +37,7 @@ static igraph_error_t read_dl_string(igraph_t *graph, const char *contents) {
     return err;
 }
 
-static void print_dl_string(const char *contents) {
+void print_dl_string(const char *contents) {
     igraph_t graph;
 
     read_dl_string(&graph, contents);
