@@ -275,7 +275,7 @@ static void test_er_unweighted(void) {
  * shared vertex. Moving vertex 4 to either clique is exactly tied, but rounding
  * errors made one move look better. With n_iterations < 0, this could make
  * vertex 4 move back and forth between the two cliques forever. */
-static void test_tied_moves_converge(void) {
+void test_tied_moves_converge(void) {
     igraph_t graph;
     igraph_vector_t weights;
     igraph_vector_int_t membership;
