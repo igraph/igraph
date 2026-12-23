@@ -130,8 +130,8 @@ void run_leiden_modularity(igraph_t *graph, igraph_vector_t *edge_weights) {
 }
 
 /* Every cluster found by Leiden must be connected. */
-static void check_clusters_connected(const igraph_t *graph, const igraph_vector_int_t *membership,
-                                     igraph_int_t nb_clusters) {
+void check_clusters_connected(const igraph_t *graph, const igraph_vector_int_t *membership,
+                              igraph_int_t nb_clusters) {
     igraph_vector_int_t members;
     const igraph_int_t vcount = igraph_vcount(graph);
     igraph_vector_int_init(&members, 0);
@@ -156,7 +156,7 @@ static void check_clusters_connected(const igraph_t *graph, const igraph_vector_
  * iteration moves vertices. Those moves used to be lost: the result then put
  * the unconnected pairs {1, 9} and {2, 3} into one cluster for any number of
  * iterations, and n_iterations = -1 never returned. */
-static void test_last_level_moves_are_kept(void) {
+void test_last_level_moves_are_kept(void) {
     const igraph_int_t edges_array[] = { 9, 1, 3, 2, 8, 6 };
     const igraph_real_t weights_array[] = { 1.7255847013682128, 1.2353514434357051, 0.7294595456799059 };
     const igraph_int_t start[] = { 9, 0, 0, 9, 0, 8, 8, 4, 10, 1, 10 };
@@ -185,7 +185,7 @@ static void test_last_level_moves_are_kept(void) {
  * excludes loops, and counting them on a join made the well-connectedness
  * test too permissive. With the loop counted, vertex 4 ended in the cluster
  * of 2 and 5 (quality 0.279); without it, 1 and 4 form a cluster (0.296). */
-static void test_refinement_ignores_self_loops(void) {
+void test_refinement_ignores_self_loops(void) {
     const igraph_int_t edges_array[] = { 3,0, 5,0, 4,1, 5,1, 3,2, 4,2, 5,2, 5,5 };
     const igraph_real_t weights_array[] = { 1.398878, 0.822456, 1.153986, 0.262828,
                                             1.156521, 1.496157, 1.238841, 2.039798 };
@@ -216,7 +216,7 @@ static void test_refinement_ignores_self_loops(void) {
  * 1.98 < 2.0 fails the well-connectedness test. With the weight counted
  * twice, all vertices ended in one cluster; without it, {0, 1} and {2, 3}
  * form separate clusters. */
-static void test_refinement_singleton_stays(void) {
+void test_refinement_singleton_stays(void) {
     const igraph_int_t edges_array[] = { 0,1, 0,2, 1,2, 0,3, 1,3, 2,3 };
     const igraph_real_t weights_array[] = { 0.52, 0.51, 0.51, 0.48, 0.48, 0.55 };
     const igraph_int_t expected[] = { 0, 0, 1, 1 };
@@ -242,7 +242,7 @@ static void test_refinement_singleton_stays(void) {
 /* The ER objective must work without weights, treating every edge as having
  * weight 1. Running with unit weights and with NULL weights from the same seed
  * must give the same result. */
-static void test_er_unweighted(void) {
+void test_er_unweighted(void) {
     igraph_t graph;
     igraph_vector_t weights;
     igraph_vector_int_t membership, membership_weighted;

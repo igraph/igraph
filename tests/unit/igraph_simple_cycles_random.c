@@ -41,7 +41,7 @@
 
 static igraph_int_t failures = 0;
 
-static const char *mode_name(const igraph_t *graph, igraph_neimode_t mode) {
+const char *mode_name(const igraph_t *graph, igraph_neimode_t mode) {
     if (!igraph_is_directed(graph)) {
         return "undirected";
     }
@@ -53,7 +53,7 @@ static const char *mode_name(const igraph_t *graph, igraph_neimode_t mode) {
 }
 
 /* Sorts the edge IDs of each cycle, then sorts the list of cycles. */
-static void canonicalize_cycles(igraph_vector_int_list_t *cycles) {
+void canonicalize_cycles(igraph_vector_int_list_t *cycles) {
     const igraph_int_t n = igraph_vector_int_list_size(cycles);
     for (igraph_int_t i = 0; i < n; i++) {
         igraph_vector_int_sort(igraph_vector_int_list_get_ptr(cycles, i));
@@ -61,8 +61,8 @@ static void canonicalize_cycles(igraph_vector_int_list_t *cycles) {
     igraph_vector_int_list_sort(cycles, &igraph_vector_int_lex_cmp);
 }
 
-static igraph_bool_t cycle_lists_equal(const igraph_vector_int_list_t *a,
-                                       const igraph_vector_int_list_t *b) {
+igraph_bool_t cycle_lists_equal(const igraph_vector_int_list_t *a,
+                                const igraph_vector_int_list_t *b) {
     const igraph_int_t n = igraph_vector_int_list_size(a);
     if (igraph_vector_int_list_size(b) != n) {
         return false;
@@ -76,10 +76,10 @@ static igraph_bool_t cycle_lists_equal(const igraph_vector_int_list_t *a,
     return true;
 }
 
-static void report_failure(const char *what, const igraph_t *graph, igraph_neimode_t mode,
-                           igraph_int_t min_len, igraph_int_t max_len,
-                           const igraph_vector_int_list_t *expected,
-                           const igraph_vector_int_list_t *found) {
+void report_failure(const char *what, const igraph_t *graph, igraph_neimode_t mode,
+                    igraph_int_t min_len, igraph_int_t max_len,
+                    const igraph_vector_int_list_t *expected,
+                    const igraph_vector_int_list_t *found) {
     failures++;
     if (failures > 5) {
         return;
@@ -110,9 +110,9 @@ static void report_failure(const char *what, const igraph_t *graph, igraph_neimo
  * A single self-loop is a cycle of length 1, and two parallel edges (or, in
  * ALL mode, a mutual pair) form a cycle of length 2. The length of a cycle
  * is its number of edges. Negative limits mean no limit. */
-static void brute_force_cycles(const igraph_t *graph, igraph_neimode_t mode,
-                               igraph_int_t min_len, igraph_int_t max_len,
-                               igraph_vector_int_list_t *result) {
+void brute_force_cycles(const igraph_t *graph, igraph_neimode_t mode,
+                        igraph_int_t min_len, igraph_int_t max_len,
+                        igraph_vector_int_list_t *result) {
     const igraph_int_t n = igraph_vcount(graph);
     const igraph_int_t m = igraph_ecount(graph);
     const igraph_bool_t directed = igraph_is_directed(graph) && mode != IGRAPH_ALL;
@@ -195,9 +195,9 @@ static void brute_force_cycles(const igraph_t *graph, igraph_neimode_t mode,
 /* Checks that 'vertices' and 'edges' describe the same closed walk in the
  * graph, that it follows the edge directions required by 'mode', and that no
  * vertex is repeated. */
-static igraph_bool_t is_valid_cycle(const igraph_t *graph, igraph_neimode_t mode,
-                                    const igraph_vector_int_t *vertices,
-                                    const igraph_vector_int_t *edges) {
+igraph_bool_t is_valid_cycle(const igraph_t *graph, igraph_neimode_t mode,
+                             const igraph_vector_int_t *vertices,
+                             const igraph_vector_int_t *edges) {
     const igraph_int_t len = igraph_vector_int_size(edges);
     const igraph_bool_t directed = igraph_is_directed(graph) && mode != IGRAPH_ALL;
     igraph_bitset_t seen;
@@ -234,9 +234,9 @@ static igraph_bool_t is_valid_cycle(const igraph_t *graph, igraph_neimode_t mode
 
 /* Runs igraph_simple_cycles(), checks that each cycle is valid and within the
  * length limits, and stores the canonical edge-set description in 'result'. */
-static void find_cycles_canonical(const igraph_t *graph, igraph_neimode_t mode,
-                                  igraph_int_t min_len, igraph_int_t max_len,
-                                  igraph_vector_int_list_t *result) {
+void find_cycles_canonical(const igraph_t *graph, igraph_neimode_t mode,
+                           igraph_int_t min_len, igraph_int_t max_len,
+                           igraph_vector_int_list_t *result) {
     igraph_vector_int_list_t vertices;
 
     igraph_vector_int_list_init(&vertices, 0);
@@ -259,8 +259,8 @@ static void find_cycles_canonical(const igraph_t *graph, igraph_neimode_t mode,
 }
 
 /* Compares igraph_simple_cycles() with the brute-force enumerator. */
-static void check_against_oracle(const igraph_t *graph, igraph_neimode_t mode,
-                                 igraph_int_t min_len, igraph_int_t max_len) {
+void check_against_oracle(const igraph_t *graph, igraph_neimode_t mode,
+                          igraph_int_t min_len, igraph_int_t max_len) {
     igraph_vector_int_list_t expected, found;
 
     igraph_vector_int_list_init(&expected, 0);
@@ -279,9 +279,9 @@ static void check_against_oracle(const igraph_t *graph, igraph_neimode_t mode,
 
 /* Checks that the canonical result is the same for 'graph' and for
  * 'perm_count' random permutations of its vertices, plus the reversal. */
-static void check_permutation_invariance(const igraph_t *graph, igraph_neimode_t mode,
-                                         igraph_int_t min_len, igraph_int_t max_len,
-                                         igraph_int_t perm_count) {
+void check_permutation_invariance(const igraph_t *graph, igraph_neimode_t mode,
+                                  igraph_int_t min_len, igraph_int_t max_len,
+                                  igraph_int_t perm_count) {
     const igraph_int_t n = igraph_vcount(graph);
     igraph_vector_int_list_t base, permuted_cycles;
     igraph_vector_int_t perm;
@@ -320,8 +320,8 @@ static void check_permutation_invariance(const igraph_t *graph, igraph_neimode_t
 
 /* Random multigraph with self-loops; 'kind' selects the directedness and mode
  * so that all four combinations are covered in turn. */
-static void random_graph(igraph_t *graph, igraph_int_t n, igraph_int_t m, int kind,
-                         igraph_neimode_t *mode) {
+void random_graph(igraph_t *graph, igraph_int_t n, igraph_int_t m, int kind,
+                  igraph_neimode_t *mode) {
     static const igraph_neimode_t modes[4] = { IGRAPH_ALL, IGRAPH_OUT, IGRAPH_IN, IGRAPH_ALL };
     igraph_erdos_renyi_game_gnm(graph, n, m, /* directed = */ kind != 0,
                                 IGRAPH_LOOPS_SW | IGRAPH_MULTI_SW, /* edge_labeled = */ false);
@@ -329,12 +329,12 @@ static void random_graph(igraph_t *graph, igraph_int_t n, igraph_int_t m, int ki
 }
 
 /* Cycle length limits to try: none, a minimum, a maximum, both. */
-static void length_limits(igraph_int_t t, igraph_int_t *min_len, igraph_int_t *max_len) {
+void length_limits(igraph_int_t t, igraph_int_t *min_len, igraph_int_t *max_len) {
     *min_len = (t % 7 == 3) ? 3 : -1;
     *max_len = (t % 5 == 2) ? 4 : (t % 11 == 6 ? 2 : -1);
 }
 
-static void test_oracle_random(void) {
+void test_oracle_random(void) {
     const igraph_int_t trials = 800;
 
     for (igraph_int_t t = 0; t < trials; t++) {
@@ -354,7 +354,7 @@ static void test_oracle_random(void) {
     }
 }
 
-static void test_permutations_random(void) {
+void test_permutations_random(void) {
     const igraph_int_t trials = 200;
 
     for (igraph_int_t t = 0; t < trials; t++) {
@@ -376,7 +376,7 @@ static void test_permutations_random(void) {
 
 /* The graph from #2911 under every vertex permutation. The only cycle is
  * 2 <-> 5, i.e. edges 3 and 6. */
-static void test_issue_2911(void) {
+void test_issue_2911(void) {
     igraph_t g, permuted;
     igraph_vector_int_t perm;
     igraph_vector_int_list_t found;
@@ -431,8 +431,8 @@ static void test_issue_2911(void) {
 /* Checks the cycle count against a hand-computed value, and the cycles
  * themselves against the brute-force enumerator, for all four
  * directedness / mode combinations given. */
-static void check_count_and_oracle(const igraph_t *graph, igraph_neimode_t mode,
-                                   igraph_int_t expected_count) {
+void check_count_and_oracle(const igraph_t *graph, igraph_neimode_t mode,
+                            igraph_int_t expected_count) {
     igraph_vector_int_list_t found;
 
     igraph_vector_int_list_init(&found, 0);
@@ -447,7 +447,7 @@ static void check_count_and_oracle(const igraph_t *graph, igraph_neimode_t mode,
     check_against_oracle(graph, mode, -1, -1);
 }
 
-static void test_multigraphs(void) {
+void test_multigraphs(void) {
     igraph_t g;
 
     /* Triple edge 0 -> 1 and a single edge 1 -> 0: three 2-cycles when
@@ -501,9 +501,9 @@ typedef struct {
     igraph_vector_int_list_t edges;
 } stop_state_t;
 
-static igraph_error_t stop_after_k(const igraph_vector_int_t *vertices,
-                                   const igraph_vector_int_t *edges,
-                                   void *arg) {
+igraph_error_t stop_after_k(const igraph_vector_int_t *vertices,
+                            const igraph_vector_int_t *edges,
+                            void *arg) {
     stop_state_t *st = (stop_state_t *) arg;
     IGRAPH_UNUSED(vertices);
     st->calls++;
@@ -513,8 +513,8 @@ static igraph_error_t stop_after_k(const igraph_vector_int_t *vertices,
 }
 
 /* Every cycle in 'part' must be distinct and occur in 'all' (both canonical). */
-static igraph_bool_t is_distinct_subset(const igraph_vector_int_list_t *part,
-                                        const igraph_vector_int_list_t *all) {
+igraph_bool_t is_distinct_subset(const igraph_vector_int_list_t *part,
+                                 const igraph_vector_int_list_t *all) {
     const igraph_int_t all_count = igraph_vector_int_list_size(all);
     const igraph_int_t n = igraph_vector_int_list_size(part);
     for (igraph_int_t i = 0; i < n; i++) {
@@ -533,7 +533,7 @@ static igraph_bool_t is_distinct_subset(const igraph_vector_int_list_t *part,
     return true;
 }
 
-static void check_early_stop(const igraph_t *graph, igraph_neimode_t mode) {
+void check_early_stop(const igraph_t *graph, igraph_neimode_t mode) {
     igraph_vector_int_list_t all, vertices, edges;
 
     igraph_vector_int_list_init(&all, 0);
@@ -582,7 +582,7 @@ static void check_early_stop(const igraph_t *graph, igraph_neimode_t mode) {
     igraph_vector_int_list_destroy(&all);
 }
 
-static void test_early_stop(void) {
+void test_early_stop(void) {
     igraph_t g;
 
     igraph_full(&g, 5, IGRAPH_DIRECTED, /* loops = */ false);

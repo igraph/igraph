@@ -27,7 +27,7 @@
 #define FILENAME TEST_TMP_FILE("directedness.net")
 
 /* Writes 'contents' to a file and reads it back as a Pajek file. */
-static igraph_error_t read_pajek_string(igraph_t *graph, const char *contents) {
+igraph_error_t read_pajek_string(igraph_t *graph, const char *contents) {
     FILE *file = fopen(FILENAME, "wb");
     IGRAPH_ASSERT(file != NULL);
     IGRAPH_ASSERT(fputs(contents, file) >= 0);
@@ -43,7 +43,7 @@ static igraph_error_t read_pajek_string(igraph_t *graph, const char *contents) {
 }
 
 /* Checks the directedness and edge count of the graph read from 'contents'. */
-static void check_directedness(const char *contents, igraph_bool_t directed, igraph_int_t ecount) {
+void check_directedness(const char *contents, igraph_bool_t directed, igraph_int_t ecount) {
     igraph_t g;
     read_pajek_string(&g, contents);
     IGRAPH_ASSERT(igraph_is_directed(&g) == directed);

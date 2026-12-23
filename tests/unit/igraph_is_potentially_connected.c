@@ -2,7 +2,7 @@
 
 #include "test_utilities.h"
 
-static const char* bool_str(igraph_bool_t v) {
+const char* bool_str(igraph_bool_t v) {
     if (v == true) {
         return " true";
     }

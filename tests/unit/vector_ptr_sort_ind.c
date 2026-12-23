@@ -24,7 +24,7 @@
 
 #include "test_utilities.h"
 
-static int compare_first_items(const void* a, const void* b) {
+int compare_first_items(const void* a, const void* b) {
     igraph_vector_t *vec1 = (igraph_vector_t*) a;
     igraph_vector_t *vec2 = (igraph_vector_t*) b;
 

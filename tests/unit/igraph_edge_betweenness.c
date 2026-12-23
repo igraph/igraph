@@ -103,7 +103,7 @@ void test_bug1050(void) {
 
 
 /* Helper function to test edge subset selection for edge betweenness functions */
-static void test_edge_subset(const igraph_t *g, igraph_es_t eids, const char *description) {
+void test_edge_subset(const igraph_t *g, igraph_es_t eids, const char *description) {
     igraph_vector_t eb_full, eb_subset, eb_expected;
     igraph_vector_int_t idx_vec;
 

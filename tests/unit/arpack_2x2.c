@@ -28,7 +28,7 @@
 #define EPS 1e-12
 
 /* Multiplies by a 2x2 matrix given in row-major order. */
-static igraph_error_t matvec(igraph_real_t *to, const igraph_real_t *from, int n, void *extra) {
+igraph_error_t matvec(igraph_real_t *to, const igraph_real_t *from, int n, void *extra) {
     const igraph_real_t *m = extra;
     IGRAPH_UNUSED(n);
     to[0] = m[0] * from[0] + m[1] * from[1];
@@ -39,9 +39,9 @@ static igraph_error_t matvec(igraph_real_t *to, const igraph_real_t *from, int n
 /* Checks that (re + i*im, (x0r + i*x0i, x1r + i*x1i)) is an eigenpair of m
  * with a unit-length eigenvector. The residual is tested relative to the
  * largest entry of m. */
-static void check_eigenpair(const igraph_real_t *m, igraph_real_t re, igraph_real_t im,
-                            igraph_real_t x0r, igraph_real_t x0i,
-                            igraph_real_t x1r, igraph_real_t x1i) {
+void check_eigenpair(const igraph_real_t *m, igraph_real_t re, igraph_real_t im,
+                     igraph_real_t x0r, igraph_real_t x0i,
+                     igraph_real_t x1r, igraph_real_t x1i) {
     const igraph_real_t tol = EPS * fmax(fmax(fabs(m[0]), fabs(m[1])), fmax(fabs(m[2]), fabs(m[3])));
     /* residual m x - lambda x, real and imaginary parts */
     const igraph_real_t r0r = m[0] * x0r + m[1] * x1r - (re * x0r - im * x0i);
@@ -55,7 +55,7 @@ static void check_eigenpair(const igraph_real_t *m, igraph_real_t re, igraph_rea
 
 /* Runs igraph_arpack_rssolve() with nev = 2 and checks the eigenvalues
  * (in the expected order) and that the eigenvectors are orthonormal. */
-static void check_rs(igraph_real_t *m, const char *which, igraph_real_t l1, igraph_real_t l2) {
+void check_rs(igraph_real_t *m, const char *which, igraph_real_t l1, igraph_real_t l2) {
     igraph_arpack_options_t options;
     igraph_vector_t values;
     igraph_matrix_t vectors;
@@ -83,7 +83,7 @@ static void check_rs(igraph_real_t *m, const char *which, igraph_real_t l1, igra
 }
 
 /* Same for igraph_arpack_rnsolve(), with real eigenvalues. */
-static void check_rn_real(igraph_real_t *m, const char *which, igraph_real_t l1, igraph_real_t l2) {
+void check_rn_real(igraph_real_t *m, const char *which, igraph_real_t l1, igraph_real_t l2) {
     igraph_arpack_options_t options;
     igraph_matrix_t values, vectors;
 

@@ -19,8 +19,8 @@
 #include <igraph.h>
 #include "test_utilities.h"
 
-static void check_directional_distances(const igraph_t *graph, const igraph_vector_t *weights,
-                                        igraph_vs_t from, igraph_vs_t to) {
+void check_directional_distances(const igraph_t *graph, const igraph_vector_t *weights,
+                                 igraph_vs_t from, igraph_vs_t to) {
     const igraph_neimode_t modes[] = { IGRAPH_OUT, IGRAPH_IN };
     igraph_matrix_t result[2], expected;
 
@@ -39,7 +39,7 @@ static void check_directional_distances(const igraph_t *graph, const igraph_vect
     igraph_matrix_destroy(&result[1]);
 }
 
-static void test_directional_selectors(void) {
+void test_directional_selectors(void) {
     igraph_t graph;
     igraph_vector_t weights;
     igraph_vs_t from, to;

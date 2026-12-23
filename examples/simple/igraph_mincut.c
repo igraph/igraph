@@ -23,7 +23,7 @@
 /* Prints the minimum cut. To illustrate what the results mean, it also
  * prints the total capacity of the cut edges, which equals the value of the
  * minimum cut, and whether the graph is still connected after removing them. */
-static void print_mincut(
+void print_mincut(
         const igraph_t *graph, const igraph_vector_t *capacity,
         igraph_real_t value, const igraph_vector_int_t *partition,
         const igraph_vector_int_t *partition2, const igraph_vector_int_t *cut) {

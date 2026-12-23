@@ -26,7 +26,7 @@
 #include "test_utilities.h"
 
 /* Multiplies by diag(1, 2, ..., n). */
-static igraph_error_t diag_matvec(igraph_real_t *to, const igraph_real_t *from, int n, void *extra) {
+igraph_error_t diag_matvec(igraph_real_t *to, const igraph_real_t *from, int n, void *extra) {
     IGRAPH_UNUSED(extra);
     for (igraph_int_t i = 0; i < n; i++) {
         to[i] = (i + 1) * from[i];
