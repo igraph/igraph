@@ -25,7 +25,7 @@
  * not break the containment of skeletons in each other, or connectivity. */
 
 /* Checks that the graph has exactly the given edges. */
-static void check_edges(const igraph_t *graph, const igraph_int_t *edges, igraph_int_t count) {
+void check_edges(const igraph_t *graph, const igraph_int_t *edges, igraph_int_t count) {
     IGRAPH_ASSERT(igraph_ecount(graph) == count);
     for (igraph_int_t i = 0; i < count; i++) {
         igraph_bool_t adj;
@@ -35,7 +35,7 @@ static void check_edges(const igraph_t *graph, const igraph_int_t *edges, igraph
 }
 
 /* Checks that two graphs on the same vertices have the same edges, in any order. */
-static void check_same_edges(const igraph_t *graph1, const igraph_t *graph2) {
+void check_same_edges(const igraph_t *graph1, const igraph_t *graph2) {
     IGRAPH_ASSERT(igraph_ecount(graph1) == igraph_ecount(graph2));
     for (igraph_int_t e = 0; e < igraph_ecount(graph1); e++) {
         igraph_bool_t adj;
@@ -46,7 +46,7 @@ static void check_same_edges(const igraph_t *graph1, const igraph_t *graph2) {
 
 /* Checks that the Gabriel graph, the beta = 1 skeletons and the weighted Gabriel
  * graph with several cutoffs are identical, and returns the Gabriel graph. */
-static void gabriel_identity(const igraph_matrix_t *points, igraph_t *gabriel) {
+void gabriel_identity(const igraph_matrix_t *points, igraph_t *gabriel) {
     const igraph_real_t cutoffs[] = { 1, 1.5, 2, IGRAPH_INFINITY };
     igraph_t graph;
     igraph_vector_t weights;
@@ -78,7 +78,7 @@ static void gabriel_identity(const igraph_matrix_t *points, igraph_t *gabriel) {
 }
 
 /* Checks that every edge of 'small' is also an edge of 'big'. */
-static void check_subgraph(const igraph_t *small, const igraph_t *big) {
+void check_subgraph(const igraph_t *small, const igraph_t *big) {
     for (igraph_int_t e = 0; e < igraph_ecount(small); e++) {
         igraph_bool_t adj;
         igraph_are_adjacent(big, IGRAPH_FROM(small, e), IGRAPH_TO(small, e), &adj);
@@ -86,7 +86,7 @@ static void check_subgraph(const igraph_t *small, const igraph_t *big) {
     }
 }
 
-static void check_connected(const igraph_t *graph) {
+void check_connected(const igraph_t *graph) {
     igraph_bool_t connected;
     igraph_is_connected(graph, &connected, IGRAPH_WEAK);
     IGRAPH_ASSERT(connected);
@@ -94,7 +94,7 @@ static void check_connected(const igraph_t *graph) {
 
 typedef enum { LUNE, CIRCLE, RNG } skeleton_t;
 
-static void skeleton(igraph_t *graph, const igraph_matrix_t *points, skeleton_t type, igraph_real_t beta) {
+void skeleton(igraph_t *graph, const igraph_matrix_t *points, skeleton_t type, igraph_real_t beta) {
     switch (type) {
     case LUNE: igraph_lune_beta_skeleton(graph, points, beta); break;
     case CIRCLE: igraph_circle_beta_skeleton(graph, points, beta); break;
@@ -104,8 +104,8 @@ static void skeleton(igraph_t *graph, const igraph_matrix_t *points, skeleton_t 
 
 /* Checks that each skeleton of the sequence contains the next one, and that
  * the skeletons are connected where required. */
-static void check_sequence(const igraph_matrix_t *points, const skeleton_t *types,
-                           const igraph_real_t *betas, igraph_int_t count, igraph_real_t connected_below) {
+void check_sequence(const igraph_matrix_t *points, const skeleton_t *types,
+                    const igraph_real_t *betas, igraph_int_t count, igraph_real_t connected_below) {
     igraph_t prev, next;
     skeleton(&prev, points, types[0], betas[0]);
     for (igraph_int_t i = 0; i < count; i++) {
@@ -126,7 +126,7 @@ static void check_sequence(const igraph_matrix_t *points, const skeleton_t *type
  * increases, with the relative neighborhood graph between beta < 2 and beta = 2,
  * that the skeletons are connected where they must be, and in 2D that circle-based
  * skeletons are contained in lune-based ones. */
-static void check_nesting(const igraph_matrix_t *points) {
+void check_nesting(const igraph_matrix_t *points) {
     const skeleton_t lune_types[] = { LUNE, LUNE, LUNE, LUNE, LUNE, RNG, LUNE, LUNE };
     const igraph_real_t lune_betas[] = { 0.3, 0.7, 1, 1.5, 1.99, 1.999, 2, 3 };
     const skeleton_t circle_types[] = { CIRCLE, CIRCLE, CIRCLE, CIRCLE, CIRCLE, CIRCLE, CIRCLE };
@@ -154,7 +154,7 @@ static void check_nesting(const igraph_matrix_t *points) {
 }
 
 /* Checks that all edges have length 'spacing', and that there are 'count' of them. */
-static void check_unit_edges(const igraph_t *graph, const igraph_matrix_t *points, igraph_real_t spacing, igraph_int_t count) {
+void check_unit_edges(const igraph_t *graph, const igraph_matrix_t *points, igraph_real_t spacing, igraph_int_t count) {
     IGRAPH_ASSERT(igraph_ecount(graph) == count);
     for (igraph_int_t e = 0; e < count; e++) {
         igraph_real_t sqr_length = 0;
