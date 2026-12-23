@@ -116,7 +116,9 @@ igraph_error_t FUNCTION(init)(TYPE *v, igraph_int_t size) {
     v->stor_end = v->stor_begin + alloc_size;
     v->end = v->stor_begin + size;
 
+    IGRAPH_FINALLY(igraph_free, v->stor_begin);
     IGRAPH_CHECK(INTERNAL_FUNCTION(init_slice)(v, v->stor_begin, v->end));
+    IGRAPH_FINALLY_CLEAN(1);
 
     return IGRAPH_SUCCESS;
 }
@@ -1063,16 +1065,22 @@ static void INTERNAL_FUNCTION(destroy_item)(ITEM_TYPE *item) {
 /* ************************************************************************ */
 
 static igraph_error_t INTERNAL_FUNCTION(init_slice)(const TYPE *list, ITEM_TYPE *start, ITEM_TYPE *end) {
-    ITEM_TYPE *current;
-    igraph_error_t retval;
+    igraph_error_t retval = IGRAPH_SUCCESS;
 
-    for (current = start; current < end; current++) {
+    /* When initializing an item fails, the items initialized so far must be
+     * destroyed. By then the error handler was already called. The new finally
+     * stack level ensures that it did not free the storage of the list, which
+     * callers typically have on the finally stack. */
+    IGRAPH_FINALLY_ENTER();
+    for (ITEM_TYPE *current = start; current < end; current++) {
         retval = INTERNAL_FUNCTION(init_item)(list, current);
-        if (retval) {
+        if (retval != IGRAPH_SUCCESS) {
             INTERNAL_FUNCTION(destroy_slice)(list, start, current);
-            IGRAPH_CHECK(retval);
+            break;
         }
     }
+    IGRAPH_FINALLY_EXIT();
+    IGRAPH_CHECK(retval);
 
     return IGRAPH_SUCCESS;
 }
