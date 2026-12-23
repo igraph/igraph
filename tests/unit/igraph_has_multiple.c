@@ -21,7 +21,7 @@
 #include "test_utilities.h"
 
 /* Brute-force reference: compares all pairs of edges. */
-static igraph_bool_t has_multiple_ref(const igraph_t *graph) {
+igraph_bool_t has_multiple_ref(const igraph_t *graph) {
     const igraph_int_t ecount = igraph_ecount(graph);
     const igraph_bool_t directed = igraph_is_directed(graph);
 
@@ -38,7 +38,7 @@ static igraph_bool_t has_multiple_ref(const igraph_t *graph) {
     return false;
 }
 
-static void check(const igraph_t *graph) {
+void check(const igraph_t *graph) {
     igraph_bool_t res;
 
     igraph_invalidate_cache(graph);
