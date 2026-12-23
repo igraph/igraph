@@ -24,6 +24,7 @@
 #include "igraph_dqueue.h"
 #include "igraph_interface.h"
 #include "igraph_memory.h"
+#include "igraph_nongraph.h"
 #include "igraph_random.h"
 #include "igraph_stack.h"
 #include "igraph_structural.h"
@@ -31,6 +32,9 @@
 #include "igraph_vector_list.h"
 
 #include "core/interruption.h"
+
+/* Relative tolerance used when comparing the quality differences of moves. */
+#define LEIDEN_MOVE_EPSILON 1e-10
 
 /* Move vertices in order to improve the quality of a partition.
  *
@@ -61,7 +65,7 @@ static igraph_error_t leiden_fastmove_vertices(
     const igraph_int_t n = igraph_vcount(graph);
     const igraph_bool_t directed = (vertex_in_weights != NULL);
     igraph_dqueue_int_t unstable_vertices;
-    igraph_real_t max_diff, diff;
+    igraph_real_t best_edge_weight, best_null_term;
     igraph_bitset_t neighbor_cluster_added, vertex_is_stable;
     igraph_vector_t cluster_out_weights, cluster_in_weights;
     igraph_vector_t edge_weights_per_cluster;
@@ -157,43 +161,59 @@ static igraph_error_t leiden_fastmove_vertices(
             }
         }
 
-        /* Calculate maximum diff. Ties between equally good clusters are broken
-         * uniformly at random by reservoir sampling. Choosing e.g. the first one
-         * in the order of the incidence list would make the distribution of results
-         * depend on the vertex ordering of the graph. If the current cluster is
-         * among the best ones, the vertex stays. */
+        /* Find the best cluster. The quality difference of moving v to cluster c
+         * is w_c - P_c, where w_c is the edge weight between v and c, and P_c is
+         * the null-model term. Two candidates c and b are compared as
+         * w_c + P_b against w_b + P_c, with a relative tolerance. Comparing the
+         * differences directly would be dominated by rounding errors whenever two
+         * moves are exactly tied, since w_c and P_c nearly cancel. Such rounding
+         * errors depend on the vertex ordering, and when iterating until
+         * convergence they could make a vertex move back and forth indefinitely.
+         *
+         * Ties between equally good clusters are broken uniformly at random by
+         * reservoir sampling. Choosing e.g. the first one in the order of the
+         * incidence list would make the distribution of results depend on the
+         * vertex ordering of the graph. If the current cluster is among the best
+         * ones, the vertex stays. */
         igraph_int_t tie_count = 0; /* 0 means that the current cluster is the best */
         best_cluster = current_cluster;
-        max_diff = VECTOR(edge_weights_per_cluster)[current_cluster];
+        best_edge_weight = VECTOR(edge_weights_per_cluster)[current_cluster];
         if (directed) {
-            max_diff -=
+            best_null_term =
                 (VECTOR(*vertex_in_weights)[v]  * VECTOR(cluster_out_weights)[current_cluster] +
                  VECTOR(*vertex_out_weights)[v] * VECTOR(cluster_in_weights)[current_cluster]) * resolution;
         } else {
-            max_diff -= VECTOR(*vertex_out_weights)[v] * VECTOR(cluster_out_weights)[current_cluster] * resolution;
+            best_null_term = VECTOR(*vertex_out_weights)[v] * VECTOR(cluster_out_weights)[current_cluster] * resolution;
         }
         for (igraph_int_t i = 0; i < nb_neigh_clusters; i++) {
             c = VECTOR(neighbor_clusters)[i];
-            diff = VECTOR(edge_weights_per_cluster)[c];
+            const igraph_real_t edge_weight = VECTOR(edge_weights_per_cluster)[c];
+            igraph_real_t null_term;
             if (directed) {
-                diff -= (VECTOR(*vertex_out_weights)[v] * VECTOR(cluster_in_weights)[c] +
-                         VECTOR(*vertex_in_weights)[v]  * VECTOR(cluster_out_weights)[c]) * resolution;
+                null_term = (VECTOR(*vertex_out_weights)[v] * VECTOR(cluster_in_weights)[c] +
+                             VECTOR(*vertex_in_weights)[v]  * VECTOR(cluster_out_weights)[c]) * resolution;
             } else {
-                diff -= VECTOR(*vertex_out_weights)[v] * VECTOR(cluster_out_weights)[c] * resolution;
+                null_term = VECTOR(*vertex_out_weights)[v] * VECTOR(cluster_out_weights)[c] * resolution;
             }
+            const int cmp = igraph_cmp_epsilon(edge_weight + best_null_term,
+                                               best_edge_weight + null_term,
+                                               LEIDEN_MOVE_EPSILON);
             /* Only consider strictly improving moves.
              * Note that this is important in considering convergence.
              */
-            if (diff > max_diff) {
+            if (cmp > 0) {
                 best_cluster = c;
-                max_diff = diff;
+                best_edge_weight = edge_weight;
+                best_null_term = null_term;
                 tie_count = 1;
-            } else if (diff == max_diff && tie_count > 0) {
+            } else if (cmp == 0 && tie_count > 0) {
                 /* The tie_count-th equally good cluster replaces the current choice
                  * with probability 1/tie_count. */
                 tie_count++;
                 if (RNG_INTEGER(0, tie_count - 1) == 0) {
                     best_cluster = c;
+                    best_edge_weight = edge_weight;
+                    best_null_term = null_term;
                 }
             }
             VECTOR(edge_weights_per_cluster)[c] = 0.0;
