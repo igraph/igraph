@@ -30,7 +30,7 @@ static igraph_int_t error_count;
 static igraph_error_t last_errno;
 
 /* Requests interruption at the interrupt_at-th check. */
-static igraph_bool_t interruption_handler(void) {
+igraph_bool_t interruption_handler(void) {
     if (++check_count == interrupt_at) {
         /* Older interfaces free the finally stack in the interruption
          * handler. This must not destroy objects that are still in use. */
@@ -42,8 +42,8 @@ static igraph_bool_t interruption_handler(void) {
     return false;
 }
 
-static void error_handler(const char *reason, const char *file, int line,
-                          igraph_error_t igraph_errno) {
+void error_handler(const char *reason, const char *file, int line,
+                   igraph_error_t igraph_errno) {
     IGRAPH_UNUSED(reason);
     IGRAPH_UNUSED(file);
     IGRAPH_UNUSED(line);
@@ -52,7 +52,7 @@ static void error_handler(const char *reason, const char *file, int line,
     IGRAPH_FINALLY_FREE();
 }
 
-static void start(igraph_int_t k, igraph_bool_t free) {
+void start(igraph_int_t k, igraph_bool_t free) {
     check_count = 0;
     free_in_handler = free;
     interrupt_at = k;
@@ -60,7 +60,7 @@ static void start(igraph_int_t k, igraph_bool_t free) {
     last_errno = IGRAPH_SUCCESS;
 }
 
-static void check_interrupted(igraph_error_t ret) {
+void check_interrupted(igraph_error_t ret) {
     IGRAPH_ASSERT(ret == IGRAPH_INTERRUPTED);
     IGRAPH_ASSERT(error_count >= 1);
     IGRAPH_ASSERT(last_errno == IGRAPH_INTERRUPTED);
