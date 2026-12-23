@@ -22,7 +22,7 @@
 
 /* Brute-force computation of the objective function maximized by spinglass,
  * normalized by the total edge weight, from dense adjacency matrices. */
-static igraph_real_t objective(const igraph_t *graph, const igraph_vector_t *weights,
+igraph_real_t objective(const igraph_t *graph, const igraph_vector_t *weights,
                                const igraph_vector_int_t *membership,
                                igraph_bool_t simple,
                                igraph_real_t gamma, igraph_real_t gamma_minus) {
@@ -78,7 +78,7 @@ static igraph_real_t objective(const igraph_t *graph, const igraph_vector_t *wei
     return (term[0] - term[1]) / (total[0] + total[1]);
 }
 
-static void run(const igraph_t *graph, const igraph_vector_t *weights,
+void run(const igraph_t *graph, const igraph_vector_t *weights,
                 igraph_spincomm_update_t update_rule, igraph_spinglass_implementation_t implementation,
                 igraph_real_t gamma, igraph_real_t gamma_minus,
                 igraph_vector_int_t *membership, igraph_real_t *modularity) {
@@ -90,7 +90,7 @@ static void run(const igraph_t *graph, const igraph_vector_t *weights,
 
 /* Checks that the reported value is the objective function for the returned
  * membership, and that it is also returned when membership is NULL. */
-static void check_objective(const igraph_t *graph, const igraph_vector_t *weights,
+void check_objective(const igraph_t *graph, const igraph_vector_t *weights,
                             igraph_spincomm_update_t update_rule,
                             igraph_spinglass_implementation_t implementation,
                             igraph_real_t gamma, igraph_real_t gamma_minus) {
@@ -110,7 +110,7 @@ static void check_objective(const igraph_t *graph, const igraph_vector_t *weight
 
 /* Maximum of the objective function over all partitions, enumerated as
  * restricted growth strings. Feasible only for very small graphs. */
-static igraph_real_t max_objective(const igraph_t *graph, const igraph_vector_t *weights,
+igraph_real_t max_objective(const igraph_t *graph, const igraph_vector_t *weights,
                                    igraph_real_t gamma, igraph_real_t gamma_minus) {
     const igraph_int_t vcount = igraph_vcount(graph);
     igraph_vector_int_t membership, maxlabel;
