@@ -20,14 +20,14 @@
 
 #include "test_utilities.h"
 
-static igraph_bool_t is_reciprocal(const igraph_t *graph) {
+igraph_bool_t is_reciprocal(const igraph_t *graph) {
     igraph_bool_t res;
     igraph_is_reciprocal(graph, &res);
     return res;
 }
 
 /* Reference result based on igraph_reciprocity(). */
-static igraph_bool_t is_reciprocal_ref(const igraph_t *graph) {
+igraph_bool_t is_reciprocal_ref(const igraph_t *graph) {
     igraph_real_t rec;
     if (igraph_ecount(graph) == 0) {
         return true;
@@ -38,7 +38,7 @@ static igraph_bool_t is_reciprocal_ref(const igraph_t *graph) {
 
 /* Queries properties that is_reciprocal() may have written to the cache.
  * The cache setters assert that new values agree with cached ones. */
-static void query_cached_properties(const igraph_t *graph) {
+void query_cached_properties(const igraph_t *graph) {
     igraph_bool_t res;
     igraph_has_loop(graph, &res);
     igraph_has_mutual(graph, &res, false);
