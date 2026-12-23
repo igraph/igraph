@@ -59,7 +59,7 @@ void check_nrgeo(const igraph_t *graph, igraph_vs_t vs,
     igraph_vector_int_destroy(&nrgeo2);
 }
 
-static void fail_on_warning(const char *reason, const char *file, int line) {
+void fail_on_warning(const char *reason, const char *file, int line) {
     IGRAPH_UNUSED(file); IGRAPH_UNUSED(line);
     IGRAPH_FATALF("Unexpected warning: %s", reason);
 }
