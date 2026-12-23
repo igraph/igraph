@@ -219,7 +219,15 @@ static igraph_error_t transitivity_local_undirected2(const igraph_t *graph,
         for (i = 0; i < neilen1; i++) {
             igraph_int_t nei = VECTOR(*neis1)[i];
             igraph_int_t neiindex = VECTOR(indexv)[nei];
-            igraph_int_t neirank = VECTOR(rank)[neiindex - 1];
+            igraph_int_t neirank;
+
+            /* Only count triangles within the subgraph induced by the affected
+             * vertices. Unaffected vertices have no index. Triangles containing
+             * them do not contain any selected vertex. */
+            if (neiindex == 0) {
+                continue;
+            }
+            neirank = VECTOR(rank)[neiindex - 1];
 
             /*       fprintf(stderr, "  nei %li (indexv %li, rank %li)\n", nei, */
             /*        neiindex, neirank); */
@@ -230,7 +238,11 @@ static igraph_error_t transitivity_local_undirected2(const igraph_t *graph,
                 for (j = 0; j < neilen2; j++) {
                     igraph_int_t nei2 = VECTOR(*neis2)[j];
                     igraph_int_t nei2index = VECTOR(indexv)[nei2];
-                    igraph_int_t nei2rank = VECTOR(rank)[nei2index - 1];
+                    igraph_int_t nei2rank;
+                    if (nei2index == 0) {
+                        continue;
+                    }
+                    nei2rank = VECTOR(rank)[nei2index - 1];
                     /*    fprintf(stderr, "    triple %li %li %li\n", node, nei, nei2); */
                     if (nei2rank < neirank) {
                         continue;
