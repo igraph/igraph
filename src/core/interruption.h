@@ -24,6 +24,7 @@
 #define IGRAPH_INTERRUPT_INTERNAL_H
 
 #include "igraph_decls.h"
+#include "igraph_error.h"
 #include "igraph_interrupt.h"
 
 #include "config.h" /* IGRAPH_THREAD_LOCAL */
@@ -36,17 +37,23 @@ extern IGRAPH_THREAD_LOCAL igraph_interruption_handler_t *igraph_i_interruption_
  * \define IGRAPH_ALLOW_INTERRUPTION
  * \brief
  *
- * This macro should be called when interruption is allowed.  It calls
- * \ref igraph_allow_interruption() and if that returns anything but
- * \c IGRAPH_SUCCESS then the macro returns the "calling" function as well,
- * with the proper error code (\c IGRAPH_INTERRUPTED).
+ * This macro should be called when interruption is allowed. It calls
+ * \ref igraph_allow_interruption() and if that returns true, it reports
+ * an \c IGRAPH_INTERRUPTED error through \ref IGRAPH_ERROR, which also
+ * returns from the calling function. Reporting the error, instead of
+ * simply returning the error code, ensures that the error handler frees
+ * the objects of the calling function that are on the finally stack while
+ * they are still valid.
+ *
+ * The error message is intentionally empty: higher-level interfaces
+ * recognize interruption from the error code.
  */
 
 #define IGRAPH_ALLOW_INTERRUPTION() \
     do { \
         if (igraph_i_interruption_handler) { \
             if (igraph_allow_interruption()) { \
-                return IGRAPH_INTERRUPTED; \
+                IGRAPH_ERROR("", IGRAPH_INTERRUPTED); \
             } \
         } \
     } while (0)
