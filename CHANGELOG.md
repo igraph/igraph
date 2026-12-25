@@ -166,6 +166,7 @@
 - Several functions leaked memory when encountering out-of-memory conditions: `igraph_citing_cited_type_game()`, `igraph_community_multilevel()`, `igraph_erdos_renyi_game_gnm()`, `igraph_erdos_renyi_game_gnp()`, `igraph_is_graphical()` for directed simple graphs, `igraph_simplify_and_colorize()`, `igraph_subgraph_from_edges()` with `delete_vertices=true` and `igraph_tree_from_parent_vector()`. `igraph_community_fastgreedy()` leaked memory also when interrupted.
 - `igraph_sparsemat_dropzeros()` reported a failure when no nonzero entries remained, and did not report an error for matrices in triplet format.
 - `igraph_sparsemat_is_symmetric()` reported some symmetric matrices as non-symmetric, e.g. ones with an explicitly stored zero whose transposed entry was not stored, or with `0.0` paired with `-0.0`. As a consequence, `igraph_sparse_adjacency()` and `igraph_sparse_weighted_adjacency()` rejected such matrices in `IGRAPH_ADJ_UNDIRECTED` mode. NaN values are now considered equal to each other.
+- `igraph_community_infomap()` now returns `IGRAPH_INTERRUPTED` when interrupted. Previously, an interruption was reported as a generic failure (`IGRAPH_FAILURE`).
 
 ### Other
 
@@ -174,6 +175,7 @@
 - Proofread the documentation and error/warning message texts, correcting spelling, grammar, and formatting, using AI assistance.
 - nanoflann was updated to version 2.1.0
 - nanoflann is now configured not to link against the threads library, which eliminates linking issues on some platforms. igraph does not use nanoflann's multiprocessing features, so the threads library was not needed for this purpose.
+- Infomap was updated to version 2.16.1. The vendored copy is now unmodified upstream source.
 - Performance improvement for `igraph_count_reachable()`. Thanks to Jonathan Berg @jberg5 for contributing this in #2926!
 - Performance improvement for `igraph_simple_cycles()` and `igraph_simple_cycles_callback()` on large graphs where the search starts from many vertices, such as sparse graphs or graphs with many small cycles. The bookkeeping done for each start vertex no longer scales with the size of the whole graph (PR #2947).
 - `igraph_matrix_is_symmetric()` is now about 1.7 to 3 times faster on large matrices (a thousand rows or more), depending on the CPU and compiler, and up to 6 times faster when the size is a power of two. This was achieved through cache blocking. Performance on small matrices is unchanged. This also speeds up `igraph_adjacency()` with `IGRAPH_ADJ_UNDIRECTED`.
