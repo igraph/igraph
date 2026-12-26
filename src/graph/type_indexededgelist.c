@@ -2499,6 +2499,28 @@ igraph_error_t igraph_is_reciprocal(const igraph_t *graph, igraph_bool_t *res) {
     return IGRAPH_SUCCESS;
 }
 
+/* Creates an iterator over all edges, ordered by source vertex (mode == IGRAPH_OUT)
+ * or target vertex (mode == IGRAPH_IN) in directed graphs. In undirected graphs,
+ * 'mode' is ignored and edges are ordered by their smaller endpoint.
+ *
+ * igraph_simplify() and igraph_simplify_and_colorize() rely on parallel edges being
+ * listed consecutively. The public documentation does not promise this.
+ *
+ * The iterator refers to the index stored in the graph instead of copying it.
+ * Undirected edges are stored with from >= to, thus 'ii' orders them by their
+ * smaller endpoint. */
+igraph_error_t igraph_i_eit_create_allfromto(const igraph_t *graph,
+                                             igraph_eit_t *eit,
+                                             igraph_neimode_t mode) {
+    eit->type = IGRAPH_EIT_VECTORPTR;
+    eit->pos = 0;
+    eit->start = 0;
+    eit->vec = (igraph_is_directed(graph) && mode == IGRAPH_OUT) ? &graph->oi : &graph->ii;
+    eit->end = igraph_ecount(graph);
+
+    return IGRAPH_SUCCESS;
+}
+
 
 /* Reverses the direction of all edges in a directed graph.
  * The graph is modified in-place.

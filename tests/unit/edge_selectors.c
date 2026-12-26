@@ -30,6 +30,58 @@ void check(igraph_t *graph, igraph_es_t *es) {
     igraph_eit_destroy(&eit);
 }
 
+/* Checks that the FROM and TO edge orders list each edge once, ordered by source or
+ * target vertex, or by the smaller endpoint in undirected graphs. */
+void check_edge_order(const igraph_t *graph, igraph_edgeorder_type_t order) {
+    const igraph_int_t ecount = igraph_ecount(graph);
+    igraph_int_t prev_vid = -1;
+    igraph_vector_bool_t seen;
+    igraph_eit_t eit;
+
+    igraph_vector_bool_init(&seen, ecount);
+    igraph_eit_create(graph, igraph_ess_all(order), &eit);
+    IGRAPH_ASSERT(IGRAPH_EIT_SIZE(eit) == ecount);
+    for (; !IGRAPH_EIT_END(eit); IGRAPH_EIT_NEXT(eit)) {
+        const igraph_int_t eid = IGRAPH_EIT_GET(eit);
+        const igraph_int_t from = IGRAPH_FROM(graph, eid), to = IGRAPH_TO(graph, eid);
+        igraph_int_t vid;
+        if (igraph_is_directed(graph)) {
+            vid = order == IGRAPH_EDGEORDER_FROM ? from : to;
+        } else {
+            vid = from < to ? from : to;
+        }
+        IGRAPH_ASSERT(vid >= prev_vid);
+        IGRAPH_ASSERT(!VECTOR(seen)[eid]);
+        VECTOR(seen)[eid] = true;
+        prev_vid = vid;
+    }
+    igraph_eit_destroy(&eit);
+    igraph_vector_bool_destroy(&seen);
+}
+
+/* igraph_simplify() and igraph_simplify_and_colorize() rely on parallel edges being
+ * consecutive in the FROM edge order. Check that they work when parallel edges are
+ * not consecutive in the ID order. */
+void check_simplify(igraph_bool_t directed) {
+    igraph_t graph, simple;
+    igraph_vector_int_t vertex_color, edge_color;
+
+    igraph_vector_int_init(&vertex_color, 0);
+    igraph_vector_int_init(&edge_color, 0);
+    igraph_small(&graph, 3, directed, 0,1, 0,2, 0,1, -1);
+
+    igraph_simplify_and_colorize(&graph, &simple, &vertex_color, &edge_color);
+    IGRAPH_ASSERT(igraph_ecount(&simple) == 2);
+    igraph_destroy(&simple);
+
+    igraph_simplify(&graph, /* remove_multiple */ true, /* remove_loops */ true, NULL);
+    IGRAPH_ASSERT(igraph_ecount(&graph) == 2);
+    igraph_destroy(&graph);
+
+    igraph_vector_int_destroy(&edge_color);
+    igraph_vector_int_destroy(&vertex_color);
+}
+
 int main(void) {
     igraph_t g, g_no_vertices, g_no_edges;
     igraph_es_t es, es_copy;
@@ -132,6 +184,7 @@ int main(void) {
     igraph_vector_int_init_int(&v, 4, 6,1, 2,0);
     igraph_es_pairs(&es, &v, IGRAPH_DIRECTED);
     CHECK_ERROR(igraph_eit_create(&g, es, &eit), IGRAPH_EINVVID);
+    igraph_es_destroy(&es);
 
     /* Single-edge selector with out-of-range edge ID should fail. */
     CHECK_ERROR(igraph_eit_create(&g, igraph_ess_1(-1), &eit), IGRAPH_EINVEID);
@@ -142,6 +195,20 @@ int main(void) {
     igraph_destroy(&g);
     igraph_destroy(&g_no_vertices);
     igraph_destroy(&g_no_edges);
+
+    /* FROM and TO edge orders in random multigraphs with self-loops */
+    igraph_rng_seed(igraph_rng_default(), 42);
+    for (igraph_int_t i = 0; i < 100; i++) {
+        igraph_erdos_renyi_game_gnm(&g, RNG_INTEGER(1, 6), RNG_INTEGER(0, 12),
+                                    /* directed */ i % 2 == 0,
+                                    IGRAPH_LOOPS_SW | IGRAPH_MULTI_SW, IGRAPH_EDGE_UNLABELED);
+        check_edge_order(&g, IGRAPH_EDGEORDER_FROM);
+        check_edge_order(&g, IGRAPH_EDGEORDER_TO);
+        igraph_destroy(&g);
+    }
+
+    check_simplify(IGRAPH_DIRECTED);
+    check_simplify(IGRAPH_UNDIRECTED);
 
     VERIFY_FINALLY_STACK();
     return 0;
