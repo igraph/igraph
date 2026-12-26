@@ -23,6 +23,7 @@
 #include "igraph_datatype.h"
 #include "igraph_interface.h"
 #include "igraph_memory.h"
+#include "igraph_structural.h"
 
 #include "graph/attributes.h"
 #include "graph/caching.h"
@@ -2028,6 +2029,70 @@ igraph_error_t igraph_is_same_graph(const igraph_t *graph1, const igraph_t *grap
     }
 
     *res = true; /* No difference was found, graphs are the same */
+    return IGRAPH_SUCCESS;
+}
+
+/* The functions below are not part of the basic interface. They are implemented in
+ * this file because they read the edge index directly, which makes them much faster.
+ * If the data structure changes, they can be reimplemented using only the basic
+ * interface. They rely on the ordering of the index and on the canonical direction
+ * of undirected edges, which are described at the definition of igraph_t. */
+
+/**
+ * \function igraph_has_multiple
+ * \brief Checks whether the graph has at least one multiple edge.
+ *
+ * An edge is a multiple edge if there is another
+ * edge with the same head and tail vertices in the graph.
+ *
+ * </para><para>
+ * The return value of this function is cached in the graph itself; calling
+ * the function multiple times with no modifications to the graph in between
+ * will return a cached value in O(1) time.
+ *
+ * \param graph The input graph.
+ * \param res Pointer to a boolean variable, the result will be stored here.
+ * \return Error code.
+ *
+ * \sa \ref igraph_count_multiple(), \ref igraph_is_multiple() and \ref igraph_simplify().
+ *
+ * Time complexity: O(|V| + |E|), the number of vertices plus the number of edges,
+ * if the result is not cached.
+ *
+ * \example examples/simple/igraph_has_multiple.c
+ */
+igraph_error_t igraph_has_multiple(const igraph_t *graph, igraph_bool_t *res) {
+    const igraph_int_t ecount = igraph_ecount(graph);
+
+    IGRAPH_RETURN_IF_CACHED_BOOL(graph, IGRAPH_PROP_HAS_MULTI, res);
+
+    *res = false;
+
+    if (ecount >= 2) {
+        const igraph_int_t *oi = VECTOR(graph->oi);
+        const igraph_int_t *from = VECTOR(graph->from);
+        const igraph_int_t *to = VECTOR(graph->to);
+
+        /* The 'oi' index lists edges sorted by 'from', then by 'to', and undirected
+         * edges are stored with from >= to. Therefore, parallel edges, including
+         * multiple self-loops, are always adjacent in 'oi'. 'from' only needs to be
+         * compared when 'to' matches, which saves memory accesses. */
+        igraph_int_t prev_eid = oi[0];
+        igraph_int_t prev_to = to[prev_eid];
+        for (igraph_int_t i = 1; i < ecount; i++) {
+            const igraph_int_t eid = oi[i];
+            const igraph_int_t cur_to = to[eid];
+            if (cur_to == prev_to && from[eid] == from[prev_eid]) {
+                *res = true;
+                break;
+            }
+            prev_eid = eid;
+            prev_to = cur_to;
+        }
+    }
+
+    igraph_i_property_cache_set_bool_checked(graph, IGRAPH_PROP_HAS_MULTI, *res);
+
     return IGRAPH_SUCCESS;
 }
 
