@@ -52,7 +52,7 @@ igraph_int_t igraph_estack_pop(igraph_estack_t *s) {
 
 igraph_bool_t igraph_estack_iselement(const igraph_estack_t *s,
                                       igraph_int_t elem) {
-    return IGRAPH_BIT_TEST(s->isin, elem);
+    return !!IGRAPH_BIT_TEST(s->isin, elem);
 }
 
 igraph_int_t igraph_estack_size(const igraph_estack_t *s) {
