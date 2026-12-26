@@ -1041,12 +1041,13 @@ igraph_error_t igraph_community_fastgreedy(const igraph_t *graph,
         IGRAPH_CHECK(igraph_vector_resize(modularity, no_of_joins + 1));
     }
 
-    /* Internally, the algorithm does not create NaN values.
-     * If the graph has no edges, the final modularity will be zero.
-     * We change this to NaN for consistency. */
-    if (modularity && no_of_edges == 0) {
-        IGRAPH_ASSERT(no_of_joins == 0);
-        VECTOR(*modularity)[0] = IGRAPH_NAN;
+    /* Modularity is undefined when the total edge weight is zero, i.e. when
+     * the graph has no edges or all weights are zero. The initial modularity
+     * was then set to zero above, and the modularity changes of any merges
+     * were computed as 0/0 = NaN. Report NaN for all levels for consistency
+     * with igraph_modularity(). */
+    if (modularity && weight_sum == 0) {
+        igraph_vector_fill(modularity, IGRAPH_NAN);
     }
 
     debug("Freeing memory\n");
