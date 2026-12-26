@@ -2307,6 +2307,101 @@ igraph_error_t igraph_count_multiple_1(const igraph_t *graph, igraph_int_t *res,
     return IGRAPH_SUCCESS;
 }
 
+/* Returns true if 'prop' is cached with the value 'value'. */
+static igraph_bool_t cached_as(const igraph_t *graph, igraph_cached_property_t prop, igraph_bool_t value) {
+    return igraph_i_property_cache_has(graph, prop) &&
+           igraph_i_property_cache_get_bool(graph, prop) == value;
+}
+
+/**
+ * \function igraph_has_mutual
+ * \brief Checks whether a directed graph has any mutual edges.
+ *
+ * An (A,B) non-loop directed edge is mutual if the graph contains
+ * the (B,A) edge too. Whether directed self-loops are considered mutual
+ * is controlled by the \p loops parameter.
+ *
+ * </para><para>
+ * In undirected graphs, all edges are considered mutual by definition.
+ * Thus for an undirected graph, this function returns false only when there
+ * are no edges.
+ *
+ * </para><para>
+ * To check whether a graph is an oriented graph, use this function in
+ * conjunction with \ref igraph_is_directed().
+ *
+ * \param graph The input graph.
+ * \param res Pointer to a boolean, the result will be stored here.
+ * \param loops Boolean, whether to consider directed self-loops
+ *        to be mutual.
+ * \return Error code.
+ *
+ * Time complexity: O(|V| + |E|), the number of vertices plus the number of edges.
+ */
+igraph_error_t igraph_has_mutual(const igraph_t *graph, igraph_bool_t *res,
+                                 igraph_bool_t loops) {
+    const igraph_int_t vcount = igraph_vcount(graph);
+    igraph_bool_t found = false;
+
+    if (! igraph_is_directed(graph)) {
+        /* In undirected graphs, all edges are considered mutual, so we just check
+         * if there are any edges. */
+        *res = igraph_ecount(graph) > 0;
+        return IGRAPH_SUCCESS;
+    }
+
+    /* Only the presence of mutual non-loop edges is cached. */
+    if (cached_as(graph, IGRAPH_PROP_HAS_MUTUAL, true)) {
+        *res = true;
+        return IGRAPH_SUCCESS;
+    }
+
+    if (loops) {
+        /* If there is a self-loop, there is no need to look for other mutual edges. */
+        IGRAPH_CHECK(igraph_has_loop(graph, res));
+        if (*res) {
+            return IGRAPH_SUCCESS;
+        }
+    }
+
+    /* From here on, self-loops do not count as mutual edges. */
+
+    IGRAPH_RETURN_IF_CACHED_BOOL(graph, IGRAPH_PROP_HAS_MUTUAL, res);
+
+    /* The 'oi' index lists the out-edges of each vertex sorted by target, and 'ii'
+     * lists the in-edges of each vertex sorted by source. Look for a vertex, other
+     * than 'vid' itself, that is present in both lists of 'vid'. */
+    for (igraph_int_t vid = 0; vid < vcount && !found; vid++) {
+        const igraph_int_t out_end = VECTOR(graph->os)[vid + 1];
+        const igraph_int_t in_end = VECTOR(graph->is)[vid + 1];
+        igraph_int_t out_pos = VECTOR(graph->os)[vid];
+        igraph_int_t in_pos = VECTOR(graph->is)[vid];
+
+        while (out_pos < out_end && in_pos < in_end) {
+            const igraph_int_t out_nei = IGRAPH_TO(graph, VECTOR(graph->oi)[out_pos]);
+            const igraph_int_t in_nei = IGRAPH_FROM(graph, VECTOR(graph->ii)[in_pos]);
+            if (out_nei < in_nei) {
+                out_pos++;
+            } else if (out_nei > in_nei) {
+                in_pos++;
+            } else if (out_nei == vid) {
+                /* Skip self-loop. */
+                out_pos++;
+                in_pos++;
+            } else {
+                found = true;
+                break;
+            }
+        }
+    }
+
+    igraph_i_property_cache_set_bool_checked(graph, IGRAPH_PROP_HAS_MUTUAL, found);
+
+    *res = found;
+
+    return IGRAPH_SUCCESS;
+}
+
 
 /* Reverses the direction of all edges in a directed graph.
  * The graph is modified in-place.
