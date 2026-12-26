@@ -92,12 +92,17 @@ typedef enum {
  *
  * For undirected graphs, the same edge list is stored, i.e. an
  * undirected edge is stored only once. Currently, undirected edges
- * are canonicalized so that the index of the 'from' vertex is not greater
- * than the index of the 'to' vertex. Thus, if v1 <= v2, only the edge (v1, v2)
+ * are canonicalized so that the index of the 'from' vertex is not less
+ * than the index of the 'to' vertex. Thus, if v1 >= v2, only the edge (v1, v2)
  * needs to be searched for, not (v2, v1), to determine if v1 and v2 are connected.
- * However, this fact is NOT guaranteed by the documented public API,
+ *
+ * <b>oi</b> is sorted by (from, to) and <b>ii</b> is sorted by (to, from). Parallel
+ * edges are therefore adjacent in both. They are listed in decreasing order of
+ * their edge ID.
+ *
+ * However, these facts are NOT guaranteed by the documented public API,
  * and should not be relied upon by the implementation of any functions,
- * except those belonging to the minimal API in type_indexededgelist.c.
+ * except those in type_indexededgelist.c.
  *
  * The storage requirements for a graph with \c |V| vertices
  * and \c |E| edges are \c O(|E|+|V|).
