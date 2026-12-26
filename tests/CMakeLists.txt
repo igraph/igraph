@@ -309,6 +309,7 @@ add_legacy_tests(
   igraph_constraint
   igraph_convergence_degree
   igraph_count_multiple
+  igraph_has_multiple
   igraph_density
   igraph_diameter
   igraph_diversity
