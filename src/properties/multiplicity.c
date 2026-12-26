@@ -50,100 +50,36 @@
  * Time complexity: O(|V|+|E|).
  */
 igraph_error_t igraph_is_simple(const igraph_t *graph, igraph_bool_t *res, igraph_bool_t directed) {
-    igraph_int_t vc = igraph_vcount(graph);
-    igraph_int_t ec = igraph_ecount(graph);
+    igraph_bool_t found;
 
-    /* Is it already known whether the graph has loops or multi-edges? */
-    igraph_bool_t known_loop, known_multi;
+    *res = false;
 
-    /* If it is known, does the graph have them? */
-    igraph_bool_t has_loop, has_multi;
+    /* The functions called below return immediately when their result is cached.
+     * If the graph is already known to have multi-edges, do not look for self-loops. */
+    if (igraph_i_property_cache_has(graph, IGRAPH_PROP_HAS_MULTI) &&
+        igraph_i_property_cache_get_bool(graph, IGRAPH_PROP_HAS_MULTI)) {
+        return IGRAPH_SUCCESS;
+    }
 
-    /* Will we need to check mutual edges explicitly? */
-    igraph_bool_t need_to_check_mutual = (! directed) && igraph_is_directed(graph);
+    IGRAPH_CHECK(igraph_has_loop(graph, &found));
+    if (found) {
+        return IGRAPH_SUCCESS;
+    }
 
-    known_loop  = igraph_i_property_cache_has(graph, IGRAPH_PROP_HAS_LOOP);
-    if (known_loop) {
-        has_loop = igraph_i_property_cache_get_bool(graph, IGRAPH_PROP_HAS_LOOP);
-        if (has_loop) {
-            *res = false;
-            goto early_exit;
+    IGRAPH_CHECK(igraph_has_multiple(graph, &found));
+    if (found) {
+        return IGRAPH_SUCCESS;
+    }
+
+    /* When ignoring the directions of directed edges, mutual edges become multi-edges. */
+    if (!directed && igraph_is_directed(graph)) {
+        IGRAPH_CHECK(igraph_has_mutual(graph, &found, IGRAPH_NO_LOOPS));
+        if (found) {
+            return IGRAPH_SUCCESS;
         }
     }
 
-    known_multi = igraph_i_property_cache_has(graph, IGRAPH_PROP_HAS_MULTI);
-    if (known_multi) {
-        has_multi = igraph_i_property_cache_get_bool(graph, IGRAPH_PROP_HAS_MULTI);
-        if (has_multi) {
-            *res = false;
-            goto early_exit;
-        }
-    }
-
-    if (known_loop && known_multi && !has_loop && !has_multi) {
-        *res = true;
-        goto early_exit;
-    }
-
-    /* Up to now, these variables were used to store the cache status.
-     * From here on, we re-use them to store the outcome of explicit
-     * checks. */
-
-    known_loop = known_multi = false;
-    has_loop = has_multi = false; /* be optimistic */
-
-    if (vc == 0 || ec == 0) {
-        *res = true;
-        known_loop = known_multi = true;
-    } else {
-        igraph_vector_int_t neis;
-        IGRAPH_VECTOR_INT_INIT_FINALLY(&neis, 0);
-        for (igraph_int_t i = 0; i < vc; i++) {
-            IGRAPH_CHECK(igraph_neighbors(
-                graph, &neis, i, IGRAPH_OUT, IGRAPH_LOOPS, IGRAPH_MULTIPLE
-            ));
-            const igraph_int_t n = igraph_vector_int_size(&neis);
-            for (igraph_int_t j = 0; j < n; j++) {
-                if (VECTOR(neis)[j] == i) {
-                    known_loop = true; has_loop = true; break;
-                }
-                /* Attention: If the graph is undirected, self-loops appears
-                 * twice in the neighbour list. This does not mean that there
-                 * are multi-edges. We do not need to worry about this as loop
-                 * are already caught above. */
-                if (j > 0 && VECTOR(neis)[j - 1] == VECTOR(neis)[j]) {
-                    known_multi = true; has_multi = true; break;
-                }
-            }
-        }
-        *res = !has_loop && !has_multi;
-        if (*res) {
-            known_multi = known_loop = true;
-        }
-        igraph_vector_int_destroy(&neis);
-        IGRAPH_FINALLY_CLEAN(1);
-    }
-
-    if (known_loop) {
-        igraph_i_property_cache_set_bool_checked(graph, IGRAPH_PROP_HAS_LOOP, has_loop);
-    }
-
-    if (known_multi) {
-        igraph_i_property_cache_set_bool_checked(graph, IGRAPH_PROP_HAS_MULTI, has_multi);
-    }
-
-early_exit:
-    /* If at this point we have concluded that the graph is simple, _but_ the user
-     * asked us to ignore edge directions, we need to look for mutual edge pairs
-     * and return false if we find one. */
-    if (*res && need_to_check_mutual) {
-        /* If the graph is undirected, we also check for mutual edges. */
-        igraph_bool_t has_mutual;
-        IGRAPH_CHECK(igraph_has_mutual(graph, &has_mutual, false));
-        if (has_mutual) {
-            *res = false;
-        }
-    }
+    *res = true;
 
     return IGRAPH_SUCCESS;
 }
