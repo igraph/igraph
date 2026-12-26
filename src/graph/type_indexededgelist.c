@@ -2402,6 +2402,103 @@ igraph_error_t igraph_has_mutual(const igraph_t *graph, igraph_bool_t *res,
     return IGRAPH_SUCCESS;
 }
 
+/**
+ * \function igraph_is_reciprocal
+ * \brief Checks whether all edges of a directed graph are reciprocated.
+ *
+ * \experimental
+ *
+ * A directed graph is reciprocal if, for every pair of vertices <code>u</code>
+ * and <code>v</code>, the number of <code>(u, v)</code> edges equals the
+ * number of <code>(v, u)</code> edges, i.e. if its adjacency matrix is
+ * symmetric. Self-loops are always considered reciprocated. Undirected graphs
+ * and graphs with no edges are reciprocal.
+ *
+ * </para><para>
+ * In the literature, such graphs are also called symmetric digraphs. Note
+ * that the term "symmetric graph" is also used for an unrelated concept,
+ * arc-transitive graphs.
+ *
+ * </para><para>
+ * Unlike \ref igraph_is_mutual(), this function takes edge multiplicities
+ * into account. For graphs with at least one non-loop edge, the result is
+ * true exactly when \ref igraph_reciprocity() returns 1.
+ *
+ * \param graph The input graph.
+ * \param res Pointer to a boolean, the result will be stored here.
+ * \return Error code.
+ *
+ * \sa \ref igraph_is_mutual(), \ref igraph_has_mutual(), \ref igraph_reciprocity().
+ *
+ * Time complexity: O(|V| + |E|), the number of vertices plus the number of edges.
+ */
+igraph_error_t igraph_is_reciprocal(const igraph_t *graph, igraph_bool_t *res) {
+    const igraph_int_t vcount = igraph_vcount(graph);
+    const igraph_int_t ecount = igraph_ecount(graph);
+    igraph_bool_t has_nonloop_mutual = false;
+
+    /* Undirected graphs must be handled before consulting the cache, as
+     * IS_FOREST is also used for undirected graphs. */
+    if (!igraph_is_directed(graph) || ecount == 0) {
+        *res = true;
+        return IGRAPH_SUCCESS;
+    }
+
+    *res = false;
+
+    /* From here on, the graph is directed and has at least one edge.
+     * A reciprocated non-loop edge pair forms a 2-cycle, and a self-loop is
+     * a cycle, therefore a reciprocal graph with edges is neither a DAG nor
+     * a forest. Without self-loops, edges must come in reciprocal pairs. */
+    if (cached_as(graph, IGRAPH_PROP_IS_DAG, true) ||
+        cached_as(graph, IGRAPH_PROP_IS_FOREST, true) ||
+        (cached_as(graph, IGRAPH_PROP_HAS_LOOP, false) &&
+         (ecount % 2 == 1 || cached_as(graph, IGRAPH_PROP_HAS_MUTUAL, false)))) {
+        return IGRAPH_SUCCESS;
+    }
+
+    /* The in- and out-degree of each vertex must be the same. This is much faster
+     * to check than looking at individual edges. As 'os' and 'is' contain cumulative
+     * degrees, they can be compared directly. */
+    for (igraph_int_t vid = 0; vid < vcount; vid++) {
+        if (VECTOR(graph->os)[vid] != VECTOR(graph->is)[vid]) {
+            return IGRAPH_SUCCESS;
+        }
+    }
+
+    /* The 'oi' index lists the out-edges of each vertex sorted by target, and 'ii'
+     * lists the in-edges of each vertex sorted by source. The graph is reciprocal
+     * if and only if the out-neighbors and in-neighbors of each vertex are the same,
+     * including multiplicities. As 'os' and 'is' are identical, the out-edges and
+     * in-edges of 'vid' are at the same positions in 'oi' and 'ii'. */
+    for (igraph_int_t vid = 0; vid < vcount; vid++) {
+        const igraph_int_t end = VECTOR(graph->os)[vid + 1];
+        for (igraph_int_t i = VECTOR(graph->os)[vid]; i < end; i++) {
+            const igraph_int_t out_nei = IGRAPH_TO(graph, VECTOR(graph->oi)[i]);
+            const igraph_int_t in_nei = IGRAPH_FROM(graph, VECTOR(graph->ii)[i]);
+            if (out_nei != in_nei) {
+                if (has_nonloop_mutual) {
+                    igraph_i_property_cache_set_bool_checked(graph, IGRAPH_PROP_HAS_MUTUAL, true);
+                }
+                return IGRAPH_SUCCESS;
+            }
+            if (out_nei != vid) {
+                has_nonloop_mutual = true;
+            }
+        }
+    }
+
+    /* The graph is reciprocal. The values set below rely on it being directed
+     * and having at least one edge: a single undirected edge is a forest, and
+     * a graph with no edges is both a DAG and a forest. */
+    igraph_i_property_cache_set_bool_checked(graph, IGRAPH_PROP_HAS_MUTUAL, has_nonloop_mutual);
+    igraph_i_property_cache_set_bool_checked(graph, IGRAPH_PROP_IS_DAG, false);
+    igraph_i_property_cache_set_bool_checked(graph, IGRAPH_PROP_IS_FOREST, false);
+
+    *res = true;
+    return IGRAPH_SUCCESS;
+}
+
 
 /* Reverses the direction of all edges in a directed graph.
  * The graph is modified in-place.
