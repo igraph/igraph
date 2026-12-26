@@ -27,7 +27,8 @@
  * \brief Decides whether the graph is complete.
  *
  * A graph is considered complete if all pairs of different vertices are
- * adjacent.
+ * adjacent. In directed graphs, each pair must be connected in both directions.
+ * Multi-edges and self-loops are ignored.
  *
  * </para><para>
  * The null graph and the singleton graph are considered complete.
@@ -214,10 +215,13 @@ done:
  *
  * Tests if all pairs within a set of vertices are adjacent, i.e. whether they
  * form a clique. An empty set and singleton set are considered to be a clique.
+ * Multi-edges and self-loops are ignored.
  *
  * \param graph The input graph.
  * \param candidate The vertex set to test for being a clique.
  * \param directed Whether to take edge directions into account in directed graphs.
+ *    If true, each pair of vertices must be connected in both directions. If false,
+ *    a connection in either direction is sufficient. Ignored in undirected graphs.
  * \param res The result will be stored here.
  * \return Error code.
  *
@@ -250,7 +254,8 @@ igraph_error_t igraph_is_clique(const igraph_t *graph, igraph_vs_t candidate,
  *
  * Tests if no pairs within a set of vertices are adjacent, i.e. whether they
  * form an independent set. An empty set and singleton set are both considered
- * to be an independent set.
+ * to be an independent set. Edge directions and self-loops are ignored. In
+ * particular, a vertex with a self-loop may be part of an independent set.
  *
  * \param graph The input graph.
  * \param candidate The vertex set to test for being an independent set.
