@@ -148,7 +148,7 @@ static igraph_bool_t igraph_i_cb_isin(const igraph_vector_int_t *needle,
  * \c S is said to be maximally <code>k</code>-cohesive if there is
  * no superset of \c S with vertex connectivity greater than or equal to \c k.
  * Cohesive blocking is a process through which, given a
- * <code>k</code>-cohesive set of vertices, maximally l-cohesive subsets are
+ * <code>k</code>-cohesive set of vertices, maximally <code>l</code>-cohesive subsets are
  * recursively identified with \c l &gt; \c k. Thus a hierarchy of vertex subsets
  * is found, with the entire graph \c G at its root.
  *
