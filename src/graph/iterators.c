@@ -27,6 +27,8 @@
 #include "igraph_interface.h"
 #include "igraph_types.h"
 
+#include "graph/internal.h"
+
 #include <string.h>
 #include <stdarg.h>
 
@@ -1687,70 +1689,12 @@ static igraph_error_t igraph_i_es_all_between_size(const igraph_t *graph,
 
 /**************************************************/
 
-static igraph_error_t igraph_i_eit_create_allfromto(const igraph_t *graph,
-                                         igraph_eit_t *eit,
-                                         igraph_neimode_t mode);
 static igraph_error_t igraph_i_eit_create_incident(const igraph_t* graph,
                               igraph_es_t es, igraph_eit_t *eit);
 static igraph_error_t igraph_i_eit_pairs(const igraph_t *graph,
                               igraph_es_t es, igraph_eit_t *eit);
 static igraph_error_t igraph_i_eit_path(const igraph_t *graph,
                              igraph_es_t es, igraph_eit_t *eit);
-
-static igraph_error_t igraph_i_eit_create_allfromto(const igraph_t *graph,
-                                         igraph_eit_t *eit,
-                                         igraph_neimode_t mode) {
-    igraph_vector_int_t *vec;
-    igraph_int_t no_of_nodes = igraph_vcount(graph);
-    igraph_int_t no_of_edges = igraph_ecount(graph);
-
-    vec = IGRAPH_CALLOC(1, igraph_vector_int_t);
-    IGRAPH_CHECK_OOM(vec, "Cannot create edge iterator.");
-    IGRAPH_FINALLY(igraph_free, vec);
-
-    IGRAPH_VECTOR_INT_INIT_FINALLY(vec, 0);
-    IGRAPH_CHECK(igraph_vector_int_reserve(vec, no_of_edges));
-
-    if (igraph_is_directed(graph)) {
-        igraph_vector_int_t adj;
-        IGRAPH_VECTOR_INT_INIT_FINALLY(&adj, 0);
-        for (igraph_int_t i = 0; i < no_of_nodes; i++) {
-            IGRAPH_CHECK(igraph_incident(graph, &adj, i, mode, IGRAPH_LOOPS));
-            igraph_vector_int_append(vec, &adj);  /* reserved */
-        }
-        igraph_vector_int_destroy(&adj);
-        IGRAPH_FINALLY_CLEAN(1);
-    } else {
-        igraph_vector_int_t adj;
-        igraph_bool_t *added;
-        IGRAPH_VECTOR_INT_INIT_FINALLY(&adj, 0);
-        added = IGRAPH_CALLOC(no_of_edges, igraph_bool_t);
-        IGRAPH_CHECK_OOM(added, "Cannot create edge iterator.");
-        IGRAPH_FINALLY(igraph_free, added);
-        for (igraph_int_t i = 0; i < no_of_nodes; i++) {
-            IGRAPH_CHECK(igraph_incident(graph, &adj, i, IGRAPH_ALL, IGRAPH_LOOPS));
-            const igraph_int_t length = igraph_vector_int_size(&adj);
-            for (igraph_int_t j = 0; j < length; j++) {
-                if (!added[ VECTOR(adj)[j] ]) {
-                    igraph_vector_int_push_back(vec, VECTOR(adj)[j]);  /* reserved */
-                    added[ VECTOR(adj)[j] ] = true;
-                }
-            }
-        }
-        igraph_vector_int_destroy(&adj);
-        IGRAPH_FREE(added);
-        IGRAPH_FINALLY_CLEAN(2);
-    }
-
-    eit->type = IGRAPH_EIT_VECTOR;
-    eit->pos = 0;
-    eit->start = 0;
-    eit->vec = vec;
-    eit->end = igraph_vector_int_size(eit->vec);
-
-    IGRAPH_FINALLY_CLEAN(2);
-    return IGRAPH_SUCCESS;
-}
 
 static igraph_error_t igraph_i_eit_create_incident(const igraph_t* graph,
                               igraph_es_t es, igraph_eit_t *eit) {
@@ -1911,6 +1855,11 @@ static igraph_error_t igraph_i_eit_all_between(
  * The same edge selector can be used to create many edge iterators,
  * also for different graphs.
  *
+ * </para><para>
+ * An edge iterator may refer to data stored in the graph or in the
+ * edge selector. It must not be used after the graph has been modified
+ * or destroyed, or after the edge selector has been destroyed.
+ *
  * \param graph An \type igraph_t object for which the edge selector
  *        will be instantiated.
  * \param es The edge selector to instantiate.
@@ -1919,10 +1868,12 @@ static igraph_error_t igraph_i_eit_all_between(
  * \sa \ref igraph_eit_destroy()
  *
  * Time complexity: depends on the type of the edge selector. For edge
- * selectors created by \ref igraph_es_all(), \ref igraph_es_none(),
- * \ref igraph_es_1(), \ref igraph_es_vector(), \ref igraph_es_range() it is
- * O(1). For \ref igraph_es_incident() it is O(d) where d is the number of
- * incident edges of the vertex.
+ * selectors created by \ref igraph_es_all() with \c IGRAPH_EDGEORDER_ID,
+ * \ref igraph_es_none(), \ref igraph_es_1(), \ref igraph_es_range() it is O(1).
+ * For \ref igraph_es_all() with other edge orders it is at most O(|V| + |E|).
+ * For \ref igraph_es_vector() it is O(k) where k is the length of the vector.
+ * For \ref igraph_es_incident() it is O(d) where d is the number of incident
+ * edges of the vertex.
  */
 
 igraph_error_t igraph_eit_create(const igraph_t *graph, igraph_es_t es, igraph_eit_t *eit) {
