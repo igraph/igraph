@@ -76,6 +76,28 @@ int main(void) {
     IGRAPH_ASSERT(!has_mutual);
     igraph_destroy(&graph);
 
+    /* Random multigraphs with self-loops, compared with igraph_is_mutual() */
+    igraph_vector_bool_t mutual;
+    igraph_vector_bool_init(&mutual, 0);
+    igraph_rng_seed(igraph_rng_default(), 42);
+    for (igraph_int_t i = 0; i < 200; i++) {
+        igraph_erdos_renyi_game_gnm(&graph, RNG_INTEGER(1, 8), RNG_INTEGER(0, 8), IGRAPH_DIRECTED,
+                                    IGRAPH_LOOPS_SW | IGRAPH_MULTI_SW, IGRAPH_EDGE_UNLABELED);
+        for (igraph_int_t j = 0; j < 4; j++) {
+            /* Try each value of 'loops' first, so that both cases are tested
+             * with and without the result being cached for the other value. */
+            const igraph_bool_t loops = (j == 1 || j == 2);
+            if (j % 2 == 0) {
+                igraph_invalidate_cache(&graph);
+            }
+            igraph_is_mutual(&graph, &mutual, igraph_ess_all(IGRAPH_EDGEORDER_ID), loops);
+            igraph_has_mutual(&graph, &has_mutual, loops);
+            IGRAPH_ASSERT(has_mutual == igraph_vector_bool_contains(&mutual, true));
+        }
+        igraph_destroy(&graph);
+    }
+    igraph_vector_bool_destroy(&mutual);
+
     VERIFY_FINALLY_STACK();
 
     return 0;
