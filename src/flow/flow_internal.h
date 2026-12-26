@@ -38,6 +38,10 @@ IGRAPH_PRIVATE_EXPORT igraph_error_t igraph_i_all_st_cuts_pivot(
 
 igraph_error_t igraph_i_split_vertices(const igraph_t* graph, igraph_t* result);
 
+igraph_error_t igraph_i_small_vertex_cut(
+    const igraph_t *graph, igraph_int_t k,
+    igraph_int_t *conn, igraph_vector_int_t *cut);
+
 IGRAPH_END_C_DECLS
 
 #endif

@@ -1,12 +1,12 @@
 The graph from the Moody-White paper:
 Blocks:
   0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22
-  0 1 2 3 4 5 6 16 17 18 19 20 21 22
   6 7 8 9 10 11 12 13 14 15
-  0 1 2 3 4 5 6
+  0 1 2 3 4 5 6 16 17 18 19 20 21 22
   6 7 10 13
+  0 1 2 3 4 5 6
 Cohesion:
-  1 2 2 5 3
+  1 2 2 3 5
 Parents:
   -1 0 0 1 2
 Block graph:
@@ -19,8 +19,8 @@ Tricky graph, where the separators themselves form a block:
 Blocks:
   0 1 2 3 4 5 6 7
   0 1 4 5
-  2 3 6 7
   1 2 5 6
+  2 3 6 7
 Cohesion:
   2 3 3 3
 Parents:
@@ -33,9 +33,9 @@ Block graph:
 The science camp graph from http://intersci.ss.uci.edu/wiki/index.php/Cohesive_blocking
 Blocks:
   0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17
-  0 1 2 3
   4 5 6 7 8
   9 10 11 12 13 14
+  0 1 2 3
 Cohesion:
   2 3 3 3
 Parents:
@@ -44,3 +44,40 @@ Block graph:
 0 1
 0 2
 0 3
+--
+4-cycle with a pendant vertex on two opposite vertices:
+Blocks:
+  0 1 2 3 4 5
+  0 1 2 3
+Cohesion:
+  1 2
+Parents:
+  -1 0
+Block graph:
+0 1
+--
+Disconnected graph, K_4 minus an edge with two pendant vertices, and an isolated vertex:
+Blocks:
+  0 1 2 3 4 5 6
+  0 1 2 3 4 5
+  0 1 2 3
+Cohesion:
+  0 1 2
+Parents:
+  -1 0 1
+Block graph:
+0 1
+1 2
+--
+Two copies of K_6 connected through two vertices:
+Blocks:
+  0 1 2 3 4 5 6 7 8 9 10 11 12 13
+  2 3 4 5 6 7
+  8 9 10 11 12 13
+Cohesion:
+  2 5 5
+Parents:
+  -1 0 0
+Block graph:
+0 1
+0 2

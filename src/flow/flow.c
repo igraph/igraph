@@ -2185,6 +2185,136 @@ static igraph_error_t igraph_i_vertex_connectivity_directed(
     return IGRAPH_SUCCESS;
 }
 
+/**
+ * \function igraph_i_small_vertex_cut
+ * \brief Finds a vertex cut of limited size, or the vertex connectivity.
+ *
+ * This function looks for a set of at most \p k vertices whose removal disconnects
+ * the graph. It stops as soon as it finds one, which is not necessarily a minimum
+ * cut. If there is no such set, it computes the vertex connectivity of the graph.
+ *
+ * Complete graphs have no vertex cut. Their connectivity is |V| - 1 by definition,
+ * or 0 for the null graph.
+ *
+ * Instead of looking at all vertex pairs, we use the method of Esfahanian and Hakimi.
+ * Let v be any vertex and C a minimum cut. If v is not in C, then C separates v from
+ * some other vertex. If v is in C, then v has neighbors in every component left after
+ * removing C, thus C separates two neighbors of v. We choose v to have minimum degree.
+ *
+ * Reference:
+ *
+ * A. H. Esfahanian and S. L. Hakimi,
+ * On computing the connectivities of graphs and digraphs,
+ * Networks 14, 355-366 (1984).
+ * https://doi.org/10.1002/net.3230140211
+ *
+ * \param graph The input graph. It must be undirected, simple and connected.
+ *    This is not checked.
+ * \param k The largest cut size to look for. If negative, the vertex connectivity
+ *    is always computed.
+ * \param conn Pointer to an integer, must not be \c NULL. If a cut of size at most
+ *    \p k exists, the size of the cut that was found is stored here. Otherwise, the
+ *    vertex connectivity is stored here.
+ * \param cut Pointer to an initialized vector, must not be \c NULL. The vertex IDs of
+ *    the cut are stored here. If there is no cut of size at most \p k, this will be a
+ *    minimum cut, or empty if the graph is complete.
+ * \return Error code.
+ *
+ * Time complexity: O((|V| + d^2) F), where |V| is the number of vertices, d is the
+ * minimum degree, and F is the time needed for one maximum flow computation.
+ */
+igraph_error_t igraph_i_small_vertex_cut(
+        const igraph_t *graph, igraph_int_t k,
+        igraph_int_t *conn, igraph_vector_int_t *cut) {
+
+    const igraph_int_t vcount = igraph_vcount(graph);
+    igraph_t split_graph;
+    igraph_vector_t capacity;
+    igraph_vector_int_t degree, neis, flow_cut;
+    igraph_bool_t complete;
+
+    igraph_vector_int_clear(cut);
+
+    if (vcount == 0) {
+        *conn = 0;
+        return IGRAPH_SUCCESS;
+    }
+
+    IGRAPH_CHECK(igraph_is_complete(graph, &complete));
+    if (complete) {
+        *conn = vcount - 1;
+        return IGRAPH_SUCCESS;
+    }
+
+    IGRAPH_VECTOR_INT_INIT_FINALLY(&degree, vcount);
+    IGRAPH_CHECK(igraph_degree(graph, &degree, igraph_vss_all(), IGRAPH_ALL, IGRAPH_LOOPS));
+    const igraph_int_t v = igraph_vector_int_which_min(&degree);
+    igraph_vector_int_destroy(&degree);
+    IGRAPH_FINALLY_CLEAN(1);
+
+    /* The graph is not complete, therefore 'v' has a non-neighbor,
+     * and its neighbors form a cut. */
+    IGRAPH_VECTOR_INT_INIT_FINALLY(&neis, 0);
+    IGRAPH_CHECK(igraph_neighbors(graph, &neis, v, IGRAPH_ALL, IGRAPH_LOOPS, IGRAPH_MULTIPLE));
+    IGRAPH_CHECK(igraph_vector_int_update(cut, &neis));
+    const igraph_int_t min_degree = igraph_vector_int_size(&neis);
+    *conn = min_degree;
+
+    if (*conn > k) {
+        IGRAPH_VECTOR_INT_INIT_FINALLY(&flow_cut, 0);
+        IGRAPH_VECTOR_INIT_FINALLY(&capacity, 0);
+
+        /* Vertex i becomes an edge i -> i + vcount with ID i and unit capacity.
+         * All other edges have a capacity of 'vcount', thus they are never in a
+         * minimum cut, and edge IDs in cuts are the same as vertex IDs in 'graph'. */
+        IGRAPH_CHECK(igraph_even_tarjan_reduction(graph, &split_graph, &capacity));
+        IGRAPH_FINALLY(igraph_destroy, &split_graph);
+
+        /* With i == -1, we separate 'v' from all other vertices. With i >= 0,
+         * we separate the ith neighbor of 'v' from the subsequent neighbors. */
+        for (igraph_int_t i = -1; i < min_degree && *conn > k; i++) {
+            const igraph_int_t source = i < 0 ? v : VECTOR(neis)[i];
+            const igraph_int_t target_count = i < 0 ? vcount : min_degree;
+
+            for (igraph_int_t j = i < 0 ? 0 : i + 1; j < target_count && *conn > k; j++) {
+                const igraph_int_t target = i < 0 ? j : VECTOR(neis)[j];
+                igraph_bool_t adjacent;
+                igraph_real_t flow_value;
+
+                IGRAPH_ALLOW_INTERRUPTION();
+
+                if (source == target) {
+                    continue;
+                }
+                IGRAPH_CHECK(igraph_are_adjacent(graph, source, target, &adjacent));
+                if (adjacent) {
+                    continue;
+                }
+
+                IGRAPH_CHECK(igraph_i_maxflow(
+                    &split_graph, &flow_value, /* flow= */ NULL, &flow_cut,
+                    /* partition= */ NULL, /* partition2= */ NULL,
+                    source + vcount, target, &capacity, /* stats= */ NULL));
+
+                if (flow_value < *conn) {
+                    *conn = (igraph_int_t) flow_value;
+                    IGRAPH_CHECK(igraph_vector_int_update(cut, &flow_cut));
+                }
+            }
+        }
+
+        igraph_destroy(&split_graph);
+        igraph_vector_destroy(&capacity);
+        igraph_vector_int_destroy(&flow_cut);
+        IGRAPH_FINALLY_CLEAN(3);
+    }
+
+    igraph_vector_int_destroy(&neis);
+    IGRAPH_FINALLY_CLEAN(1);
+
+    return IGRAPH_SUCCESS;
+}
+
 static igraph_error_t igraph_i_vertex_connectivity_undirected(
         const igraph_t *graph,
         igraph_int_t *res) {
