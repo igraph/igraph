@@ -564,9 +564,24 @@ static igraph_bool_t igraph_i_fastgreedy_community_update_dq(
  * details.
  *
  * </para><para>
- * Some improvements proposed in K Wakita, T Tsurumi: Finding community
- * structure in mega-scale social networks,
- * https://arxiv.org/abs/cs/0702048v1 have also been implemented.
+ * This function is mainly of historical interest. In most cases,
+ * \ref igraph_community_leiden() with the modularity objective is a better
+ * choice: it finds partitions with considerably higher modularity and it is
+ * at least as fast.
+ *
+ * </para><para>
+ * The greedy merging tends to produce too few and overly large communities,
+ * especially in large graphs. Although the algorithm is deterministic, its
+ * result depends on the order of the vertices: in unweighted graphs, many
+ * merges typically increase modularity by the same amount, and such ties are
+ * broken based on vertex and edge IDs. Relabeling the vertices may therefore
+ * change the result substantially.
+ *
+ * </para><para>
+ * The data structures used in this implementation follow K Wakita,
+ * T Tsurumi: Finding community structure in mega-scale social networks,
+ * https://arxiv.org/abs/cs/0702048. The heuristics proposed in that paper
+ * for balancing community sizes are not implemented.
  *
  * \param graph The input graph. It must be a graph without multiple edges.
  *    This is checked and an error message is given for graphs with multiple
