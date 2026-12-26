@@ -194,6 +194,38 @@ igraph_error_t check(const igraph_bool_t directed, const igraph_int_t vertices)
     return IGRAPH_SUCCESS;
 }
 
+/* Compare with a brute-force check on small random graphs, many of which have
+ * enough edges to be complete, but are not. */
+void check_random(void) {
+    igraph_t graph;
+    igraph_bool_t complete, simple;
+
+    for (igraph_int_t i = 0; i < 400; i++) {
+        const igraph_bool_t directed = i % 2 == 0;
+        const igraph_int_t vcount = RNG_INTEGER(1, 4);
+        igraph_bool_t expected = true;
+
+        igraph_erdos_renyi_game_gnm(&graph, vcount, RNG_INTEGER(0, 24), directed,
+                                    IGRAPH_LOOPS_SW | IGRAPH_MULTI_SW, IGRAPH_EDGE_UNLABELED);
+        for (igraph_int_t u = 0; u < vcount; u++) {
+            for (igraph_int_t v = 0; v < vcount; v++) {
+                igraph_int_t eid;
+                igraph_get_eid(&graph, &eid, u, v, IGRAPH_DIRECTED, /* error */ false);
+                if (u != v && eid < 0) {
+                    expected = false;
+                }
+            }
+        }
+        igraph_is_complete(&graph, &complete);
+        IGRAPH_ASSERT(complete == expected);
+        /* Again, now with the absence of self-loops and multi-edges cached. */
+        igraph_is_simple(&graph, &simple, IGRAPH_DIRECTED);
+        igraph_is_complete(&graph, &complete);
+        IGRAPH_ASSERT(complete == expected);
+        igraph_destroy(&graph);
+    }
+}
+
 int main(void)
 {
     check_null();
@@ -202,6 +234,7 @@ int main(void)
     check(false, 51);
     check(true, 50);
     check(true, 51);
+    check_random();
 
     VERIFY_FINALLY_STACK();
 
