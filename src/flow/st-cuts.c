@@ -365,16 +365,18 @@ static igraph_error_t igraph_i_dominator_COMPRESS(igraph_int_t v,
     return IGRAPH_SUCCESS;
 }
 
-static igraph_int_t igraph_i_dominator_EVAL(igraph_int_t v,
+static igraph_error_t igraph_i_dominator_EVAL(igraph_int_t v,
         igraph_vector_int_t *ancestor,
         igraph_vector_int_t *label,
-        igraph_vector_int_t *semi) {
+        igraph_vector_int_t *semi,
+        igraph_int_t *res) {
     if (VECTOR(*ancestor)[v] == 0) {
-        return v;
+        *res = v;
     } else {
-        igraph_i_dominator_COMPRESS(v, ancestor, label, semi);
-        return VECTOR(*label)[v];
+        IGRAPH_CHECK(igraph_i_dominator_COMPRESS(v, ancestor, label, semi));
+        *res = VECTOR(*label)[v];
     }
+    return IGRAPH_SUCCESS;
 }
 
 /* TODO: implement the faster version. */
@@ -545,7 +547,8 @@ igraph_error_t igraph_dominator_tree(const igraph_t *graph,
         igraph_int_t j, n = igraph_vector_int_size(predw);
         for (j = 0; j < n; j++) {
             igraph_int_t v = VECTOR(*predw)[j];
-            igraph_int_t u = igraph_i_dominator_EVAL(v, &ancestor, &label, &semi);
+            igraph_int_t u;
+            IGRAPH_CHECK(igraph_i_dominator_EVAL(v, &ancestor, &label, &semi, &u));
             if (VECTOR(semi)[u] < VECTOR(semi)[w]) {
                 VECTOR(semi)[w] = VECTOR(semi)[u];
             }
@@ -554,7 +557,8 @@ igraph_error_t igraph_dominator_tree(const igraph_t *graph,
         igraph_i_dominator_LINK(VECTOR(parent)[w], w, &ancestor);
         while (!igraph_i_dbucket_empty(&bucket, VECTOR(parent)[w])) {
             igraph_int_t v = igraph_i_dbucket_delete(&bucket, VECTOR(parent)[w]);
-            igraph_int_t u = igraph_i_dominator_EVAL(v, &ancestor, &label, &semi);
+            igraph_int_t u;
+            IGRAPH_CHECK(igraph_i_dominator_EVAL(v, &ancestor, &label, &semi, &u));
             VECTOR(*mydom)[v] = VECTOR(semi)[u] < VECTOR(semi)[v] ? u :
                                 VECTOR(parent)[w];
         }
@@ -905,7 +909,7 @@ igraph_error_t igraph_i_all_st_cuts_pivot(
                 }
             }
             igraph_vector_int_resize(&Isv_min, isvlen);
-            igraph_vector_int_update(Isv, &Isv_min);
+            IGRAPH_CHECK(igraph_vector_int_update(Isv, &Isv_min));
 
             break;
         }
@@ -941,7 +945,7 @@ static igraph_error_t igraph_i_provan_shier_list_recursive(
     igraph_int_t v = 0;
     igraph_int_t i, n;
 
-    pivot(graph, S, T, source, target, &v, Isv, pivot_arg);
+    IGRAPH_CHECK(pivot(graph, S, T, source, target, &v, Isv, pivot_arg));
 
     if (igraph_vector_int_empty(Isv)) {
         if (igraph_marked_queue_int_size(S) != 0 && igraph_marked_queue_int_size(S) != no_of_nodes) {
