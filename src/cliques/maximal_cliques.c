@@ -24,7 +24,7 @@
 
 #include "igraph_adjlist.h"
 #include "igraph_constants.h"
-#include "igraph_community.h"
+#include "igraph_centrality.h"
 #include "igraph_interface.h"
 #include "igraph_progress.h"
 

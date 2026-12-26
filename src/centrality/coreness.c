@@ -16,7 +16,7 @@
    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 
-#include "igraph_community.h"
+#include "igraph_centrality.h"
 
 #include "igraph_memory.h"
 #include "igraph_interface.h"

@@ -25,7 +25,6 @@
 #include "igraph_types.h"
 #include "igraph_matrix.h"
 #include "igraph_datatype.h"
-#include "igraph_graphicality.h"
 #include "igraph_sparsemat.h"
 
 IGRAPH_BEGIN_C_DECLS

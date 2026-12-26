@@ -23,7 +23,6 @@
 #include "igraph_datatype.h"
 #include "igraph_constants.h"
 #include "igraph_error.h"
-#include "igraph_graphicality.h"
 #include "igraph_types.h"
 #include "igraph_vector.h"
 #include "igraph_matrix.h"

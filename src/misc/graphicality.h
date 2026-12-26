@@ -20,7 +20,9 @@
 #define IGRAPH_MISC_GRAPHICALITY_H
 
 #include "igraph_decls.h"
-#include "igraph_graphicality.h"
+#include "igraph_constants.h"
+#include "igraph_error.h"
+#include "igraph_types.h"
 
 #define IGRAPH_I_MULTI_EDGES_SW 0x02 /* 010, more than one edge allowed between distinct vertices */
 #define IGRAPH_I_MULTI_LOOPS_SW 0x04 /* 100, more than one self-loop allowed on the same vertex   */
