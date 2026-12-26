@@ -144,13 +144,13 @@ static igraph_bool_t igraph_i_cb_isin(const igraph_vector_int_t *needle,
  *
  * Cohesive blocking is a method of determining hierarchical subsets of
  * graph vertices based on their structural cohesion (or vertex
- * connectivity). For a given graph G, a subset of its vertices
- * S is said to be maximally k-cohesive if there is
- * no superset of S with vertex connectivity greater than or equal to k.
+ * connectivity). For a given graph \c G, a subset of its vertices
+ * \c S is said to be maximally <code>k</code>-cohesive if there is
+ * no superset of \c S with vertex connectivity greater than or equal to \c k.
  * Cohesive blocking is a process through which, given a
- * k-cohesive set of vertices, maximally l-cohesive subsets are
- * recursively identified with l>k. Thus a hierarchy of vertex subsets
- * is found, with the entire graph G at its root.
+ * <code>k</code>-cohesive set of vertices, maximally l-cohesive subsets are
+ * recursively identified with \c l &gt; \c k. Thus a hierarchy of vertex subsets
+ * is found, with the entire graph \c G at its root.
  *
  * </para><para>
  * This function implements cohesive blocking and
