@@ -2009,7 +2009,7 @@ igraph_error_t igraph_is_same_graph(const igraph_t *graph1, const igraph_t *grap
      * changes, this part will need to change too.
      *
      * Furthermore, in the current representation the "source" of undirected
-     * edges always has a vertex index that is no larger than that of the
+     * edges always has a vertex index that is no smaller than that of the
      * "target".
      */
     for (i = 0; i < ne1; i++) {
