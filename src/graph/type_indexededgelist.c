@@ -22,6 +22,7 @@
 
 #include "igraph_datatype.h"
 #include "igraph_interface.h"
+#include "igraph_iterators.h"
 #include "igraph_memory.h"
 #include "igraph_structural.h"
 
@@ -2092,6 +2093,216 @@ igraph_error_t igraph_has_multiple(const igraph_t *graph, igraph_bool_t *res) {
     }
 
     igraph_i_property_cache_set_bool_checked(graph, IGRAPH_PROP_HAS_MULTI, *res);
+
+    return IGRAPH_SUCCESS;
+}
+
+/* Finds the edges parallel to 'eid', including 'eid' itself. These are always
+ * adjacent in the 'oi' index, as it is sorted by 'from', then by 'to', and undirected
+ * edges are stored with from >= to. On return, they are at the positions
+ * begin <= i < end of 'oi', in decreasing order of edge ID. */
+static void find_parallel_edges(const igraph_t *graph, igraph_int_t eid,
+                                igraph_int_t *begin, igraph_int_t *end) {
+    const igraph_int_t *oi = VECTOR(graph->oi);
+    const igraph_int_t *to = VECTOR(graph->to);
+    const igraph_int_t from_vid = IGRAPH_FROM(graph, eid);
+    const igraph_int_t to_vid = IGRAPH_TO(graph, eid);
+    const igraph_int_t out_end = VECTOR(graph->os)[from_vid + 1];
+    igraph_int_t low, high;
+
+    /* Find the first out-edge of 'from_vid' whose target is not less than 'to_vid'. */
+    low = VECTOR(graph->os)[from_vid];
+    high = out_end;
+    while (low < high) {
+        const igraph_int_t mid = low + (high - low) / 2;
+        if (to[oi[mid]] < to_vid) {
+            low = mid + 1;
+        } else {
+            high = mid;
+        }
+    }
+    *begin = low;
+
+    /* Find the first one whose target is greater than 'to_vid'. */
+    high = out_end;
+    while (low < high) {
+        const igraph_int_t mid = low + (high - low) / 2;
+        if (to[oi[mid]] <= to_vid) {
+            low = mid + 1;
+        } else {
+            high = mid;
+        }
+    }
+    *end = low;
+}
+
+/**
+ * \function igraph_is_multiple
+ * \brief Finds the multiple edges in a graph.
+ *
+ * An edge is a multiple edge if there is another
+ * edge with the same head and tail vertices in the graph.
+ *
+ * </para><para>
+ * Note that this function returns true only for the second or more
+ * appearances of the multiple edges.
+ *
+ * \param graph The input graph.
+ * \param res Pointer to a boolean vector, the result will be stored
+ *        here. It will be resized as needed.
+ * \param es The edges to check. Supply \ref igraph_ess_all() if you want
+ *        to check all edges.
+ * \return Error code.
+ *
+ * \sa \ref igraph_count_multiple(), \ref igraph_count_multiple_1(),
+ * \ref igraph_has_multiple() and \ref igraph_simplify().
+ *
+ * Time complexity: O(|V| + |E|) when checking all edges with
+ * <code>igraph_ess_all(IGRAPH_EDGEORDER_ID)</code>. Otherwise at most O(k d), plus the
+ * time needed to create an edge iterator from \p es, where k is the number of edges
+ * to check and d is the largest degree (out-degree in directed graphs) of the
+ * vertices at the tail of the edges.
+ *
+ * \example examples/simple/igraph_is_multiple.c
+ */
+igraph_error_t igraph_is_multiple(const igraph_t *graph, igraph_vector_bool_t *res,
+                                  igraph_es_t es) {
+    const igraph_int_t *oi = VECTOR(graph->oi);
+
+    if (igraph_es_is_all(&es)) {
+        const igraph_int_t ecount = igraph_ecount(graph);
+
+        IGRAPH_CHECK(igraph_vector_bool_resize(res, ecount));
+
+        /* Parallel edges are adjacent in 'oi', in decreasing order of edge ID.
+         * Thus an edge has a parallel edge with a lower ID if and only if it is
+         * parallel to the one that follows it in 'oi'. */
+        for (igraph_int_t i = 0; i < ecount; i++) {
+            const igraph_int_t eid = oi[i];
+            const igraph_int_t next_eid = i + 1 < ecount ? oi[i + 1] : -1;
+            VECTOR(*res)[eid] = next_eid >= 0 &&
+                                IGRAPH_TO(graph, eid) == IGRAPH_TO(graph, next_eid) &&
+                                IGRAPH_FROM(graph, eid) == IGRAPH_FROM(graph, next_eid);
+        }
+    } else {
+        igraph_eit_t eit;
+
+        IGRAPH_CHECK(igraph_eit_create(graph, es, &eit));
+        IGRAPH_FINALLY(igraph_eit_destroy, &eit);
+
+        IGRAPH_CHECK(igraph_vector_bool_resize(res, IGRAPH_EIT_SIZE(eit)));
+
+        for (igraph_int_t i = 0; !IGRAPH_EIT_END(eit); i++, IGRAPH_EIT_NEXT(eit)) {
+            const igraph_int_t eid = IGRAPH_EIT_GET(eit);
+            igraph_int_t begin, end;
+            find_parallel_edges(graph, eid, &begin, &end);
+            /* The last one of the parallel edges has the lowest ID. */
+            VECTOR(*res)[i] = eid != oi[end - 1];
+        }
+
+        igraph_eit_destroy(&eit);
+        IGRAPH_FINALLY_CLEAN(1);
+    }
+
+    return IGRAPH_SUCCESS;
+}
+
+/**
+ * \function igraph_count_multiple
+ * \brief The multiplicity of some edges in a graph.
+ *
+ * An edge is called a multiple edge when there are one or more other
+ * edges between the same two vertices. The multiplicity of an edge
+ * is the number of edges between its endpoints.
+ *
+ * \param graph The input graph.
+ * \param res Pointer to a vector, the result will be stored
+ *        here. It will be resized as needed.
+ * \param es The edges to check. Supply \ref igraph_ess_all() if you want
+ *        to check all edges.
+ * \return Error code.
+ *
+ * \sa \ref igraph_count_multiple_1() if you only need the multiplicity of a
+ * single edge; \ref igraph_has_multiple() if you are only interested in whether
+ * the graph has at least one edge with multiplicity greater than one;
+ * \ref igraph_simplify() to ensure that the graph has no multiple edges.
+ *
+ * Time complexity: O(|V| + |E|) when checking all edges with
+ * <code>igraph_ess_all(IGRAPH_EDGEORDER_ID)</code>. Otherwise at most O(k d), plus the
+ * time needed to create an edge iterator from \p es, where k is the number of edges
+ * to check and d is the largest degree (out-degree in directed graphs) of the
+ * vertices at the tail of the edges.
+ */
+igraph_error_t igraph_count_multiple(const igraph_t *graph, igraph_vector_int_t *res,
+                                     igraph_es_t es) {
+    if (igraph_es_is_all(&es)) {
+        const igraph_int_t ecount = igraph_ecount(graph);
+        const igraph_int_t *oi = VECTOR(graph->oi);
+
+        IGRAPH_CHECK(igraph_vector_int_resize(res, ecount));
+
+        /* Parallel edges are adjacent in 'oi'. Process one group at a time. */
+        for (igraph_int_t begin = 0, end; begin < ecount; begin = end) {
+            const igraph_int_t from = IGRAPH_FROM(graph, oi[begin]);
+            const igraph_int_t to = IGRAPH_TO(graph, oi[begin]);
+
+            end = begin + 1;
+            while (end < ecount &&
+                   IGRAPH_TO(graph, oi[end]) == to && IGRAPH_FROM(graph, oi[end]) == from) {
+                end++;
+            }
+
+            for (igraph_int_t i = begin; i < end; i++) {
+                VECTOR(*res)[oi[i]] = end - begin;
+            }
+        }
+    } else {
+        igraph_eit_t eit;
+
+        IGRAPH_CHECK(igraph_eit_create(graph, es, &eit));
+        IGRAPH_FINALLY(igraph_eit_destroy, &eit);
+
+        IGRAPH_CHECK(igraph_vector_int_resize(res, IGRAPH_EIT_SIZE(eit)));
+
+        for (igraph_int_t i = 0; !IGRAPH_EIT_END(eit); i++, IGRAPH_EIT_NEXT(eit)) {
+            igraph_int_t begin, end;
+            find_parallel_edges(graph, IGRAPH_EIT_GET(eit), &begin, &end);
+            VECTOR(*res)[i] = end - begin;
+        }
+
+        igraph_eit_destroy(&eit);
+        IGRAPH_FINALLY_CLEAN(1);
+    }
+
+    return IGRAPH_SUCCESS;
+}
+
+/**
+ * \function igraph_count_multiple_1
+ * \brief The multiplicity of a single edge in a graph.
+ *
+ * \param graph The input graph.
+ * \param res Pointer to an integer, the result will be stored here.
+ * \param eid The ID of the edge to check.
+ * \return Error code.
+ *
+ * \sa \ref igraph_count_multiple() if you need the multiplicity of multiple
+ * edges; \ref igraph_has_multiple() if you are only interested in whether the
+ * graph has at least one edge with multiplicity greater than one;
+ * \ref igraph_simplify() to ensure that the graph has no multiple edges.
+ *
+ * Time complexity: at most O(d), where d is the out-degree of the tail of the edge.
+ */
+igraph_error_t igraph_count_multiple_1(const igraph_t *graph, igraph_int_t *res,
+                                       igraph_int_t eid) {
+    igraph_int_t begin, end;
+
+    if (eid < 0 || eid >= igraph_ecount(graph)) {
+        IGRAPH_ERROR("Edge ID out of range.", IGRAPH_EINVEID);
+    }
+
+    find_parallel_edges(graph, eid, &begin, &end);
+    *res = end - begin;
 
     return IGRAPH_SUCCESS;
 }
