@@ -202,6 +202,15 @@ IGRAPH_EXPORT igraph_error_t igraph_centralization_eigenvector_centrality_tmax(c
                                                                                igraph_neimode_t mode,
                                                                                igraph_real_t *res);
 
+/* -------------------------------------------------- */
+/* K-Cores and K-Truss                                */
+/* -------------------------------------------------- */
+
+IGRAPH_EXPORT igraph_error_t igraph_coreness(
+    const igraph_t *graph, igraph_vector_int_t *cores, igraph_neimode_t mode);
+IGRAPH_EXPORT igraph_error_t igraph_trussness(
+    const igraph_t* graph, igraph_vector_int_t* trussness);
+
 IGRAPH_END_C_DECLS
 
 #endif

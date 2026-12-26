@@ -24,7 +24,6 @@
 #include "igraph_constants.h"
 #include "igraph_datatype.h"
 #include "igraph_error.h"
-#include "igraph_graphicality.h"
 #include "igraph_types.h"
 #include "igraph_vector_list.h"
 #include "igraph_vector_ptr.h"

@@ -35,6 +35,8 @@ IGRAPH_BEGIN_C_DECLS
 /* Components                                         */
 /* -------------------------------------------------- */
 
+IGRAPH_EXPORT igraph_error_t igraph_subcomponent(const igraph_t *graph, igraph_vector_int_t *res, igraph_int_t vid,
+                                      igraph_neimode_t mode);
 IGRAPH_EXPORT igraph_error_t igraph_connected_components(const igraph_t *graph, igraph_vector_int_t *membership,
                                   igraph_vector_int_t *csize, igraph_int_t *no,
                                   igraph_connectedness_t mode);

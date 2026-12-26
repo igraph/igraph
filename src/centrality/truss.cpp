@@ -25,7 +25,7 @@
 
 */
 
-#include "igraph_community.h"
+#include "igraph_centrality.h"
 
 #include "igraph_adjlist.h"
 #include "igraph_error.h"

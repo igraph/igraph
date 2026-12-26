@@ -92,9 +92,6 @@ IGRAPH_EXPORT igraph_error_t igraph_minimum_spanning_tree(
 IGRAPH_EXPORT igraph_error_t igraph_random_spanning_tree(const igraph_t *graph, igraph_vector_int_t *res,
                                               igraph_int_t vid);
 
-IGRAPH_EXPORT igraph_error_t igraph_subcomponent(const igraph_t *graph, igraph_vector_int_t *res, igraph_int_t vid,
-                                      igraph_neimode_t mode);
-
 IGRAPH_EXPORT igraph_error_t igraph_unfold_tree(const igraph_t *graph, igraph_t *tree,
                                      igraph_neimode_t mode, const igraph_vector_int_t *roots,
                                      igraph_vector_int_t *vertex_index);
