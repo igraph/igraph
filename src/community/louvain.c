@@ -29,6 +29,7 @@
 #include "igraph_random.h"
 
 #include "core/interruption.h"
+#include "graph/internal.h"
 
 /* Structure storing a community */
 typedef struct {
@@ -664,7 +665,7 @@ igraph_error_t igraph_community_multilevel(const igraph_t *graph,
     }
 
     /* Make a copy of the original graph, we will do the merges on the copy */
-    IGRAPH_CHECK(igraph_copy(&g, graph));
+    IGRAPH_CHECK(igraph_i_copy_no_attributes(&g, graph));
     IGRAPH_FINALLY(igraph_destroy, &g);
 
     if (weights) {
