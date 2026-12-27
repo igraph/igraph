@@ -66,10 +66,10 @@ private:
     void fineAdd( Node &N );
 
     // new dynamic variables -- SBM
-    float (*fall_off)[RADIUS * 2 + 1];
-    float (*Density)[GRID_SIZE];
+    float (*fall_off)[RADIUS * 2 + 1] = nullptr;
+    float (*Density)[GRID_SIZE] = nullptr;
     // vector rather than deque, as empty deques use much memory in libstdc++
-    std::vector<Node>* Bins;
+    std::vector<Node>* Bins = nullptr;
 
     // old static variables
     //float fall_off[RADIUS*2+1][RADIUS*2+1];
