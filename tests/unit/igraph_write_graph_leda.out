@@ -118,11 +118,11 @@ double
 -2
 # Vertices
 5
-|{false|}
-|{true|}
-|{false|}
-|{true|}
-|{false|}
+|{false}|
+|{true}|
+|{false}|
+|{true}|
+|{false}|
 # Edges
 5
 1 2 0 |{123456789}|
@@ -130,4 +130,34 @@ double
 2 3 0 |{123456790}|
 3 4 0 |{123456791}|
 4 5 0 |{123456792}|
+===
+LEDA.GRAPH
+void
+bool
+-1
+# Vertices
+3
+|{}|
+|{}|
+|{}|
+# Edges
+3
+1 2 3 |{false}|
+2 1 2 |{true}|
+3 1 0 |{true}|
+===
+LEDA.GRAPH
+bool
+bool
+-1
+# Vertices
+3
+|{true}|
+|{false}|
+|{false}|
+# Edges
+3
+1 2 3 |{false}|
+2 1 2 |{true}|
+3 1 0 |{true}|
 ===

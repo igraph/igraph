@@ -106,6 +106,22 @@ int main(void) {
     printf("===\n");
     igraph_destroy(&g);
 
+    /* Saving directed graph with boolean edge attributes, without and with boolean vertex attributes */
+    igraph_small(&g, 3, IGRAPH_DIRECTED,
+                 2,0, 0,1, 1,0,
+                 -1);
+    SETEAB(&g, "eb", 0, true);
+    SETEAB(&g, "eb", 1, false);
+    SETEAB(&g, "eb", 2, true);
+    SETVAB(&g, "vb", 0, true);
+    SETVAB(&g, "vb", 1, false);
+    SETVAB(&g, "vb", 2, false);
+    igraph_write_graph_leda(&g, stdout, NULL, "eb");
+    printf("===\n");
+    igraph_write_graph_leda(&g, stdout, "vb", "eb");
+    printf("===\n");
+    igraph_destroy(&g);
+
     VERIFY_FINALLY_STACK();
 
     return 0;
