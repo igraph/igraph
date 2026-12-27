@@ -446,7 +446,7 @@ igraph_error_t igraph_dominator_tree(const igraph_t *graph,
 
     igraph_int_t no_of_nodes = igraph_vcount(graph);
 
-    igraph_adjlist_t succ, pred;
+    igraph_adjlist_t pred;
     igraph_vector_int_t parent;
     igraph_vector_int_t semi;    /* +1 always */
     igraph_vector_int_t vertex;   /* +1 always */
@@ -489,8 +489,6 @@ igraph_error_t igraph_dominator_tree(const igraph_t *graph,
     IGRAPH_VECTOR_INT_INIT_FINALLY(&ancestor, no_of_nodes);
     IGRAPH_CHECK(igraph_vector_int_init_range(&label, 0, no_of_nodes));
     IGRAPH_FINALLY(igraph_vector_int_destroy, &label);
-    IGRAPH_CHECK(igraph_adjlist_init(graph, &succ, mode, IGRAPH_LOOPS_ONCE, IGRAPH_MULTIPLE));
-    IGRAPH_FINALLY(igraph_adjlist_destroy, &succ);
     IGRAPH_CHECK(igraph_adjlist_init(graph, &pred, invmode, IGRAPH_LOOPS_ONCE, IGRAPH_MULTIPLE));
     IGRAPH_FINALLY(igraph_adjlist_destroy, &pred);
     IGRAPH_CHECK(igraph_i_dbucket_init(&bucket, no_of_nodes));
@@ -577,13 +575,12 @@ igraph_error_t igraph_dominator_tree(const igraph_t *graph,
 
     igraph_i_dbucket_destroy(&bucket);
     igraph_adjlist_destroy(&pred);
-    igraph_adjlist_destroy(&succ);
     igraph_vector_int_destroy(&label);
     igraph_vector_int_destroy(&ancestor);
     igraph_vector_int_destroy(&vertex);
     igraph_vector_int_destroy(&semi);
     igraph_vector_int_destroy(&parent);
-    IGRAPH_FINALLY_CLEAN(8);
+    IGRAPH_FINALLY_CLEAN(7);
 
     if (domtree) {
         igraph_vector_int_t edges;
