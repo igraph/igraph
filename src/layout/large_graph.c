@@ -43,44 +43,69 @@ static void igraph_i_norm2d(igraph_real_t *x, igraph_real_t *y) {
  *
  * </para><para>
  * This is a layout generator similar to the Large Graph Layout
- * algorithm and program (https://lgl.sourceforge.net/). But unlike LGL, this
- * version uses a Fruchterman-Reingold style simulated annealing
- * algorithm for placing the vertices. The speedup is achieved by
- * placing the vertices on a grid and calculating the repulsion only
- * for vertices which are closer to each other than a limit.
+ * algorithm and program (https://lgl.sourceforge.net/). It is a force-directed
+ * algorithm, but uses the forces of the Fruchterman-Reingold algorithm instead
+ * of those of LGL. To make it fast on large graphs, vertices are placed on a
+ * grid, and repulsion is calculated only between vertices that are close to each
+ * other.
+ *
+ * </para><para>
+ * The layout is built in steps. The root vertex is placed first, its neighbors
+ * are added in the first step, its second neighbors in the second step, and so
+ * on. In each step, the positions of all vertices placed so far are refined in
+ * up to \p maxiter iterations.
+ *
+ * </para><para>
+ * The equilibrium edge length, i.e. the distance of two connected vertices when no
+ * other forces are acting on them, is about <code>sqrt(area / |V|)</code>, where
+ * |V| is the number of vertices. With the recommended \p area, this is
+ * <code>sqrt(|V|)</code>.
+ *
+ * </para><para>
+ * This layout works best for large sparse graphs with a tree-like or spatial
+ * structure, such as trees, meshes, road networks and power grids. For dense
+ * graphs, and for graphs with many high-degree vertices,
+ * \ref igraph_layout_fruchterman_reingold() or \ref igraph_layout_drl() may give
+ * better results.
  *
  * \param graph The (initialized) graph object to place. It must be connected;
  *   disconnected graphs are not handled by the algorithm.
  * \param res Pointer to an initialized matrix object to hold the
  *   result. It will be resized if needed.
- * \param maxiter The maximum number of cooling iterations to perform
- *   for each layout step. A reasonable default is 150.
- * \param maxdelta The maximum length of the move allowed for a vertex
- *   in a single iteration. A reasonable default is the number of
- *   vertices.
- * \param area This parameter gives the area of the square on which
- *   the vertices will be placed. A reasonable default value is the
- *   number of vertices squared.
- * \param coolexp The cooling exponent. A reasonable default value is
- *   1.5.
- * \param repulserad Determines the radius at which vertex-vertex
- *   repulsion cancels out attraction of adjacent vertices. A
- *   reasonable default value is \p area times the number of vertices.
- * \param cellsize The size of the grid cells, one side of the
- *   square. A reasonable default value is the fourth root of
- *   \p area (or the square root of the number of vertices if \p area
- *   is also left at its default value).
- * \param root The root vertex, this is placed first, its neighbors
- *   in the first iteration, second neighbors in the second, etc. If
- *   negative then a random vertex is chosen.
+ * \param maxiter The maximum number of iterations in each step. A reasonable
+ *   default is 150. The running time is roughly proportional to this value.
+ * \param maxdelta The maximum distance a vertex may move in the first iteration
+ *   of each step. The limit then decreases towards zero over successive
+ *   iterations, at a rate set by \p coolexp. A reasonable default is
+ *   <code>2 * sqrt(area / |V|)</code>, twice the equilibrium edge length.
+ *   Much larger values tend to produce tangled layouts.
+ * \param area The nominal area of the layout, which sets its scale. Vertices may
+ *   be placed outside of this area. A reasonable default is
+ *   <code>|V|^2</code>. When changing it, adjust \p maxdelta, \p repulserad and
+ *   \p cellsize as recommended, otherwise the layout may be poor or slow to
+ *   compute.
+ * \param coolexp The cooling exponent. In iteration \c i of each step, counting
+ *   from zero, vertices may move at most a distance of
+ *   <code>maxdelta * (1 - i / maxiter)^coolexp</code>. Must be positive.
+ *   A reasonable default is 1.5.
+ * \param repulserad The repulsion between two vertices drops to zero at a
+ *   distance equal to the cube root of this value. A reasonable default is
+ *   <code>area * |V|</code>. This parameter usually has little effect, as
+ *   \p cellsize limits the repulsion to much shorter distances.
+ * \param cellsize The side length of the square grid cells. Vertices repel each
+ *   other only if they are closer than this. A reasonable default is
+ *   <code>1.5 * sqrt(area / |V|)</code>, 1.5 times the equilibrium edge
+ *   length. Values up to about twice as large can improve the layout of trees,
+ *   but increase the running time.
+ * \param root The root vertex, from which the layout is built up. If negative,
+ *   a random vertex is chosen.
  * \return Error code.
  *
  * Added in version 0.2.</para><para>
  *
- * Time complexity: ideally O(dia*maxiter*(|V|+|E|)), |V| is the number
- * of vertices,
- * dia is the diameter of the graph, worst case complexity is still
- * O(dia*maxiter*(|V|^2+|E|)), this is the case when all vertices happen to be
+ * Time complexity: ideally O(dia*maxiter*(|V|+|E|)), where |V| is the number
+ * of vertices, |E| is the number of edges and dia is the diameter of the graph.
+ * The worst case is O(dia*maxiter*(|V|^2+|E|)), when all vertices happen to be
  * in the same grid cell.
  */
 igraph_error_t igraph_layout_lgl(const igraph_t *graph, igraph_matrix_t *res,
