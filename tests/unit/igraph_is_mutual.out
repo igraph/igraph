@@ -13,4 +13,11 @@ Same graph, selecting edge 4:
 Same graph, but undirected:
 1 1 1 1 1 1 1 1 1
 
+All edges in ID, FROM and TO order:
+1 0 1
+
+1 1 0
+
+1 1 0
+
 Edge out of range.

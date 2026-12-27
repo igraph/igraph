@@ -30,7 +30,7 @@ void call_and_print(igraph_t *graph, igraph_es_t es, igraph_bool_t loops) {
 
 
 int main(void) {
-    igraph_t g_0, g_lm, g_lmu;
+    igraph_t g_0, g_lm, g_lmu, g_order;
     igraph_vector_bool_t result;
 
     igraph_vector_bool_init(&result, 0);
@@ -38,6 +38,7 @@ int main(void) {
     igraph_small(&g_0, 0, 0, -1);
     igraph_small(&g_lm, 6, 1, 0,1, 0,2, 1,1, 1,3, 2,0, 2,0, 2,3, 3,4, 3,4, -1);
     igraph_small(&g_lmu, 6, 0, 0,1, 0,2, 1,1, 1,3, 2,0, 2,0, 2,3, 3,4, 3,4, -1);
+    igraph_small(&g_order, 4, IGRAPH_DIRECTED, 0,1, 2,3, 1,0, -1);
 
     printf("No vertices:\n");
     call_and_print(&g_0, igraph_ess_all(IGRAPH_EDGEORDER_ID), IGRAPH_LOOPS);
@@ -54,6 +55,12 @@ int main(void) {
     printf("Same graph, but undirected:\n");
     call_and_print(&g_lmu, igraph_ess_all(IGRAPH_EDGEORDER_ID), IGRAPH_LOOPS);
 
+    /* Results must be in the order in which the selector lists the edges. */
+    printf("All edges in ID, FROM and TO order:\n");
+    call_and_print(&g_order, igraph_ess_all(IGRAPH_EDGEORDER_ID), IGRAPH_LOOPS);
+    call_and_print(&g_order, igraph_ess_all(IGRAPH_EDGEORDER_FROM), IGRAPH_LOOPS);
+    call_and_print(&g_order, igraph_ess_all(IGRAPH_EDGEORDER_TO), IGRAPH_LOOPS);
+
     VERIFY_FINALLY_STACK();
 
     printf("Edge out of range.\n");
@@ -62,6 +69,7 @@ int main(void) {
     igraph_destroy(&g_0);
     igraph_destroy(&g_lm);
     igraph_destroy(&g_lmu);
+    igraph_destroy(&g_order);
     igraph_vector_bool_destroy(&result);
 
     VERIFY_FINALLY_STACK();

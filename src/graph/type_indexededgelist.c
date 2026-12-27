@@ -2314,6 +2314,106 @@ static igraph_bool_t cached_as(const igraph_t *graph, igraph_cached_property_t p
 }
 
 /**
+ * \function igraph_is_mutual
+ * \brief Checks whether some edges of a directed graph are mutual.
+ *
+ * An (A,B) non-loop directed edge is mutual if the graph contains
+ * the (B,A) edge too. Whether directed self-loops are considered mutual
+ * is controlled by the \p loops parameter.
+ *
+ * </para><para>
+ * An undirected graph only has mutual edges, by definition.
+ *
+ * </para><para>
+ * Edge multiplicity is not considered here, e.g. if there are two
+ * (A,B) edges and one (B,A) edge, then all three are considered to be
+ * mutual.
+ *
+ * \param graph The input graph.
+ * \param res Pointer to an initialized vector, the result is stored
+ *        here.
+ * \param es The sequence of edges to check. Supply
+ *        \ref igraph_ess_all() to check all edges.
+ * \param loops Boolean, whether to consider directed self-loops
+ *        to be mutual.
+ * \return Error code.
+ *
+ * \sa \ref igraph_has_mutual() to check if a graph has any mutual edges;
+ * \ref igraph_is_reciprocal() to check if all edges are reciprocated.
+ *
+ * Time complexity: O(|V| + |E|) when checking all edges with
+ * <code>igraph_ess_all(IGRAPH_EDGEORDER_ID)</code>. Otherwise O(k log(d)), plus the
+ * time needed to create an edge iterator from \p es, where k is the number of edges
+ * to check and d is the largest degree of their endpoints.
+ */
+igraph_error_t igraph_is_mutual(const igraph_t *graph, igraph_vector_bool_t *res,
+                                igraph_es_t es, igraph_bool_t loops) {
+
+    if (igraph_is_directed(graph) && igraph_es_is_all(&es)) {
+        const igraph_int_t vcount = igraph_vcount(graph);
+
+        IGRAPH_CHECK(igraph_vector_bool_resize(res, igraph_ecount(graph)));
+        igraph_vector_bool_null(res);
+
+        /* The 'oi' index lists the out-edges of each vertex sorted by target, and 'ii'
+         * lists the in-edges of each vertex sorted by source. An out-edge of 'vid' is
+         * mutual if its target is also present in the in-list of 'vid'. */
+        for (igraph_int_t vid = 0; vid < vcount; vid++) {
+            const igraph_int_t out_end = VECTOR(graph->os)[vid + 1];
+            const igraph_int_t in_end = VECTOR(graph->is)[vid + 1];
+            igraph_int_t out_pos = VECTOR(graph->os)[vid];
+            igraph_int_t in_pos = VECTOR(graph->is)[vid];
+
+            while (out_pos < out_end && in_pos < in_end) {
+                const igraph_int_t out_edge = VECTOR(graph->oi)[out_pos];
+                const igraph_int_t out_nei = IGRAPH_TO(graph, out_edge);
+                const igraph_int_t in_nei = IGRAPH_FROM(graph, VECTOR(graph->ii)[in_pos]);
+                if (out_nei < in_nei) {
+                    out_pos++;
+                } else if (out_nei > in_nei) {
+                    in_pos++;
+                } else {
+                    /* Do not advance 'in_pos', as the next out-edge may be parallel to this one. */
+                    VECTOR(*res)[out_edge] = out_nei != vid || loops;
+                    out_pos++;
+                }
+            }
+        }
+    } else {
+        igraph_eit_t eit;
+
+        IGRAPH_CHECK(igraph_eit_create(graph, es, &eit));
+        IGRAPH_FINALLY(igraph_eit_destroy, &eit);
+
+        IGRAPH_CHECK(igraph_vector_bool_resize(res, IGRAPH_EIT_SIZE(eit)));
+
+        if (! igraph_is_directed(graph)) {
+            /* In undirected graphs, all edges are considered mutual. */
+            igraph_vector_bool_fill(res, true);
+        } else {
+            for (igraph_int_t i = 0; !IGRAPH_EIT_END(eit); i++, IGRAPH_EIT_NEXT(eit)) {
+                const igraph_int_t eid = IGRAPH_EIT_GET(eit);
+                const igraph_int_t from = IGRAPH_FROM(graph, eid);
+                const igraph_int_t to = IGRAPH_TO(graph, eid);
+
+                if (from == to) {
+                    VECTOR(*res)[i] = loops;
+                } else {
+                    igraph_int_t reverse_eid;
+                    IGRAPH_CHECK(igraph_get_eid(graph, &reverse_eid, to, from, IGRAPH_DIRECTED, /*error=*/ false));
+                    VECTOR(*res)[i] = reverse_eid >= 0;
+                }
+            }
+        }
+
+        igraph_eit_destroy(&eit);
+        IGRAPH_FINALLY_CLEAN(1);
+    }
+
+    return IGRAPH_SUCCESS;
+}
+
+/**
  * \function igraph_has_mutual
  * \brief Checks whether a directed graph has any mutual edges.
  *
