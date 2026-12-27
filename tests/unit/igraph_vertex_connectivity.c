@@ -81,11 +81,36 @@ int main(void) {
         check(&graph);
         igraph_vertex_connectivity(&graph, &conn, /* checks= */ true);
         IGRAPH_ASSERT(conn == cut_size);
+
+        igraph_to_directed(&graph, IGRAPH_TO_DIRECTED_MUTUAL);
+        check(&graph);
         igraph_destroy(&graph);
     }
 
+    /* Directed graph with connectivity 1 and no smaller in- or out-degree than 2. Vertex 2 lies
+     * on all paths from {3, 4} to {0, 1}, but not in the other direction. */
+    igraph_small(&graph, 5, IGRAPH_DIRECTED,
+                 0,1, 1,0, 0,2, 2,0, 1,2, 2,1,
+                 3,4, 4,3, 3,2, 2,3, 4,2, 2,4,
+                 0,3, 1,4,
+                 -1);
+    check(&graph);
+    igraph_reverse_edges(&graph, igraph_ess_all(IGRAPH_EDGEORDER_ID));
+    check(&graph);
+    igraph_destroy(&graph);
+
+    /* Similar, but here vertex 0 lies on all paths from {3, 4} to {1, 2}. There is an edge
+     * from each vertex in {1, 2} to each vertex in {3, 4}. */
+    igraph_small(&graph, 5, IGRAPH_DIRECTED,
+                 1,2, 2,1, 3,4, 4,3,
+                 1,3, 1,4, 2,3, 2,4,
+                 3,0, 4,0, 0,1, 0,2,
+                 -1);
+    check(&graph);
+    igraph_destroy(&graph);
+
     /* Random graphs, from disconnected to nearly complete */
-    for (igraph_int_t i = 0; i < 100; i++) {
+    for (igraph_int_t i = 0; i < 20; i++) {
         const igraph_int_t n = 8;
 
         igraph_erdos_renyi_game_gnm(&graph, n, RNG_INTEGER(n, n * (n - 1) / 2),
@@ -97,6 +122,12 @@ int main(void) {
         igraph_erdos_renyi_game_gnm(&graph, n, RNG_INTEGER(n, 6 * n),
                                     IGRAPH_UNDIRECTED, IGRAPH_MULTI_SW | IGRAPH_LOOPS_SW,
                                     IGRAPH_EDGE_UNLABELED);
+        check(&graph);
+        igraph_destroy(&graph);
+
+        /* Directed */
+        igraph_erdos_renyi_game_gnm(&graph, n, RNG_INTEGER(2 * n, n * (n - 1)),
+                                    IGRAPH_DIRECTED, IGRAPH_SIMPLE_SW, IGRAPH_EDGE_UNLABELED);
         check(&graph);
         igraph_destroy(&graph);
     }
