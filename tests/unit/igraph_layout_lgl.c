@@ -113,6 +113,19 @@ int main(void) {
     igraph_matrix_destroy(&coords);
     igraph_destroy(&g);
 
+    /* Without iterations, the neighbors of the root are on a circle around the root. */
+    igraph_star(&g, 10, IGRAPH_STAR_UNDIRECTED, 0);
+    igraph_matrix_init(&coords, 0, 0);
+    vc = igraph_vcount(&g);
+    igraph_layout_lgl(&g, &coords, 0, vc, vc * vc, 1.5, vc * vc * vc, sqrt(vc), 0);
+    const igraph_real_t radius = hypot(MATRIX(coords, 1, 0), MATRIX(coords, 1, 1));
+    IGRAPH_ASSERT(radius > 0);
+    for (igraph_int_t i = 2; i < 10; i++) {
+        IGRAPH_ASSERT(igraph_almost_equals(hypot(MATRIX(coords, i, 0), MATRIX(coords, i, 1)), radius, 1e-10));
+    }
+    igraph_matrix_destroy(&coords);
+    igraph_destroy(&g);
+
     VERIFY_FINALLY_STACK();
 
     return 0;

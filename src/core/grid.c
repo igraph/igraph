@@ -202,10 +202,6 @@ void igraph_2dgrid_getcenter(const igraph_2dgrid_t *grid,
     *massy = (grid->massy) / (grid->vertices);
 }
 
-igraph_bool_t igraph_2dgrid_in(const igraph_2dgrid_t *grid, igraph_int_t elem) {
-    return VECTOR(grid->next)[elem] != -1;
-}
-
 igraph_real_t igraph_2dgrid_sq_dist(const igraph_2dgrid_t *grid,
                                     igraph_int_t e1, igraph_int_t e2) {
     igraph_real_t x = MATRIX(*grid->coords, e1, 0) - MATRIX(*grid->coords, e2, 0);

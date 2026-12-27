@@ -57,7 +57,6 @@ void igraph_2dgrid_move(igraph_2dgrid_t *grid, igraph_int_t elem,
                         igraph_real_t xc, igraph_real_t yc);
 void igraph_2dgrid_getcenter(const igraph_2dgrid_t *grid,
                              igraph_real_t *massx, igraph_real_t *massy);
-IGRAPH_FUNCATTR_PURE igraph_bool_t igraph_2dgrid_in(const igraph_2dgrid_t *grid, igraph_int_t elem);
 IGRAPH_FUNCATTR_PURE igraph_real_t igraph_2dgrid_sq_dist(const igraph_2dgrid_t *grid,
                                                          igraph_int_t e1, igraph_int_t e2);
 
