@@ -22,7 +22,6 @@
 #include "igraph_interface.h"
 #include "igraph_components.h"
 
-#include "core/grid.h"
 #include "core/interruption.h"
 #include "layout/layout_internal.h"
 
@@ -162,6 +161,146 @@ static igraph_error_t igraph_layout_i_fr(const igraph_t *graph,
     return IGRAPH_SUCCESS;
 }
 
+/* The grid variant of the layout neglects repulsion beyond this distance. */
+#define REPULSION_CUTOFF 2.0
+
+/* Cells are smaller than the cutoff by this factor. With smaller cells, fewer of
+ * the examined vertex pairs are farther than the cutoff. */
+#define CELLS_PER_CUTOFF 3
+
+/* Vertices sorted by grid cell. Coordinates and forces are stored in this order,
+ * so that those of nearby vertices are contiguous in memory. */
+typedef struct {
+    igraph_int_t steps;           /* number of cells along each axis */
+    igraph_vector_int_t start;    /* index of the first vertex of each cell */
+    igraph_vector_int_t cell;     /* the cell of each vertex ID */
+    igraph_vector_int_t order;    /* vertex IDs, sorted by cell */
+    igraph_vector_t x, y, fx, fy; /* coordinates and forces, sorted by cell */
+} fr_cells_t;
+
+static igraph_error_t fr_cells_init(fr_cells_t *cells, igraph_int_t vcount) {
+    cells->steps = floor(sqrt(vcount) * CELLS_PER_CUTOFF / REPULSION_CUTOFF) + 1;
+    IGRAPH_VECTOR_INT_INIT_FINALLY(&cells->start, cells->steps * cells->steps + 1);
+    IGRAPH_VECTOR_INT_INIT_FINALLY(&cells->cell, vcount);
+    IGRAPH_VECTOR_INT_INIT_FINALLY(&cells->order, vcount);
+    IGRAPH_VECTOR_INIT_FINALLY(&cells->x, vcount);
+    IGRAPH_VECTOR_INIT_FINALLY(&cells->y, vcount);
+    IGRAPH_VECTOR_INIT_FINALLY(&cells->fx, vcount);
+    IGRAPH_VECTOR_INIT_FINALLY(&cells->fy, vcount);
+    IGRAPH_FINALLY_CLEAN(7);
+    return IGRAPH_SUCCESS;
+}
+
+static void fr_cells_destroy(fr_cells_t *cells) {
+    igraph_vector_int_destroy(&cells->start);
+    igraph_vector_int_destroy(&cells->cell);
+    igraph_vector_int_destroy(&cells->order);
+    igraph_vector_destroy(&cells->x);
+    igraph_vector_destroy(&cells->y);
+    igraph_vector_destroy(&cells->fx);
+    igraph_vector_destroy(&cells->fy);
+}
+
+/* Row or column of a coordinate. The grid is centered on zero.
+ * Coordinates outside of it are assigned to the outermost cells. */
+static igraph_int_t fr_cells_which(const fr_cells_t *cells, igraph_real_t coord) {
+    const igraph_real_t c = coord * CELLS_PER_CUTOFF / REPULSION_CUTOFF + cells->steps / 2.0;
+    /* The negated comparison ensures that NaN is assigned to a valid cell. */
+    if (!(c > 0)) {
+        return 0;
+    }
+    return c >= cells->steps ? cells->steps - 1 : (igraph_int_t) c;
+}
+
+/* Sorts the vertices by cell, using counting sort. */
+static void fr_cells_update(fr_cells_t *cells, const igraph_matrix_t *pos) {
+    const igraph_int_t vcount = igraph_matrix_nrow(pos);
+    const igraph_int_t cell_count = cells->steps * cells->steps;
+    igraph_int_t *start = VECTOR(cells->start);
+
+    igraph_vector_int_null(&cells->start);
+    for (igraph_int_t v = 0; v < vcount; v++) {
+        const igraph_int_t cell = fr_cells_which(cells, MATRIX(*pos, v, 1)) * cells->steps +
+                                  fr_cells_which(cells, MATRIX(*pos, v, 0));
+        VECTOR(cells->cell)[v] = cell;
+        start[cell]++;
+    }
+    for (igraph_int_t c = 1; c <= cell_count; c++) {
+        start[c] += start[c - 1];
+    }
+    for (igraph_int_t v = vcount - 1; v >= 0; v--) {
+        const igraph_int_t i = --start[ VECTOR(cells->cell)[v] ];
+        VECTOR(cells->order)[i] = v;
+        VECTOR(cells->x)[i] = MATRIX(*pos, v, 0);
+        VECTOR(cells->y)[i] = MATRIX(*pos, v, 1);
+    }
+}
+
+/* Repulsion between the vertex at index i and those at indices from..to-1. */
+static void fr_cells_repulse(fr_cells_t *cells, igraph_int_t i, igraph_int_t from, igraph_int_t to) {
+    const igraph_real_t *x = VECTOR(cells->x), *y = VECTOR(cells->y);
+    igraph_real_t *fx = VECTOR(cells->fx), *fy = VECTOR(cells->fy);
+    const igraph_real_t xi = x[i], yi = y[i];
+    igraph_real_t fxi = 0, fyi = 0;
+
+    for (igraph_int_t j = from; j < to; j++) {
+        igraph_real_t dx = xi - x[j];
+        igraph_real_t dy = yi - y[j];
+        igraph_real_t dlen = dx * dx + dy * dy;
+        while (dlen == 0) {
+            dx = RNG_UNIF(-1e-9, 1e-9);
+            dy = RNG_UNIF(-1e-9, 1e-9);
+            dlen = dx * dx + dy * dy;
+        }
+        /* Multiplying by zero beyond the cutoff is faster than a conditional jump,
+         * which would often be mispredicted. */
+        const igraph_real_t w = (dlen < REPULSION_CUTOFF * REPULSION_CUTOFF) / dlen;
+        dx *= w;
+        dy *= w;
+        fxi += dx;
+        fyi += dy;
+        fx[j] -= dx;
+        fy[j] -= dy;
+    }
+    fx[i] += fxi;
+    fy[i] += fyi;
+}
+
+/* Adds the repulsion between all vertex pairs closer than the cutoff to dispx and dispy. */
+static void fr_cells_repulsion(fr_cells_t *cells, const igraph_matrix_t *pos,
+                               igraph_vector_t *dispx, igraph_vector_t *dispy) {
+    const igraph_int_t vcount = igraph_matrix_nrow(pos);
+    const igraph_int_t steps = cells->steps;
+    const igraph_int_t *start = VECTOR(cells->start);
+
+    fr_cells_update(cells, pos);
+    igraph_vector_null(&cells->fx);
+    igraph_vector_null(&cells->fy);
+
+    /* Consider each pair of cells once: look only at the rest of the current row and
+     * at the next CELLS_PER_CUTOFF rows. Within a row, the vertices are contiguous. */
+    for (igraph_int_t y = 0; y < steps; y++) {
+        const igraph_int_t last_row = y + CELLS_PER_CUTOFF < steps ? y + CELLS_PER_CUTOFF : steps - 1;
+        for (igraph_int_t x = 0; x < steps; x++) {
+            const igraph_int_t cell = y * steps + x;
+            const igraph_int_t left = x > CELLS_PER_CUTOFF ? x - CELLS_PER_CUTOFF : 0;
+            const igraph_int_t right = x + CELLS_PER_CUTOFF < steps ? x + CELLS_PER_CUTOFF : steps - 1;
+            for (igraph_int_t i = start[cell]; i < start[cell + 1]; i++) {
+                fr_cells_repulse(cells, i, i + 1, start[y * steps + right + 1]);
+                for (igraph_int_t row = y + 1; row <= last_row; row++) {
+                    fr_cells_repulse(cells, i, start[row * steps + left], start[row * steps + right + 1]);
+                }
+            }
+        }
+    }
+
+    for (igraph_int_t i = 0; i < vcount; i++) {
+        const igraph_int_t v = VECTOR(cells->order)[i];
+        VECTOR(*dispx)[v] += VECTOR(cells->fx)[i];
+        VECTOR(*dispy)[v] += VECTOR(cells->fy)[i];
+    }
+}
+
 static igraph_error_t igraph_layout_i_grid_fr(
         const igraph_t *graph,
         igraph_matrix_t *res, igraph_bool_t use_seed,
@@ -172,60 +311,29 @@ static igraph_error_t igraph_layout_i_grid_fr(
 
     const igraph_int_t vcount = igraph_vcount(graph);
     const igraph_int_t ecount = igraph_ecount(graph);
-    const igraph_real_t width = sqrt(vcount), height = width;
-    igraph_2dgrid_t grid;
+    fr_cells_t cells;
     igraph_vector_t dispx, dispy;
     igraph_real_t temp = start_temp;
     igraph_real_t difftemp = start_temp / niter;
-    igraph_2dgrid_iterator_t vidit;
-    const igraph_real_t cellsize = 2.0;
 
     if (!use_seed) {
         IGRAPH_CHECK(igraph_i_layout_random_bounded(graph, res, minx, maxx, miny, maxy));
     }
 
-    /* make grid */
-    IGRAPH_CHECK(igraph_2dgrid_init(&grid, res, -width / 2, width / 2, cellsize,
-                                    -height / 2, height / 2, cellsize));
-    IGRAPH_FINALLY(igraph_2dgrid_destroy, &grid);
+    IGRAPH_CHECK(fr_cells_init(&cells, vcount));
+    IGRAPH_FINALLY(fr_cells_destroy, &cells);
 
     IGRAPH_VECTOR_INIT_FINALLY(&dispx, vcount);
     IGRAPH_VECTOR_INIT_FINALLY(&dispy, vcount);
 
     for (igraph_int_t i = 0; i < niter; i++) {
-        igraph_int_t v, u;
-
         IGRAPH_ALLOW_INTERRUPTION();
 
         igraph_vector_null(&dispx);
         igraph_vector_null(&dispy);
 
-        /* place vertices on grid, based on their current positions */
-        igraph_2dgrid_clear(&grid);
-        for (v = 0; v < vcount; v++) {
-            igraph_2dgrid_add2(&grid, v);
-        }
-
         /* repulsion */
-        igraph_2dgrid_reset(&grid, &vidit);
-        while ( (v = igraph_2dgrid_next(&grid, &vidit) - 1) != -1) {
-            while ( (u = igraph_2dgrid_next_nei(&grid, &vidit) - 1) != -1) {
-                igraph_real_t dx = MATRIX(*res, v, 0) - MATRIX(*res, u, 0);
-                igraph_real_t dy = MATRIX(*res, v, 1) - MATRIX(*res, u, 1);
-                igraph_real_t dlen = dx * dx + dy * dy;
-                while (dlen == 0) {
-                    dx = RNG_UNIF(-1e-9, 1e-9);
-                    dy = RNG_UNIF(-1e-9, 1e-9);
-                    dlen = dx * dx + dy * dy;
-                }
-                if (dlen < cellsize * cellsize) {
-                    VECTOR(dispx)[v] += dx / dlen;
-                    VECTOR(dispy)[v] += dy / dlen;
-                    VECTOR(dispx)[u] -= dx / dlen;
-                    VECTOR(dispy)[u] -= dy / dlen;
-                }
-            }
-        }
+        fr_cells_repulsion(&cells, res, &dispx, &dispy);
 
         /* attraction */
         for (igraph_int_t e = 0; e < ecount; e++) {
@@ -242,7 +350,7 @@ static igraph_error_t igraph_layout_i_grid_fr(
         }
 
         /* update */
-        for (v = 0; v < vcount; v++) {
+        for (igraph_int_t v = 0; v < vcount; v++) {
             igraph_real_t dx = VECTOR(dispx)[v] + RNG_UNIF(-1e-9, 1e-9);
             igraph_real_t dy = VECTOR(dispy)[v] + RNG_UNIF(-1e-9, 1e-9);
             igraph_real_t displen = sqrt(dx * dx + dy * dy);
@@ -275,7 +383,7 @@ static igraph_error_t igraph_layout_i_grid_fr(
 
     igraph_vector_destroy(&dispx);
     igraph_vector_destroy(&dispy);
-    igraph_2dgrid_destroy(&grid);
+    fr_cells_destroy(&cells);
     IGRAPH_FINALLY_CLEAN(3);
     return IGRAPH_SUCCESS;
 }

@@ -99,14 +99,6 @@ void igraph_2dgrid_destroy(igraph_2dgrid_t *grid) {
     igraph_vector_int_destroy(&grid->prev);
 }
 
-/* Removes all points from the grid. Their coordinates are not changed. */
-void igraph_2dgrid_clear(igraph_2dgrid_t *grid) {
-    igraph_matrix_int_null(&grid->startidx);
-    grid->massx = 0;
-    grid->massy = 0;
-    grid->vertices = 0;
-}
-
 void igraph_2dgrid_add(igraph_2dgrid_t *grid, igraph_int_t elem,
                        igraph_real_t xc, igraph_real_t yc) {
     igraph_int_t x, y;
@@ -114,29 +106,6 @@ void igraph_2dgrid_add(igraph_2dgrid_t *grid, igraph_int_t elem,
 
     MATRIX(*grid->coords, elem, 0) = xc;
     MATRIX(*grid->coords, elem, 1) = yc;
-
-    /* add to cell */
-    igraph_i_2dgrid_which(grid, xc, yc, &x, &y);
-    first = MATRIX(grid->startidx, x, y);
-    VECTOR(grid->prev)[elem] = 0;
-    VECTOR(grid->next)[elem] = first;
-    if (first != 0) {
-        VECTOR(grid->prev)[first - 1] = elem + 1;
-    }
-    MATRIX(grid->startidx, x, y) = elem + 1;
-
-    grid->massx += xc;
-    grid->massy += yc;
-    grid->vertices += 1;
-}
-
-void igraph_2dgrid_add2(igraph_2dgrid_t *grid, igraph_int_t elem) {
-    igraph_int_t x, y;
-    igraph_int_t first;
-    igraph_real_t xc, yc;
-
-    xc = MATRIX(*grid->coords, elem, 0);
-    yc = MATRIX(*grid->coords, elem, 1);
 
     /* add to cell */
     igraph_i_2dgrid_which(grid, xc, yc, &x, &y);
