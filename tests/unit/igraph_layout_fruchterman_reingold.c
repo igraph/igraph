@@ -17,6 +17,7 @@
 */
 
 #include <igraph.h>
+#include <math.h>
 #include "test_utilities.h"
 
 void make_box(int vertices, float half_size, igraph_vector_t *bounds) {
@@ -122,6 +123,26 @@ int main(void) {
     igraph_destroy(&g);
     destroy_bounds(bounds);
     igraph_vector_destroy(&weights);
+
+    /* With the grid variant, no two vertices should end up in almost the same position. */
+    igraph_vector_int_t dimvector;
+    igraph_vector_int_init_int(&dimvector, 2, 20, 20);
+    igraph_square_lattice(&g, &dimvector, 1, IGRAPH_UNDIRECTED, /*mutual*/ false, /*periodic*/ NULL);
+    igraph_matrix_init(&result, 0, 0);
+    igraph_layout_fruchterman_reingold(&g, &result, /*use_seed*/ false,
+                  /*niter*/ 200, /*start_temp*/ 2, IGRAPH_LAYOUT_GRID,
+                  /*weight*/ NULL, /*minx*/ NULL, /*maxx*/ NULL, /*miny*/ NULL,
+                  /*maxy*/ NULL);
+    const igraph_int_t vcount = igraph_vcount(&g);
+    for (igraph_int_t i = 0; i < vcount; i++) {
+        for (igraph_int_t j = i + 1; j < vcount; j++) {
+            IGRAPH_ASSERT(hypot(MATRIX(result, i, 0) - MATRIX(result, j, 0),
+                                MATRIX(result, i, 1) - MATRIX(result, j, 1)) > 0.1);
+        }
+    }
+    igraph_matrix_destroy(&result);
+    igraph_destroy(&g);
+    igraph_vector_int_destroy(&dimvector);
 
     VERIFY_FINALLY_STACK();
     return 0;
