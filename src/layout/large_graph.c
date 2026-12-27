@@ -1,6 +1,6 @@
 /*
    igraph library.
-   Copyright (C) 2003-2020  The igraph development team
+   Copyright (C) 2003-2026  The igraph development team <igraph@igraph.org>
 
    This program is free software; you can redistribute it and/or modify
    it under the terms of the GNU General Public License as published by
@@ -13,10 +13,7 @@
    GNU General Public License for more details.
 
    You should have received a copy of the GNU General Public License
-   along with this program; if not, write to the Free Software
-   Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA
-   02110-1301 USA
-
+   along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 
 #include "igraph_layout.h"
@@ -31,8 +28,9 @@
 #include "core/interruption.h"
 #include "core/math.h" /* M_PI */
 
+/* Scales the vector (x, y) to unit length. Zero vectors are left unchanged. */
 static void igraph_i_norm2d(igraph_real_t *x, igraph_real_t *y) {
-    igraph_real_t len = sqrt(*x * *x + *y * *y);
+    const igraph_real_t len = sqrt(*x * *x + *y * *y);
     if (len != 0) {
         *x /= len;
         *y /= len;
@@ -55,7 +53,7 @@ static void igraph_i_norm2d(igraph_real_t *x, igraph_real_t *y) {
  *   disconnected graphs are not handled by the algorithm.
  * \param res Pointer to an initialized matrix object to hold the
  *   result. It will be resized if needed.
- * \param maxit The maximum number of cooling iterations to perform
+ * \param maxiter The maximum number of cooling iterations to perform
  *   for each layout step. A reasonable default is 150.
  * \param maxdelta The maximum length of the move allowed for a vertex
  *   in a single iteration. A reasonable default is the number of
@@ -72,31 +70,28 @@ static void igraph_i_norm2d(igraph_real_t *x, igraph_real_t *y) {
  *   square. A reasonable default value is the fourth root of
  *   \p area (or the square root of the number of vertices if \p area
  *   is also left at its default value).
- * \param proot The root vertex, this is placed first, its neighbors
+ * \param root The root vertex, this is placed first, its neighbors
  *   in the first iteration, second neighbors in the second, etc. If
  *   negative then a random vertex is chosen.
  * \return Error code.
  *
  * Added in version 0.2.</para><para>
  *
- * Time complexity: ideally O(dia*maxit*(|V|+|E|)), |V| is the number
+ * Time complexity: ideally O(dia*maxiter*(|V|+|E|)), |V| is the number
  * of vertices,
  * dia is the diameter of the graph, worst case complexity is still
- * O(dia*maxit*(|V|^2+|E|)), this is the case when all vertices happen to be
+ * O(dia*maxiter*(|V|^2+|E|)), this is the case when all vertices happen to be
  * in the same grid cell.
  */
-
 igraph_error_t igraph_layout_lgl(const igraph_t *graph, igraph_matrix_t *res,
-                      igraph_int_t maxit, igraph_real_t maxdelta,
+                      igraph_int_t maxiter, igraph_real_t maxdelta,
                       igraph_real_t area, igraph_real_t coolexp,
                       igraph_real_t repulserad, igraph_real_t cellsize,
-                      igraph_int_t proot) {
+                      igraph_int_t root) {
 
-
-    igraph_int_t no_of_nodes = igraph_vcount(graph);
-    igraph_int_t no_of_edges = igraph_ecount(graph);
-    igraph_int_t root;
-    igraph_int_t no_of_layers, actlayer = 0;
+    const igraph_int_t vcount = igraph_vcount(graph);
+    const igraph_int_t ecount = igraph_ecount(graph);
+    const igraph_real_t epsilon = 1e-5;
     igraph_vector_int_t vids;
     igraph_vector_int_t layers;
     igraph_vector_int_t parents;
@@ -107,10 +102,7 @@ igraph_error_t igraph_layout_lgl(const igraph_t *graph, igraph_matrix_t *res,
     igraph_vector_t forcex;
     igraph_vector_t forcey;
 
-    igraph_real_t frk = sqrt(area / no_of_nodes);
-    igraph_real_t H_n = 0;
-
-    if (no_of_nodes == 0) {
+    if (vcount == 0) {
         /* We skip parameter checks for the null graph, as following the recommendations
          * for parameter choices in the documentation would lead to zero values that are
          * considered invalid in general, but don't cause problems for the null graph. */
@@ -118,9 +110,8 @@ igraph_error_t igraph_layout_lgl(const igraph_t *graph, igraph_matrix_t *res,
         return IGRAPH_SUCCESS;
     }
 
-    /* TODO: is zero okay? */
-    if (maxit < 0) {
-        IGRAPH_ERRORF("Maximum number of iterations must not be negative, got %" IGRAPH_PRId ".", IGRAPH_EINVAL, maxit);
+    if (maxiter < 0) {
+        IGRAPH_ERRORF("Maximum number of iterations must not be negative, got %" IGRAPH_PRId ".", IGRAPH_EINVAL, maxiter);
     }
 
     if (!(maxdelta > 0)) {
@@ -143,7 +134,10 @@ igraph_error_t igraph_layout_lgl(const igraph_t *graph, igraph_matrix_t *res,
         IGRAPH_ERRORF("Cell size must be positive, got %g.", IGRAPH_EINVAL, cellsize);
     }
 
-    IGRAPH_CHECK(igraph_matrix_resize(res, no_of_nodes, 2));
+    const igraph_real_t frk = sqrt(area / vcount);
+    const igraph_real_t radius = sqrt(area / M_PI); /* radius of a disk with the given area */
+
+    IGRAPH_CHECK(igraph_matrix_resize(res, vcount, 2));
 
     /* Note: The LGL paper describes an algorithm that uses weights, and
      * determines the layers by traversing the minimum spanning tree (MST)
@@ -155,79 +149,64 @@ igraph_error_t igraph_layout_lgl(const igraph_t *graph, igraph_matrix_t *res,
      * TODO: If this function is updated to handle weights, it should
      * construct the MST and traverse that instead. */
 
-    /* Determine the root vertex, random pick right now */
-    if (proot < 0) {
-        root = RNG_INTEGER(0, no_of_nodes - 1);
-    } else {
-        root = proot;
+    if (root < 0) {
+        root = RNG_INTEGER(0, vcount - 1);
     }
 
     /* Assign the layers */
     IGRAPH_VECTOR_INT_INIT_FINALLY(&vids, 0);
     IGRAPH_VECTOR_INT_INIT_FINALLY(&layers, 0);
     IGRAPH_VECTOR_INT_INIT_FINALLY(&parents, 0);
-    if (no_of_nodes > 0) {
-        IGRAPH_CHECK(igraph_bfs_simple(graph, root, IGRAPH_ALL, &vids, &layers, &parents));
-    }
-    no_of_layers = igraph_vector_int_size(&layers) - 1;
+    IGRAPH_CHECK(igraph_bfs_simple(graph, root, IGRAPH_ALL, &vids, &layers, &parents));
+    const igraph_int_t layer_count = igraph_vector_int_size(&layers) - 1;
 
-    /* Check whether we have reached all the nodes -- if not, the graph is
+    /* Check whether we have reached all the vertices -- if not, the graph is
      * disconnected */
-    if (no_of_nodes > 0 && igraph_vector_int_min(&parents) <= -2) {
+    if (igraph_vector_int_min(&parents) <= -2) {
         IGRAPH_WARNING("LGL layout does not support disconnected graphs yet.");
     }
 
     IGRAPH_VECTOR_INT_INIT_FINALLY(&edges, 0);
-    IGRAPH_CHECK(igraph_vector_int_reserve(&edges, no_of_edges));
+    IGRAPH_CHECK(igraph_vector_int_reserve(&edges, ecount));
     IGRAPH_VECTOR_INT_INIT_FINALLY(&eids, 0);
-    IGRAPH_BITSET_INIT_FINALLY(&processed, no_of_nodes);
-    IGRAPH_VECTOR_INIT_FINALLY(&forcex, no_of_nodes);
-    IGRAPH_VECTOR_INIT_FINALLY(&forcey, no_of_nodes);
+    IGRAPH_BITSET_INIT_FINALLY(&processed, vcount);
+    IGRAPH_VECTOR_INIT_FINALLY(&forcex, vcount);
+    IGRAPH_VECTOR_INIT_FINALLY(&forcey, vcount);
 
     /* Place the vertices randomly */
     IGRAPH_CHECK(igraph_layout_random(graph, res));
-    igraph_matrix_scale(res, sqrt(area / M_PI));
+    igraph_matrix_scale(res, radius);
 
     /* This is the grid for calculating the vertices near to a given vertex */
     IGRAPH_CHECK(igraph_2dgrid_init(&grid, res,
-                                    -sqrt(area / M_PI), sqrt(area / M_PI), cellsize,
-                                    -sqrt(area / M_PI), sqrt(area / M_PI), cellsize));
+                                    -radius, radius, cellsize,
+                                    -radius, radius, cellsize));
     IGRAPH_FINALLY(igraph_2dgrid_destroy, &grid);
 
     /* Place the root vertex */
     igraph_2dgrid_add(&grid, root, 0, 0);
     IGRAPH_BIT_SET(processed, root);
 
-    for (actlayer = 1; actlayer < no_of_layers; actlayer++) {
+    igraph_real_t H_n = 0; /* harmonic number */
+    for (igraph_int_t actlayer = 1; actlayer < layer_count; actlayer++) {
         H_n += 1.0 / actlayer;
     }
 
-    for (actlayer = 1; actlayer < no_of_layers; actlayer++) {
-
-        igraph_real_t c = 1;
-        igraph_int_t i, j;
-        igraph_real_t massx, massy;
-        igraph_real_t px, py;
-        igraph_real_t sx, sy;
-
-        igraph_int_t it = 0;
-        igraph_real_t epsilon = 10e-6;
-        igraph_real_t maxchange = epsilon + 1;
-        /* igraph_int_t pairs; */
-        igraph_real_t sconst = sqrt(area / M_PI) / H_n;
-        igraph_2dgrid_iterator_t vidit;
-
-        /*     printf("Layer %li:\n", actlayer); */
+    for (igraph_int_t actlayer = 1; actlayer < layer_count; actlayer++) {
+        const igraph_real_t sconst = radius / H_n;
 
         /*-----------------------------------------*/
         /* Step 1: place the next layer on spheres */
         /*-----------------------------------------*/
 
-        j = VECTOR(layers)[actlayer];
-        for (i = VECTOR(layers)[actlayer - 1];
+        igraph_int_t j = VECTOR(layers)[actlayer];
+        for (igraph_int_t i = VECTOR(layers)[actlayer - 1];
              i < VECTOR(layers)[actlayer]; i++) {
 
-            igraph_int_t vid = VECTOR(vids)[i];
+            igraph_real_t massx, massy;
+            igraph_real_t px, py;
+            igraph_real_t sx, sy;
+            const igraph_int_t vid = VECTOR(vids)[i];
             igraph_int_t par = VECTOR(parents)[vid];
 
             if (par < 0) {
@@ -242,8 +221,8 @@ igraph_error_t igraph_layout_lgl(const igraph_t *graph, igraph_matrix_t *res,
             px = MATRIX(*res, vid, 0) - MATRIX(*res, par, 0);
             py = MATRIX(*res, vid, 1) - MATRIX(*res, par, 1);
             igraph_i_norm2d(&px, &py);
-            sx = c * (massx + px) + MATRIX(*res, vid, 0);
-            sy = c * (massy + py) + MATRIX(*res, vid, 1);
+            sx = massx + px + MATRIX(*res, vid, 0);
+            sy = massy + py + MATRIX(*res, vid, 1);
 
             /* The neighbors of 'vid' */
             while (j < VECTOR(layers)[actlayer + 1] && VECTOR(parents)[VECTOR(vids)[j]] == vid) {
@@ -268,15 +247,14 @@ igraph_error_t igraph_layout_lgl(const igraph_t *graph, igraph_matrix_t *res,
         /* Step 2: add the edges of the next layer */
         /*-----------------------------------------*/
 
-        for (j = VECTOR(layers)[actlayer];
-             j < VECTOR(layers)[actlayer + 1]; j++) {
-            igraph_int_t vid = VECTOR(vids)[j];
-            igraph_int_t k;
+        for (igraph_int_t i = VECTOR(layers)[actlayer];
+             i < VECTOR(layers)[actlayer + 1]; i++) {
+            const igraph_int_t vid = VECTOR(vids)[i];
             IGRAPH_ALLOW_INTERRUPTION();
             IGRAPH_CHECK(igraph_incident(graph, &eids, vid, IGRAPH_ALL, IGRAPH_LOOPS));
             const igraph_int_t incident_count = igraph_vector_int_size(&eids);
-            for (k = 0; k < incident_count; k++) {
-                igraph_int_t eid = VECTOR(eids)[k];
+            for (igraph_int_t k = 0; k < incident_count; k++) {
+                const igraph_int_t eid = VECTOR(eids)[k];
                 /* Add each edge only once, when considering its second endpoint. */
                 if (IGRAPH_BIT_TEST(processed, IGRAPH_OTHER(graph, eid, vid))) {
                     igraph_vector_int_push_back(&edges, eid); /* reserved */
@@ -290,25 +268,25 @@ igraph_error_t igraph_layout_lgl(const igraph_t *graph, igraph_matrix_t *res,
         /*-----------------------------------------*/
 
         const igraph_int_t active_edge_count = igraph_vector_int_size(&edges);
-        maxchange = epsilon + 1;
-        while (it < maxit && maxchange > epsilon) {
-            igraph_int_t jj;
-            igraph_real_t t = maxdelta * pow((maxit - it) / (igraph_real_t) maxit, coolexp);
+        igraph_real_t maxchange = IGRAPH_INFINITY;
+        for (igraph_int_t it = 0; it < maxiter && maxchange > epsilon; it++) {
+            /* The maximum allowed movement in this iteration */
+            const igraph_real_t t = maxdelta * pow((maxiter - it) / (igraph_real_t) maxiter, coolexp);
+            igraph_2dgrid_iterator_t vidit;
             igraph_int_t vid, nei;
 
             IGRAPH_PROGRESS("Large graph layout",
-                            100.0 * ((actlayer - 1.0) / (no_of_layers - 1.0) + (it) / (maxit * (no_of_layers - 1.0))),
-                            0);
+                            100.0 * ((actlayer - 1.0) / (layer_count - 1.0) + it / (maxiter * (layer_count - 1.0))),
+                            NULL);
 
-            /* init */
             igraph_vector_null(&forcex);
             igraph_vector_null(&forcey);
             maxchange = 0;
 
             /* attractive "forces" along the edges */
-            for (jj = 0; jj < active_edge_count; jj++) {
-                igraph_int_t from = IGRAPH_FROM(graph, VECTOR(edges)[jj]);
-                igraph_int_t to = IGRAPH_TO(graph, VECTOR(edges)[jj]);
+            for (igraph_int_t i = 0; i < active_edge_count; i++) {
+                const igraph_int_t from = IGRAPH_FROM(graph, VECTOR(edges)[i]);
+                const igraph_int_t to = IGRAPH_TO(graph, VECTOR(edges)[i]);
                 igraph_real_t xd, yd, dist, force;
                 IGRAPH_ALLOW_INTERRUPTION();
                 xd = MATRIX(*res, from, 0) - MATRIX(*res, to, 0);
@@ -326,7 +304,6 @@ igraph_error_t igraph_layout_lgl(const igraph_t *graph, igraph_matrix_t *res,
             }
 
             /* repulsive "forces" of the vertices nearby */
-            /* pairs = 0; */
             igraph_2dgrid_reset(&grid, &vidit);
             while ( (vid = igraph_2dgrid_next(&grid, &vidit) - 1) != -1) {
                 while ( (nei = igraph_2dgrid_next_nei(&grid, &vidit) - 1) != -1) {
@@ -335,11 +312,11 @@ igraph_error_t igraph_layout_lgl(const igraph_t *graph, igraph_matrix_t *res,
                     igraph_real_t dist = sqrt(xd*xd + yd*yd);
                     igraph_real_t force;
                     if (dist < cellsize) {
-                        /* pairs++; */
                         if (dist == 0) {
                             dist = epsilon;
-                        };
-                        xd /= dist; yd /= dist;
+                        }
+                        xd /= dist;
+                        yd /= dist;
                         force = frk * frk * (1.0 / dist - dist * dist / repulserad);
                         VECTOR(forcex)[vid] += xd * force;
                         VECTOR(forcex)[nei] -= xd * force;
@@ -349,18 +326,16 @@ igraph_error_t igraph_layout_lgl(const igraph_t *graph, igraph_matrix_t *res,
                 }
             }
 
-            /*       printf("verties: %li iterations: %li\n",  */
-            /*       VECTOR(layers)[actlayer+1], pairs); */
-
             /* apply the changes */
-            for (jj = 0; jj < VECTOR(layers)[actlayer + 1]; jj++) {
-                igraph_int_t vvid = VECTOR(vids)[jj];
+            for (igraph_int_t i = 0; i < VECTOR(layers)[actlayer + 1]; i++) {
+                const igraph_int_t vvid = VECTOR(vids)[i];
                 igraph_real_t fx = VECTOR(forcex)[vvid];
                 igraph_real_t fy = VECTOR(forcey)[vvid];
                 igraph_real_t ded = sqrt(fx*fx + fy*fy);
                 if (ded > t) {
                     ded = t / ded;
-                    fx *= ded; fy *= ded;
+                    fx *= ded;
+                    fy *= ded;
                 }
                 igraph_2dgrid_move(&grid, vvid, fx, fy);
                 if (fx > maxchange) {
@@ -370,12 +345,11 @@ igraph_error_t igraph_layout_lgl(const igraph_t *graph, igraph_matrix_t *res,
                     maxchange = fy;
                 }
             }
-            it++;
-            /*       printf("%li iterations, maxchange: %f\n", it, (double)maxchange); */
         }
     }
 
-    IGRAPH_PROGRESS("Large graph layout", 100.0, 0);
+    IGRAPH_PROGRESS("Large graph layout", 100.0, NULL);
+
     igraph_vector_int_destroy(&vids);
     igraph_vector_int_destroy(&layers);
     igraph_vector_int_destroy(&parents);
@@ -386,6 +360,6 @@ igraph_error_t igraph_layout_lgl(const igraph_t *graph, igraph_matrix_t *res,
     igraph_vector_destroy(&forcex);
     igraph_vector_destroy(&forcey);
     IGRAPH_FINALLY_CLEAN(9);
-    return IGRAPH_SUCCESS;
 
+    return IGRAPH_SUCCESS;
 }
