@@ -122,8 +122,8 @@
  *      IGRAPH_TO_DIRECTED_MUTUAL method. Then we call
  *      igraph_i_st_vertex_connectivity_directed, see (17).
  * (19) We call igraph_i_vertex_connectivity_directed.
- *      That calls igraph_st_vertex_connectivity for all pairs of
- *      vertices. Back to (17).
+ *      That creates a new graph similarly to (17), and runs the
+ *      maximum flow algorithm for some of the vertex pairs.
  * (20) We call igraph_i_small_vertex_cut. That creates a new graph
  *      similarly to (17), and runs the maximum flow algorithm for
  *      some of the vertex pairs.
@@ -2074,111 +2074,167 @@ igraph_error_t igraph_st_vertex_connectivity(
     return IGRAPH_SUCCESS;
 }
 
+/* If 'source' and 'target' are distinct and there is no edge from 'source' to 'target',
+ * reduces 'conn' to their vertex connectivity, unless it is already smaller. 'split_graph'
+ * is the result of igraph_i_split_vertices(). */
+static igraph_error_t igraph_i_reduce_to_st_vertex_connectivity(
+        const igraph_t *graph, const igraph_t *split_graph,
+        igraph_int_t source, igraph_int_t target,
+        igraph_int_t *conn) {
+
+    igraph_bool_t adjacent;
+    igraph_real_t flow_value;
+
+    IGRAPH_ALLOW_INTERRUPTION();
+
+    if (source == target) {
+        return IGRAPH_SUCCESS;
+    }
+    IGRAPH_CHECK(igraph_are_adjacent(graph, source, target, &adjacent));
+    if (adjacent) {
+        return IGRAPH_SUCCESS;
+    }
+
+    /* The flow goes from the output half of 'source' to the input half of 'target'.
+     * All capacities are 1. */
+    IGRAPH_CHECK(igraph_i_maxflow(
+        split_graph, &flow_value, /* flow= */ NULL, /* cut= */ NULL,
+        /* partition= */ NULL, /* partition2= */ NULL,
+        source, target + igraph_vcount(graph), /* capacity= */ NULL, /* stats= */ NULL));
+
+    if (flow_value < *conn) {
+        *conn = (igraph_int_t) flow_value;
+    }
+
+    return IGRAPH_SUCCESS;
+}
+
+/* Computes the vertex connectivity of a directed graph with at least one vertex.
+ *
+ * 'lower_bound' is a known lower bound for the connectivity. The calculation stops
+ * when it is reached. It may be 0.
+ *
+ * This is the directed version of the method used in igraph_i_small_vertex_cut().
+ * Let v be any vertex and C a minimum cut, i.e. a smallest vertex set whose removal
+ * leaves a graph that is not strongly connected. If v is not in C, then for some other
+ * vertex u, C separates v from u or u from v. If v is in C, then putting back only v
+ * would make the graph strongly connected, as C is minimum. Thus v lies on all paths
+ * from some vertex a to some vertex b. The neighbors of v on such a path show that C
+ * separates an in-neighbor of v from an out-neighbor of v. We choose v so that there
+ * are the fewest such neighbor pairs.
+ */
 static igraph_error_t igraph_i_vertex_connectivity_directed(
         const igraph_t *graph,
+        igraph_int_t lower_bound,
         igraph_int_t *res) {
 
-    igraph_int_t no_of_nodes = igraph_vcount(graph);
-    igraph_int_t no_of_edges;
-    igraph_int_t i, j, k, len;
-    igraph_int_t minconn = no_of_nodes - 1, conn = 0;
-    igraph_t split_graph;
-    igraph_vector_t capacity;
-    igraph_bool_t done;
-    igraph_int_t dummy_num_connections;
-    igraph_vector_int_t incs;
-    igraph_real_t real_res;
+    const igraph_int_t vcount = igraph_vcount(graph);
+    igraph_int_t v = 0;
+    igraph_real_t min_pair_count = IGRAPH_INFINITY;
+    igraph_int_t conn = vcount - 1;
+    igraph_vector_int_t in_neis, out_neis;
 
-    /* Create the new graph */
-    IGRAPH_CHECK(igraph_i_split_vertices(graph, &split_graph));
-    IGRAPH_FINALLY(igraph_destroy, &split_graph);
+    IGRAPH_VECTOR_INT_INIT_FINALLY(&in_neis, 0);
+    IGRAPH_VECTOR_INT_INIT_FINALLY(&out_neis, 0);
 
-    /* Create the capacity vector, fill it with ones */
-    no_of_edges = igraph_ecount(&split_graph);
-    IGRAPH_VECTOR_INIT_FINALLY(&capacity, no_of_edges);
-    igraph_vector_fill(&capacity, 1);
+    /* The connectivity is at most the smallest number of in- or out-neighbors. */
+    for (igraph_int_t i = 0; i < vcount; i++) {
+        IGRAPH_CHECK(igraph_neighbors(graph, &in_neis, i, IGRAPH_IN, IGRAPH_NO_LOOPS, IGRAPH_NO_MULTIPLE));
+        IGRAPH_CHECK(igraph_neighbors(graph, &out_neis, i, IGRAPH_OUT, IGRAPH_NO_LOOPS, IGRAPH_NO_MULTIPLE));
 
-    IGRAPH_VECTOR_INT_INIT_FINALLY(&incs, 0);
+        const igraph_int_t in_count = igraph_vector_int_size(&in_neis);
+        const igraph_int_t out_count = igraph_vector_int_size(&out_neis);
+        const igraph_real_t pair_count = (igraph_real_t) in_count * out_count;
 
-    for (i = 0; i < no_of_nodes; i++) {
-        for (j = 0; j < no_of_nodes; j++) {
-            if (i == j) {
-                continue;
+        if (in_count < conn) {
+            conn = in_count;
+        }
+        if (out_count < conn) {
+            conn = out_count;
+        }
+        if (pair_count < min_pair_count) {
+            v = i;
+            min_pair_count = pair_count;
+        }
+    }
+
+    if (conn > lower_bound) {
+        igraph_t split_graph;
+
+        IGRAPH_CHECK(igraph_neighbors(graph, &in_neis, v, IGRAPH_IN, IGRAPH_NO_LOOPS, IGRAPH_NO_MULTIPLE));
+        IGRAPH_CHECK(igraph_neighbors(graph, &out_neis, v, IGRAPH_OUT, IGRAPH_NO_LOOPS, IGRAPH_NO_MULTIPLE));
+
+        IGRAPH_CHECK(igraph_i_split_vertices(graph, &split_graph));
+        IGRAPH_FINALLY(igraph_destroy, &split_graph);
+
+        /* Separate 'v' from all other vertices, and all other vertices from 'v'. */
+        for (igraph_int_t i = 0; i < vcount && conn > lower_bound; i++) {
+            IGRAPH_CHECK(igraph_i_reduce_to_st_vertex_connectivity(graph, &split_graph, v, i, &conn));
+            IGRAPH_CHECK(igraph_i_reduce_to_st_vertex_connectivity(graph, &split_graph, i, v, &conn));
+        }
+
+        /* Separate the in-neighbors of 'v' from its out-neighbors. */
+        const igraph_int_t in_count = igraph_vector_int_size(&in_neis);
+        const igraph_int_t out_count = igraph_vector_int_size(&out_neis);
+        for (igraph_int_t i = 0; i < in_count && conn > lower_bound; i++) {
+            for (igraph_int_t j = 0; j < out_count && conn > lower_bound; j++) {
+                IGRAPH_CHECK(igraph_i_reduce_to_st_vertex_connectivity(
+                    graph, &split_graph, VECTOR(in_neis)[i], VECTOR(out_neis)[j], &conn));
             }
+        }
 
-            IGRAPH_ALLOW_INTERRUPTION();
+        igraph_destroy(&split_graph);
+        IGRAPH_FINALLY_CLEAN(1);
+    }
 
-            /* Check for easy cases */
-            IGRAPH_CHECK(igraph_i_st_vertex_connectivity_check_errors(
-                             graph, &conn, i, j, IGRAPH_VCONN_NEI_NUMBER_OF_NODES, &done,
-                             &dummy_num_connections
-                         ));
+    *res = conn;
 
-            /* 'done' will be set to true if the two vertices are already
-             * connected, and in this case 'res' will be set to the number of
-             * nodes-1.
-             *
-             * Also, since we used IGRAPH_VCONN_NEI_NUMBER_OF_NODES,
-             * dummy_num_connections will always be zero, no need to deal with
-             * it */
-            IGRAPH_ASSERT(dummy_num_connections == 0);
+    igraph_vector_int_destroy(&out_neis);
+    igraph_vector_int_destroy(&in_neis);
+    IGRAPH_FINALLY_CLEAN(2);
 
-            if (!done) {
-                /* "Disable" the edges incident on the input half of the source vertex
-                * and the output half of the target vertex */
-                IGRAPH_CHECK(igraph_incident(&split_graph, &incs, i + no_of_nodes, IGRAPH_ALL, IGRAPH_LOOPS));
-                len = igraph_vector_int_size(&incs);
-                for (k = 0; k < len; k++) {
-                    VECTOR(capacity)[VECTOR(incs)[k]] = 0;
-                }
-                IGRAPH_CHECK(igraph_incident(&split_graph, &incs, j, IGRAPH_ALL, IGRAPH_LOOPS));
-                len = igraph_vector_int_size(&incs);
-                for (k = 0; k < len; k++) {
-                    VECTOR(capacity)[VECTOR(incs)[k]] = 0;
-                }
+    return IGRAPH_SUCCESS;
+}
 
-                /* Do the maximum flow */
-                IGRAPH_CHECK(igraph_i_maxflow(
-                                 &split_graph, &real_res, NULL, NULL, NULL, NULL,
-                                 i, j + no_of_nodes, &capacity, NULL
-                             ));
+/* Checks if a strongly connected graph has a strong articulation point, i.e. a vertex
+ * whose removal leaves a graph that is not strongly connected. The graph must have
+ * at least two vertices.
+ *
+ * Let r be any vertex. Another vertex is a strong articulation point precisely if it lies
+ * on all paths from r to some third vertex, or on all paths from some third vertex to r.
+ * In other words, if it is an inner vertex of one of the two dominator trees rooted in r.
+ * This does not tell if r itself is a strong articulation point, thus we use two roots.
+ *
+ * Reference:
+ *
+ * G. F. Italiano, L. Laura and F. Santaroni,
+ * Finding strong bridges and strong articulation points in linear time,
+ * Theoretical Computer Science 447, 74-84 (2012).
+ * https://doi.org/10.1016/j.tcs.2011.11.011
+ */
+static igraph_error_t igraph_i_has_strong_articulation_point(
+        const igraph_t *graph, igraph_bool_t *res) {
 
-                /* Restore the capacities */
-                IGRAPH_CHECK(igraph_incident(&split_graph, &incs, i + no_of_nodes, IGRAPH_ALL, IGRAPH_LOOPS));
-                len = igraph_vector_int_size(&incs);
-                for (k = 0; k < len; k++) {
-                    VECTOR(capacity)[VECTOR(incs)[k]] = 1;
-                }
-                IGRAPH_CHECK(igraph_incident(&split_graph, &incs, j, IGRAPH_ALL, IGRAPH_LOOPS));
-                len = igraph_vector_int_size(&incs);
-                for (k = 0; k < len; k++) {
-                    VECTOR(capacity)[VECTOR(incs)[k]] = 1;
-                }
+    const igraph_int_t vcount = igraph_vcount(graph);
+    const igraph_neimode_t modes[] = { IGRAPH_OUT, IGRAPH_IN };
+    igraph_vector_int_t dom;
 
-                conn = (igraph_int_t) real_res;
-            }
+    *res = false;
 
-            if (conn < minconn) {
-                minconn = conn;
-                if (conn == 0) {
+    IGRAPH_VECTOR_INT_INIT_FINALLY(&dom, 0);
+    for (igraph_int_t root = 0; root < 2 && ! *res; root++) {
+        for (igraph_int_t i = 0; i < 2 && ! *res; i++) {
+            IGRAPH_CHECK(igraph_dominator_tree(graph, root, &dom, /* domtree= */ NULL, /* leftout= */ NULL, modes[i]));
+            for (igraph_int_t j = 0; j < vcount; j++) {
+                if (j != root && VECTOR(dom)[j] != root) {
+                    *res = true;
                     break;
                 }
             }
         }
-
-        if (minconn == 0) {
-            break;
-        }
     }
-
-    if (res) {
-        *res = minconn;
-    }
-
-    igraph_vector_int_destroy(&incs);
-    igraph_vector_destroy(&capacity);
-    igraph_destroy(&split_graph);
-    IGRAPH_FINALLY_CLEAN(3);
+    igraph_vector_int_destroy(&dom);
+    IGRAPH_FINALLY_CLEAN(1);
 
     return IGRAPH_SUCCESS;
 }
@@ -2411,16 +2467,17 @@ static igraph_error_t igraph_i_connectivity_checks(
  *    not (strongly) connected then the connectivity is obviously zero. Otherwise
  *    if the minimum degree is 1 then the vertex connectivity is also
  *    1. If the graph is complete, the connectivity is the vertex count
- *    minus one. If a connected undirected graph is not biconnected, the
- *    connectivity is 1. It is a good idea to perform these checks, as they can
- *    be done quickly compared to the connectivity calculation itself.
- *    They were suggested by Peter McMahan, thanks Peter.
+ *    minus one. If a (strongly) connected graph can be disconnected by
+ *    removing a single vertex, the connectivity is 1. It is a good idea to
+ *    perform these checks, as they can be done quickly compared to the
+ *    connectivity calculation itself. They were suggested by Peter McMahan,
+ *    thanks Peter.
  * \return Error code.
  *
- * Time complexity: O((|V| + d^2) F) for undirected graphs and O(|V|^2 F) for
- * directed ones, where |V| is the number of vertices, d is the minimum degree, and
- * F is the time needed for one maximum flow computation, see
- * \ref igraph_maxflow_value().
+ * Time complexity: O((|V| + p) F), where |V| is the number of vertices and F is the
+ * time needed for one maximum flow computation, see \ref igraph_maxflow_value().
+ * For undirected graphs, p is the square of the minimum degree. For directed graphs,
+ * it is the smallest product of the in- and out-degree of a vertex.
  *
  * \sa \ref igraph_st_vertex_connectivity(), \ref igraph_maxflow_value(),
  * and \ref igraph_edge_connectivity().
@@ -2455,29 +2512,33 @@ igraph_error_t igraph_vertex_connectivity(
         if (complete) {
             *res = igraph_vcount(graph) - 1;
             ret = true;
+        } else {
+            /* The graph is connected and not complete. If removing a single vertex
+             * can disconnect it, the connectivity is 1, otherwise it is at least 2. */
+            igraph_bool_t has_cut_vertex;
+            if (igraph_is_directed(graph)) {
+                IGRAPH_CHECK(igraph_i_has_strong_articulation_point(graph, &has_cut_vertex));
+            } else {
+                igraph_bool_t is_biconnected;
+                IGRAPH_CHECK(igraph_is_biconnected(graph, &is_biconnected));
+                has_cut_vertex = !is_biconnected;
+            }
+            if (has_cut_vertex) {
+                *res = 1;
+                ret = true;
+            }
         }
     }
 
     /* Are we done yet? */
     if (!ret) {
+        /* If the above checks were performed, a cut of size 2 is certain to be a minimum
+         * cut. Stopping at this size avoids most maximum flow computations. */
+        const igraph_int_t lower_bound = checks ? 2 : 0;
         if (igraph_is_directed(graph)) {
-            IGRAPH_CHECK(igraph_i_vertex_connectivity_directed(graph, res));
+            IGRAPH_CHECK(igraph_i_vertex_connectivity_directed(graph, lower_bound, res));
         } else {
-            igraph_bool_t is_biconnected = false;
-
-            /* The null graph, the singleton graph and, when performing checks, complete
-             * graphs were already handled above. If a connected graph is not biconnected,
-             * its connectivity is 1. If it is biconnected, then a cut of size 2 is certain
-             * to be a minimum cut. Allowing this size avoids most maximum flow computations. */
-            if (checks) {
-                IGRAPH_CHECK(igraph_is_biconnected(graph, &is_biconnected));
-                if (!is_biconnected) {
-                    *res = 1;
-                    return IGRAPH_SUCCESS;
-                }
-            }
-
-            IGRAPH_CHECK(igraph_i_small_vertex_cut(graph, is_biconnected ? 2 : 0, res, /* cut= */ NULL));
+            IGRAPH_CHECK(igraph_i_small_vertex_cut(graph, lower_bound, res, /* cut= */ NULL));
         }
     }
 
