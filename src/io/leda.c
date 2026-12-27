@@ -198,7 +198,7 @@ igraph_error_t igraph_write_graph_leda(const igraph_t *graph, FILE *outstream,
                          graph, vertex_attr_name, igraph_vss_all(), &values));
 
         for (i = 0; i < no_of_nodes; i++) {
-            CHECK(fprintf(outstream, "|{%s|}\n", VECTOR(values)[i] ? "true" : "false"));
+            CHECK(fprintf(outstream, "|{%s}|\n", VECTOR(values)[i] ? "true" : "false"));
         }
 
         igraph_vector_bool_destroy(&values);
@@ -261,13 +261,13 @@ igraph_error_t igraph_write_graph_leda(const igraph_t *graph, FILE *outstream,
         }
         igraph_strvector_destroy(&values);
         IGRAPH_FINALLY_CLEAN(1);
-    } else if (vertex_attr_type == IGRAPH_ATTRIBUTE_BOOLEAN) {
+    } else if (edge_attr_type == IGRAPH_ATTRIBUTE_BOOLEAN) {
         /* Edges with boolean attributes */
         igraph_vector_bool_t values;
 
         IGRAPH_VECTOR_BOOL_INIT_FINALLY(&values, no_of_edges);
         IGRAPH_CHECK(igraph_i_attribute_get_bool_edge_attr(
-                         graph, vertex_attr_name, igraph_ess_all(IGRAPH_EDGEORDER_ID), &values));
+                         graph, edge_attr_name, igraph_ess_all(IGRAPH_EDGEORDER_ID), &values));
 
         while (!IGRAPH_EIT_END(it)) {
             igraph_int_t eid = IGRAPH_EIT_GET(it);
