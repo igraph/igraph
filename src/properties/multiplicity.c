@@ -22,7 +22,6 @@
 
 #include "igraph_structural.h"
 
-#include "igraph_adjlist.h"
 #include "igraph_interface.h"
 
 /**
@@ -80,84 +79,6 @@ igraph_error_t igraph_is_simple(const igraph_t *graph, igraph_bool_t *res, igrap
     }
 
     *res = true;
-
-    return IGRAPH_SUCCESS;
-}
-
-/**
- * \function igraph_is_mutual
- * \brief Checks whether some edges of a directed graph are mutual.
- *
- * An (A,B) non-loop directed edge is mutual if the graph contains
- * the (B,A) edge too. Whether directed self-loops are considered mutual
- * is controlled by the \p loops parameter.
- *
- * </para><para>
- * An undirected graph only has mutual edges, by definition.
- *
- * </para><para>
- * Edge multiplicity is not considered here, e.g. if there are two
- * (A,B) edges and one (B,A) edge, then all three are considered to be
- * mutual.
- *
- * \param graph The input graph.
- * \param res Pointer to an initialized vector, the result is stored
- *        here.
- * \param es The sequence of edges to check. Supply
- *        \ref igraph_ess_all() to check all edges.
- * \param loops Boolean, whether to consider directed self-loops
- *        to be mutual.
- * \return Error code.
- *
- * Time complexity: O(n log(d)), n is the number of edges supplied, d
- * is the maximum in-degree of the vertices that are targets of the
- * supplied edges. An upper limit of the time complexity is O(n log(|E|)),
- * |E| is the number of edges in the graph.
- */
-igraph_error_t igraph_is_mutual(const igraph_t *graph, igraph_vector_bool_t *res,
-                                igraph_es_t es, igraph_bool_t loops) {
-
-    igraph_eit_t eit;
-    igraph_lazy_adjlist_t adjlist;
-    igraph_int_t i;
-
-    /* How many edges do we have? */
-    IGRAPH_CHECK(igraph_eit_create(graph, es, &eit));
-    IGRAPH_FINALLY(igraph_eit_destroy, &eit);
-    IGRAPH_CHECK(igraph_vector_bool_resize(res, IGRAPH_EIT_SIZE(eit)));
-
-    /* An undirected graph has mutual edges by definition,
-       res is already properly resized */
-    if (! igraph_is_directed(graph)) {
-        igraph_vector_bool_fill(res, true);
-        igraph_eit_destroy(&eit);
-        IGRAPH_FINALLY_CLEAN(1);
-        return IGRAPH_SUCCESS;
-    }
-
-    IGRAPH_CHECK(igraph_lazy_adjlist_init(graph, &adjlist, IGRAPH_OUT, IGRAPH_LOOPS_ONCE, IGRAPH_MULTIPLE));
-    IGRAPH_FINALLY(igraph_lazy_adjlist_destroy, &adjlist);
-
-    for (i = 0; ! IGRAPH_EIT_END(eit); i++, IGRAPH_EIT_NEXT(eit)) {
-        igraph_int_t edge = IGRAPH_EIT_GET(eit);
-        igraph_int_t from = IGRAPH_FROM(graph, edge);
-        igraph_int_t to = IGRAPH_TO(graph, edge);
-
-        if (from == to) {
-            VECTOR(*res)[i] = loops;
-            continue; /* no need to do binsearch for self-loops */
-        }
-
-        /* Check whether there is a to->from edge, search for from in the
-           out-list of to */
-        igraph_vector_int_t *neis = igraph_lazy_adjlist_get(&adjlist, to);
-        IGRAPH_CHECK_OOM(neis, "Failed to query neighbors.");
-        VECTOR(*res)[i] = igraph_vector_int_contains_sorted(neis, from);
-    }
-
-    igraph_lazy_adjlist_destroy(&adjlist);
-    igraph_eit_destroy(&eit);
-    IGRAPH_FINALLY_CLEAN(2);
 
     return IGRAPH_SUCCESS;
 }

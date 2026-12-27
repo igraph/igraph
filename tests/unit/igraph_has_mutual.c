@@ -76,9 +76,12 @@ int main(void) {
     IGRAPH_ASSERT(!has_mutual);
     igraph_destroy(&graph);
 
-    /* Random multigraphs with self-loops, compared with igraph_is_mutual() */
-    igraph_vector_bool_t mutual;
+    /* Random multigraphs with self-loops, compared with igraph_is_mutual().
+     * igraph_is_mutual() uses a different method when all edges are selected with
+     * igraph_ess_all() than with other selectors. Both are tested here. */
+    igraph_vector_bool_t mutual, mutual_all;
     igraph_vector_bool_init(&mutual, 0);
+    igraph_vector_bool_init(&mutual_all, 0);
     igraph_rng_seed(igraph_rng_default(), 42);
     for (igraph_int_t i = 0; i < 200; i++) {
         igraph_erdos_renyi_game_gnm(&graph, RNG_INTEGER(1, 8), RNG_INTEGER(0, 8), IGRAPH_DIRECTED,
@@ -90,12 +93,15 @@ int main(void) {
             if (j % 2 == 0) {
                 igraph_invalidate_cache(&graph);
             }
-            igraph_is_mutual(&graph, &mutual, igraph_ess_all(IGRAPH_EDGEORDER_ID), loops);
+            igraph_is_mutual(&graph, &mutual, igraph_ess_range(0, igraph_ecount(&graph)), loops);
+            igraph_is_mutual(&graph, &mutual_all, igraph_ess_all(IGRAPH_EDGEORDER_ID), loops);
+            IGRAPH_ASSERT(igraph_vector_bool_all_e(&mutual, &mutual_all));
             igraph_has_mutual(&graph, &has_mutual, loops);
             IGRAPH_ASSERT(has_mutual == igraph_vector_bool_contains(&mutual, true));
         }
         igraph_destroy(&graph);
     }
+    igraph_vector_bool_destroy(&mutual_all);
     igraph_vector_bool_destroy(&mutual);
 
     VERIFY_FINALLY_STACK();
