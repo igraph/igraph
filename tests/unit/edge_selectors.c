@@ -82,6 +82,60 @@ void check_simplify(igraph_bool_t directed) {
     igraph_vector_int_destroy(&vertex_color);
 }
 
+/* Functions that have a separate code path for igraph_es_is_all() must return their
+ * results in the order of the selector. Compare with an explicit list of edge IDs. */
+void check_all_edges_result_order(igraph_edgeorder_type_t order) {
+    const igraph_es_t es = igraph_ess_all(order);
+    igraph_t graph;
+    igraph_vector_int_t eids;
+    igraph_vector_t res, expected;
+    igraph_strvector_t str;
+    igraph_vector_bool_t boolean;
+
+    IGRAPH_ASSERT(igraph_es_is_all(&es) == (order == IGRAPH_EDGEORDER_ID));
+
+    igraph_small(&graph, 5, IGRAPH_DIRECTED, 3,4, 0,1, 2,3, 1,2, 4,2, -1);
+    igraph_vector_int_init(&eids, 0);
+    igraph_vector_init(&res, 0);
+    igraph_vector_init(&expected, 0);
+    igraph_strvector_init(&str, 0);
+    igraph_vector_bool_init(&boolean, 0);
+
+    igraph_es_as_vector(&graph, es, &eids);
+
+    igraph_edge_betweenness(&graph, NULL, &res, es, IGRAPH_DIRECTED, false);
+    igraph_edge_betweenness(&graph, NULL, &expected, igraph_ess_vector(&eids), IGRAPH_DIRECTED, false);
+    IGRAPH_ASSERT(igraph_vector_all_almost_e(&res, &expected, 1e-10));
+
+    igraph_edge_betweenness_subset(&graph, NULL, &res, igraph_vss_all(), igraph_vss_all(), es,
+                                   IGRAPH_DIRECTED, false);
+    IGRAPH_ASSERT(igraph_vector_all_almost_e(&res, &expected, 1e-10));
+
+    /* The attribute values identify the edges. */
+    for (igraph_int_t eid = 0; eid < igraph_ecount(&graph); eid++) {
+        const char name[] = { (char) ('0' + eid), '\0' };
+        SETEAN(&graph, "num", eid, eid);
+        SETEAS(&graph, "str", eid, name);
+        SETEAB(&graph, "bool", eid, eid < 2);
+    }
+    igraph_cattribute_EANV(&graph, "num", es, &res);
+    igraph_cattribute_EASV(&graph, "str", es, &str);
+    igraph_cattribute_EABV(&graph, "bool", es, &boolean);
+    for (igraph_int_t i = 0; i < igraph_ecount(&graph); i++) {
+        const igraph_int_t eid = VECTOR(eids)[i];
+        IGRAPH_ASSERT(VECTOR(res)[i] == eid);
+        IGRAPH_ASSERT(igraph_strvector_get(&str, i)[0] == '0' + eid);
+        IGRAPH_ASSERT(VECTOR(boolean)[i] == (eid < 2));
+    }
+
+    igraph_vector_bool_destroy(&boolean);
+    igraph_strvector_destroy(&str);
+    igraph_vector_destroy(&expected);
+    igraph_vector_destroy(&res);
+    igraph_vector_int_destroy(&eids);
+    igraph_destroy(&graph);
+}
+
 int main(void) {
     igraph_t g, g_no_vertices, g_no_edges;
     igraph_es_t es, es_copy;
@@ -209,6 +263,11 @@ int main(void) {
 
     check_simplify(IGRAPH_DIRECTED);
     check_simplify(IGRAPH_UNDIRECTED);
+
+    igraph_set_attribute_table(&igraph_cattribute_table);
+    check_all_edges_result_order(IGRAPH_EDGEORDER_ID);
+    check_all_edges_result_order(IGRAPH_EDGEORDER_FROM);
+    check_all_edges_result_order(IGRAPH_EDGEORDER_TO);
 
     VERIFY_FINALLY_STACK();
     return 0;
