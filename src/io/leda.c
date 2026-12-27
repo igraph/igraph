@@ -149,7 +149,6 @@ igraph_error_t igraph_write_graph_leda(const igraph_t *graph, FILE *outstream,
     CHECK(fprintf(outstream, "%d\n", (igraph_is_directed(graph) ? -1 : -2)));
 
     /* Start writing vertices */
-    CHECK(fprintf(outstream, "# Vertices\n"));
     CHECK(fprintf(outstream, "%" IGRAPH_PRId "\n", no_of_nodes));
 
     if (vertex_attr_type == IGRAPH_ATTRIBUTE_NUMERIC) {
@@ -210,7 +209,6 @@ igraph_error_t igraph_write_graph_leda(const igraph_t *graph, FILE *outstream,
         }
     }
 
-    CHECK(fprintf(outstream, "# Edges\n"));
     CHECK(fprintf(outstream, "%" IGRAPH_PRId "\n", no_of_edges));
 
     /* The third field of each edge line is the number of the edge's reversal,
