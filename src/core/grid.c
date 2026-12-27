@@ -99,6 +99,14 @@ void igraph_2dgrid_destroy(igraph_2dgrid_t *grid) {
     igraph_vector_int_destroy(&grid->prev);
 }
 
+/* Removes all points from the grid. Their coordinates are not changed. */
+void igraph_2dgrid_clear(igraph_2dgrid_t *grid) {
+    igraph_matrix_int_null(&grid->startidx);
+    grid->massx = 0;
+    grid->massy = 0;
+    grid->vertices = 0;
+}
+
 void igraph_2dgrid_add(igraph_2dgrid_t *grid, igraph_int_t elem,
                        igraph_real_t xc, igraph_real_t yc) {
     igraph_int_t x, y;

@@ -189,11 +189,6 @@ static igraph_error_t igraph_layout_i_grid_fr(
                                     -height / 2, height / 2, cellsize));
     IGRAPH_FINALLY(igraph_2dgrid_destroy, &grid);
 
-    /* place vertices on grid */
-    for (igraph_int_t i = 0; i < vcount; i++) {
-        igraph_2dgrid_add2(&grid, i);
-    }
-
     IGRAPH_VECTOR_INIT_FINALLY(&dispx, vcount);
     IGRAPH_VECTOR_INIT_FINALLY(&dispy, vcount);
 
@@ -204,6 +199,12 @@ static igraph_error_t igraph_layout_i_grid_fr(
 
         igraph_vector_null(&dispx);
         igraph_vector_null(&dispy);
+
+        /* place vertices on grid, based on their current positions */
+        igraph_2dgrid_clear(&grid);
+        for (v = 0; v < vcount; v++) {
+            igraph_2dgrid_add2(&grid, v);
+        }
 
         /* repulsion */
         igraph_2dgrid_reset(&grid, &vidit);
