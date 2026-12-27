@@ -26,6 +26,7 @@
 #include "igraph_components.h"
 #include "igraph_constructors.h"
 #include "igraph_dqueue.h"
+#include "igraph_flow.h"
 #include "igraph_interface.h"
 #include "igraph_structural.h"
 
@@ -99,27 +100,6 @@ static igraph_error_t igraph_i_cb_components(const igraph_t *graph,
     } /* for i<no_of_nodes */
 
     *no = cno;
-
-    return IGRAPH_SUCCESS;
-}
-
-/* Computes the vertex connectivity of a connected simple graph. */
-static igraph_error_t igraph_i_cb_connectivity(const igraph_t *graph, igraph_int_t *conn) {
-    igraph_bool_t is_biconnected;
-
-    IGRAPH_CHECK(igraph_is_biconnected(graph, &is_biconnected));
-    if (is_biconnected) {
-        /* The connectivity is at least 2, unless there are only two vertices. Thus a
-         * cut of size 2 is certain to be a minimum cut. Allowing this size avoids
-         * most maximum flow computations. */
-        igraph_vector_int_t cut;
-        IGRAPH_VECTOR_INT_INIT_FINALLY(&cut, 0);
-        IGRAPH_CHECK(igraph_i_small_vertex_cut(graph, /* k= */ 2, conn, &cut));
-        igraph_vector_int_destroy(&cut);
-        IGRAPH_FINALLY_CLEAN(1);
-    } else {
-        *conn = igraph_vcount(graph) > 1 ? 1 : 0;
-    }
 
     return IGRAPH_SUCCESS;
 }
@@ -252,7 +232,7 @@ static igraph_error_t igraph_i_cb_split(const igraph_t *graph,
             igraph_int_t conn;
 
             if (k == 0) {
-                IGRAPH_CHECK(igraph_i_cb_connectivity(&subgraph, &conn));
+                IGRAPH_CHECK(igraph_vertex_connectivity(&subgraph, &conn, /* checks= */ true));
             } else {
                 /* When k=1, the piece is biconnected, thus a cut of size 2 is certain to be
                  * a minimum cut. Allowing this size avoids most maximum flow computations. */
@@ -378,8 +358,8 @@ igraph_error_t igraph_cohesive_blocks(const igraph_t *graph,
     igraph_vector_int_list_t my_blocks;
     igraph_vector_int_t my_cohesion, my_parent;
     igraph_vector_int_t block, map;
-    igraph_int_t conn = 0;
-    igraph_bool_t is_simple, is_connected;
+    igraph_int_t conn;
+    igraph_bool_t is_simple;
 
     if (igraph_is_directed(graph)) {
         IGRAPH_ERROR("Cohesive blocking only works on undirected graphs.",
@@ -401,10 +381,7 @@ igraph_error_t igraph_cohesive_blocks(const igraph_t *graph,
     igraph_vector_int_fill(&map, -1);
 
     /* The first block is the entire graph. */
-    IGRAPH_CHECK(igraph_is_connected(graph, &is_connected, IGRAPH_WEAK));
-    if (is_connected) {
-        IGRAPH_CHECK(igraph_i_cb_connectivity(graph, &conn));
-    }
+    IGRAPH_CHECK(igraph_vertex_connectivity(graph, &conn, /* checks= */ true));
     IGRAPH_CHECK(igraph_vector_int_list_push_back_copy(&my_blocks, &block));
     IGRAPH_CHECK(igraph_vector_int_push_back(&my_cohesion, conn));
     IGRAPH_CHECK(igraph_vector_int_push_back(&my_parent, -1));
