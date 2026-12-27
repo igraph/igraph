@@ -295,7 +295,7 @@ static igraph_error_t igraph_layout_i_grid_fr(
  *
  * </para><para>
  * where \c w represents the edge weight. The equilibrium distance of two connected
- * vertices is thus <code>1/w^3</code>, assuming no other forces acting on them.
+ * vertices is thus <code>w^(-1/3)</code>, assuming no other forces acting on them.
  *
  * </para><para>
  * In disconnected graphs, igraph effectively inserts a weak connection of weight
