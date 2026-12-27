@@ -620,7 +620,8 @@ void graph::update_node_pos ( igraph_int_t node_ind,
     }
 
     // choose updated node position with lowest energy
-    if ( energies[0] < energies[1] ) {
+    // the energy is infinite outside of the allowed area, never move there
+    if ( energies[0] < energies[1] || isinf(energies[1]) ) {
         new_positions[3 * myid] = updated_pos[0][0];
         new_positions[3 * myid + 1] = updated_pos[0][1];
         new_positions[3 * myid + 2] = updated_pos[0][2];
