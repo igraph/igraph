@@ -28,20 +28,28 @@ static void igraph_i_2dgrid_which(
     igraph_2dgrid_t *grid, igraph_real_t xc, igraph_real_t yc,
     igraph_int_t *x, igraph_int_t *y
 ) {
-    if (xc <= grid->minx) {
+    /* The negated comparisons ensure that NaN is assigned to a valid cell. */
+    if (!(xc > grid->minx)) {
         *x = 0;
     } else if (xc >= grid->maxx) {
         *x = grid->stepsx - 1;
     } else {
         *x = floor((xc - (grid->minx)) / (grid->deltax));
+        /* Roundoff may yield stepsx when xc is just below maxx. */
+        if (*x > grid->stepsx - 1) {
+            *x = grid->stepsx - 1;
+        }
     }
 
-    if (yc <= grid->miny) {
+    if (!(yc > grid->miny)) {
         *y = 0;
     } else if (yc >= grid->maxy) {
         *y = grid->stepsy - 1;
     } else {
         *y = floor((yc - (grid->miny)) / (grid->deltay));
+        if (*y > grid->stepsy - 1) {
+            *y = grid->stepsy - 1;
+        }
     }
 }
 
@@ -233,6 +241,11 @@ igraph_int_t igraph_2dgrid_next(igraph_2dgrid_t *grid,
     if (it->ncells == 1) {
         it->ncells += 1;
         it->nx[it->ncells] = it->x + 1;
+        it->ny[it->ncells] = it->y + 1;
+    }
+    if (it->x != 0 && it->y != grid->stepsy - 1) {
+        it->ncells += 1;
+        it->nx[it->ncells] = it->x - 1;
         it->ny[it->ncells] = it->y + 1;
     }
     it->ncells += 1;
