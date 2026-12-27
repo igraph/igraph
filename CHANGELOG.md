@@ -104,6 +104,7 @@
 - Fixed a crash in `igraph_adjacency_spectral_embedding()` and `igraph_laplacian_spectral_embedding()` for directed graphs when the optional `Y` output was `NULL`.
 - `igraph_personalized_pagerank()` with a reset vector, and `igraph_personalized_pagerank_vs()`, terminated the process with an assertion failure on the null graph. They now return an empty result, like `igraph_pagerank()`.
 - `igraph_hub_and_authority_scores()` would crash when an undirected graph was used and the optional `value` parameter was set to `NULL`. Note hub and authority scores are meaningful in directed graphs only. In undirected graphs both are the same as eigenvector centralities.
+- `igraph_layout_drl()` and `igraph_layout_drl_3d()` could access memory out of bounds and crash when a vertex was close to the edge of the area covered by the layout, for example when starting from user-supplied coordinates near 2000 or -2000 in 2D, or near 125 or -125 in 3D.
 - `igraph_layout_align()` crashed with an assertion failure when the input layout contained NaN or infinite coordinates. Such input is now rejected with an error. The bug was present since the function was added in 0.10.17.
 - `igraph_hsbm_game()` and `igraph_hsbm_list_game()` crashed with an assertion failure instead of reporting an error when given an empty preference matrix with a non-empty `rho`.
 - `igraph_lcf()` and `igraph_lcf_small()` crashed when given a negative vertex count, or zero vertices together with a non-empty list of shifts. They now return an error.

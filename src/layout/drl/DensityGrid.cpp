@@ -38,6 +38,7 @@
 
 #include <cmath>
 #include <deque>
+#include <limits>
 #include <stdexcept>
 
 using namespace std;
@@ -45,6 +46,13 @@ using namespace std;
 #define GET_BIN(y, x) (Bins[y*GRID_SIZE+x])
 
 namespace drl {
+
+// Convert a coordinate to a grid index.
+// Returns -1 if the coordinate is outside of the grid or if it is NaN.
+static int to_grid(float coord) {
+    const double pos = (coord + HALF_VIEW + .5) * VIEW_TO_GRID;
+    return (pos >= 0 && pos < GRID_SIZE) ? (int) pos : -1;
+}
 
 //*******************************************************
 // Density Grid Destructor -- deallocates memory used
@@ -94,19 +102,20 @@ float DensityGrid::GetDensity(float Nx, float Ny, bool fineDensity) {
     deque<Node>::iterator BI;
     int x_grid, y_grid;
     float x_dist, y_dist, distance, density = 0;
-    int boundary = 10;  // boundary around plane
+    const int boundary = RADIUS;  // boundary around plane
 
 
     /* Where to look */
-    x_grid = (int)((Nx + HALF_VIEW + .5) * VIEW_TO_GRID);
-    y_grid = (int)((Ny + HALF_VIEW + .5) * VIEW_TO_GRID);
+    x_grid = to_grid(Nx);
+    y_grid = to_grid(Ny);
 
-    // Check for edges of density grid (10000 is arbitrary high density)
-    if (x_grid > GRID_SIZE - boundary || x_grid < boundary) {
-        return 10000;
+    // Vertices must stay away from the edges, so that Add() does not exceed
+    // the grid. Infinite density makes any position inside preferable.
+    if (x_grid >= GRID_SIZE - boundary || x_grid < boundary) {
+        return numeric_limits<float>::infinity();
     }
-    if (y_grid > GRID_SIZE - boundary || y_grid < boundary) {
-        return 10000;
+    if (y_grid >= GRID_SIZE - boundary || y_grid < boundary) {
+        return numeric_limits<float>::infinity();
     }
 
     // Fine density?
@@ -165,15 +174,15 @@ void DensityGrid::Subtract(Node &N) {
     float *den_ptr, *fall_ptr;
 
     /* Where to subtract */
-    x_grid = (int)((N.sub_x + HALF_VIEW + .5) * VIEW_TO_GRID);
-    y_grid = (int)((N.sub_y + HALF_VIEW + .5) * VIEW_TO_GRID);
+    x_grid = to_grid(N.sub_x);
+    y_grid = to_grid(N.sub_y);
     x_grid -= RADIUS;
     y_grid -= RADIUS;
     diam = 2 * RADIUS;
 
     // check to see that we are inside grid
-    if ( (x_grid >= GRID_SIZE) || (x_grid < 0) ||
-         (y_grid >= GRID_SIZE) || (y_grid < 0) ) {
+    if ( (x_grid + diam >= GRID_SIZE) || (x_grid < 0) ||
+         (y_grid + diam >= GRID_SIZE) || (y_grid < 0) ) {
         throw runtime_error("Exceeded density grid in DrL.");
     }
 
@@ -199,8 +208,8 @@ void DensityGrid::Add(Node &N) {
 
 
     /* Where to add */
-    x_grid = (int)((N.x + HALF_VIEW + .5) * VIEW_TO_GRID);
-    y_grid = (int)((N.y + HALF_VIEW + .5) * VIEW_TO_GRID);
+    x_grid = to_grid(N.x);
+    y_grid = to_grid(N.y);
 
     N.sub_x = N.x;
     N.sub_y = N.y;
@@ -210,8 +219,8 @@ void DensityGrid::Add(Node &N) {
     diam = 2 * RADIUS;
 
     // check to see that we are inside grid
-    if ( (x_grid >= GRID_SIZE) || (x_grid < 0) ||
-         (y_grid >= GRID_SIZE) || (y_grid < 0) ) {
+    if ( (x_grid + diam >= GRID_SIZE) || (x_grid < 0) ||
+         (y_grid + diam >= GRID_SIZE) || (y_grid < 0) ) {
         throw runtime_error("Exceeded density grid in DrL.");
     }
 
@@ -235,8 +244,8 @@ void DensityGrid::fineSubtract(Node &N) {
     int x_grid, y_grid;
 
     /* Where to subtract */
-    x_grid = (int)((N.sub_x + HALF_VIEW + .5) * VIEW_TO_GRID);
-    y_grid = (int)((N.sub_y + HALF_VIEW + .5) * VIEW_TO_GRID);
+    x_grid = to_grid(N.sub_x);
+    y_grid = to_grid(N.sub_y);
     GET_BIN(y_grid, x_grid).pop_front();
 }
 
@@ -248,8 +257,14 @@ void DensityGrid::fineAdd(Node &N) {
     int x_grid, y_grid;
 
     /* Where to add */
-    x_grid = (int)((N.x + HALF_VIEW + .5) * VIEW_TO_GRID);
-    y_grid = (int)((N.y + HALF_VIEW + .5) * VIEW_TO_GRID);
+    x_grid = to_grid(N.x);
+    y_grid = to_grid(N.y);
+
+    // check to see that we are inside grid
+    if (x_grid < 0 || y_grid < 0) {
+        throw runtime_error("Exceeded density grid in DrL.");
+    }
+
     N.sub_x = N.x;
     N.sub_y = N.y;
     GET_BIN(y_grid, x_grid).push_back(N);
