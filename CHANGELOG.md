@@ -175,7 +175,6 @@
 ### Other
 
 - Documentation improvements.
-- The documentation of `igraph_forest_fire_game()` now states correctly that the `ambs` ambassador vertices are drawn with replacement, so a new vertex may have fewer than `ambs` distinct ambassadors (#2959).
 - Proofread the documentation and error/warning message texts, correcting spelling, grammar, and formatting, using AI assistance.
 - nanoflann was updated to version 2.1.0
 - nanoflann is now configured not to link against the threads library, which eliminates linking issues on some platforms. igraph does not use nanoflann's multiprocessing features, so the threads library was not needed for this purpose.
