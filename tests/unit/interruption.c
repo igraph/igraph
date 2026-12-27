@@ -108,8 +108,9 @@ int main(void) {
         igraph_square_lattice(&lattice, &dims, 1, IGRAPH_UNDIRECTED, false, NULL);
         igraph_vector_int_destroy(&dims);
 
-        /* bliss currently ignores the interruption request, so the return
-         * value is not checked. */
+        /* TODO: Check for IGRAPH_INTERRUPTED once interruption is handled
+         * correctly. Currently, bliss stops early, but igraph does not notice
+         * this, and returns IGRAPH_SUCCESS with an incorrect result. */
         start(1, true);
         igraph_count_automorphisms(&lattice, NULL, &count);
         IGRAPH_ASSERT(check_count >= 1);
