@@ -39,17 +39,23 @@ static igraph_error_t check_sigma_convergence(void) {
         IGRAPH_CHECK(igraph_vector_resize(&distances, degree));
         for (size_t j = 0; j < sizeof(sigmas) / sizeof(sigmas[0]); j++) {
             /* One nearest neighbor and equally distant remaining neighbors.
-             * The chosen distances give an analytic solution at sigmas[j]. */
+             * Before normalization, the exact solution is sigmas[j]. */
             igraph_real_t far = -log((target - 1) / (degree - 1)) * sigmas[j];
             igraph_vector_fill(&distances, far);
             VECTOR(distances)[0] = 0;
             IGRAPH_CHECK(igraph_layout_umap_compute_weights(&graph, &distances, &weights));
             IGRAPH_ASSERT(fabs(igraph_vector_sum(&weights) - target) < 0.01);
-            if (sigmas[j] == 1) {
-                /* The initial sigma already satisfies the target exactly. */
-                IGRAPH_ASSERT(fabs(igraph_vector_sum(&weights) - target) < 1e-12);
-            }
         }
+
+        /* The largest gap is 1, so normalization leaves these distances unchanged.
+         * Choose the other gaps so the second trial, sigma = 0.5, is exact:
+         * 1 + exp(-2) + (degree - 2) * exp(-2 * gap) = log2(degree). */
+        igraph_real_t gap = -0.5 * log((target - 1 - exp(-2)) / (degree - 2));
+        igraph_vector_fill(&distances, gap);
+        VECTOR(distances)[0] = 0;
+        VECTOR(distances)[1] = 1;
+        IGRAPH_CHECK(igraph_layout_umap_compute_weights(&graph, &distances, &weights));
+        IGRAPH_ASSERT(fabs(igraph_vector_sum(&weights) - target) < 1e-12);
         igraph_destroy(&graph);
     }
 
