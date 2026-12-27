@@ -36,6 +36,8 @@
 #include "drl_Node_3d.h"
 #include "DensityGrid_3d.h"
 
+#include "igraph_error.h"
+
 #include <cmath>
 #include <deque>
 #include <limits>
@@ -268,7 +270,16 @@ void DensityGrid::fineSubtract(Node &N) {
     x_grid = to_grid(N.sub_x);
     y_grid = to_grid(N.sub_y);
     z_grid = to_grid(N.sub_z);
-    GET_BIN(z_grid, y_grid, x_grid).pop_front();
+
+    // Find by ID, as the vertex is not necessarily the first one in the bin
+    deque<Node> &bin = GET_BIN(z_grid, y_grid, x_grid);
+    for (deque<Node>::iterator BI = bin.begin(); BI != bin.end(); ++BI) {
+        if (BI->id == N.id) {
+            bin.erase(BI);
+            return;
+        }
+    }
+    IGRAPH_FATAL("Vertex not found in density grid.");
 }
 
 /***************************************************

@@ -17,6 +17,7 @@
 */
 
 #include <igraph.h>
+#include <math.h>
 #include "test_utilities.h"
 
 void set_options_fast(igraph_layout_drl_options_t *options) {
@@ -61,9 +62,35 @@ void check_and_destroy(igraph_matrix_t *result, igraph_real_t half_size) {
     igraph_matrix_destroy(result);
 }
 
+igraph_real_t distance(const igraph_matrix_t *coords, igraph_int_t u, igraph_int_t v) {
+    return hypot(MATRIX(*coords, u, 0) - MATRIX(*coords, v, 0),
+                 MATRIX(*coords, u, 1) - MATRIX(*coords, v, 1));
+}
+
+igraph_real_t min_vertex_distance(const igraph_matrix_t *coords) {
+    const igraph_int_t vcount = igraph_matrix_nrow(coords);
+    igraph_real_t min = IGRAPH_INFINITY;
+    for (igraph_int_t u = 0; u < vcount; u++) {
+        for (igraph_int_t v = 0; v < u; v++) {
+            min = fmin(min, distance(coords, u, v));
+        }
+    }
+    return min;
+}
+
+igraph_real_t max_edge_length(const igraph_t *graph, const igraph_matrix_t *coords) {
+    const igraph_int_t ecount = igraph_ecount(graph);
+    igraph_real_t max = 0;
+    for (igraph_int_t e = 0; e < ecount; e++) {
+        max = fmax(max, distance(coords, IGRAPH_FROM(graph, e), IGRAPH_TO(graph, e)));
+    }
+    return max;
+}
+
 int main(void) {
     igraph_t g;
     igraph_matrix_t result;
+    igraph_vector_int_t dims;
     igraph_layout_drl_options_t options;
     int i;
     igraph_real_t *damping_muls[6] = {&options.init_damping_mult, &options.liquid_damping_mult, &options.expansion_damping_mult, &options.cooldown_damping_mult, &options.crunch_damping_mult, &options.simmer_damping_mult};
@@ -80,18 +107,31 @@ int main(void) {
     check_and_destroy(&result, 50);
 
     VERIFY_FINALLY_STACK();
-    igraph_set_error_handler(igraph_error_handler_ignore);
 
     set_options_fast(&options);
     printf("Negative damping.\n");
     igraph_matrix_init(&result, 0, 0);
     for (i = 0; i < 6; i++) {
         *damping_muls[i] *= -1.0;
-        IGRAPH_ASSERT(igraph_layout_drl(&g, &result, /*use_seed*/ 0, &options,
-                    /*weights*/ NULL) == IGRAPH_EINVAL);
+        CHECK_ERROR(igraph_layout_drl(&g, &result, /*use_seed*/ 0, &options,
+                    /*weights*/ NULL), IGRAPH_EINVAL);
         *damping_muls[i] *= -1.0;
     }
     igraph_matrix_destroy(&result);
+    igraph_destroy(&g);
+
+    VERIFY_FINALLY_STACK();
+
+    printf("Square lattice.\n");
+    /* The layout must be regular, without vertices that are very close to each other. */
+    igraph_layout_drl_options_init(&options, IGRAPH_LAYOUT_DRL_DEFAULT);
+    igraph_vector_int_init_int(&dims, 2, 6, 6);
+    igraph_square_lattice(&g, &dims, 1, IGRAPH_UNDIRECTED, /*mutual*/ false, /*circular*/ NULL);
+    igraph_matrix_init(&result, 0, 0);
+    igraph_layout_drl(&g, &result, /*use_seed*/ false, &options, /*weights*/ NULL);
+    IGRAPH_ASSERT(max_edge_length(&g, &result) < 2.7 * min_vertex_distance(&result));
+    igraph_matrix_destroy(&result);
+    igraph_vector_int_destroy(&dims);
     igraph_destroy(&g);
 
     VERIFY_FINALLY_STACK();
