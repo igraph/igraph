@@ -660,6 +660,7 @@ add_legacy_tests(
   igraph_st_edge_connectivity
   igraph_st_mincut
   igraph_st_vertex_connectivity
+  igraph_vertex_connectivity
 )
 
 add_legacy_tests(
