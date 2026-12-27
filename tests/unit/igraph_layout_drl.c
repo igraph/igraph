@@ -95,5 +95,16 @@ int main(void) {
     igraph_destroy(&g);
 
     VERIFY_FINALLY_STACK();
+
+    printf("Starting position at the edge of the layout area.\n");
+    igraph_empty(&g, 1, IGRAPH_UNDIRECTED);
+    igraph_matrix_init(&result, 1, 2);
+    MATRIX(result, 0, 0) = 1990;
+    MATRIX(result, 0, 1) = 1990;
+    CHECK_ERROR(igraph_layout_drl(&g, &result, /*use_seed*/ true, &options, /*weights*/ NULL), IGRAPH_FAILURE);
+    igraph_matrix_destroy(&result);
+    igraph_destroy(&g);
+
+    VERIFY_FINALLY_STACK();
     return 0;
 }
