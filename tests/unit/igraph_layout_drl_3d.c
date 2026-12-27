@@ -28,6 +28,32 @@ void check_and_destroy(igraph_matrix_t *result, igraph_real_t half_size) {
     igraph_matrix_destroy(result);
 }
 
+igraph_real_t distance(const igraph_matrix_t *coords, igraph_int_t u, igraph_int_t v) {
+    return hypot(hypot(MATRIX(*coords, u, 0) - MATRIX(*coords, v, 0),
+                       MATRIX(*coords, u, 1) - MATRIX(*coords, v, 1)),
+                 MATRIX(*coords, u, 2) - MATRIX(*coords, v, 2));
+}
+
+igraph_real_t mean_vertex_distance(const igraph_matrix_t *coords) {
+    const igraph_int_t vcount = igraph_matrix_nrow(coords);
+    igraph_real_t sum = 0;
+    for (igraph_int_t u = 0; u < vcount; u++) {
+        for (igraph_int_t v = 0; v < u; v++) {
+            sum += distance(coords, u, v);
+        }
+    }
+    return sum / (vcount * (vcount - 1) / 2.0);
+}
+
+igraph_real_t mean_edge_length(const igraph_t *graph, const igraph_matrix_t *coords) {
+    const igraph_int_t ecount = igraph_ecount(graph);
+    igraph_real_t sum = 0;
+    for (igraph_int_t e = 0; e < ecount; e++) {
+        sum += distance(coords, IGRAPH_FROM(graph, e), IGRAPH_TO(graph, e));
+    }
+    return sum / ecount;
+}
+
 int main(void) {
     igraph_t g, g2;
     igraph_matrix_t result;
@@ -74,6 +100,22 @@ int main(void) {
                     /*weights*/ NULL), IGRAPH_EINVAL);
         *damping_muls[i] = 1.0;
     }
+    igraph_matrix_destroy(&result);
+    igraph_destroy(&g);
+
+    VERIFY_FINALLY_STACK();
+
+    printf("Ring graph.\n");
+    /* A ring must be laid out as an open loop, not as a tangled ball,
+     * so the typical distance must be much larger than the edge length. */
+    igraph_layout_drl_options_init(&options, IGRAPH_LAYOUT_DRL_DEFAULT);
+    /* Use few iterations to keep the test fast. */
+    options.liquid_iterations = options.expansion_iterations = options.cooldown_iterations = 20;
+    options.crunch_iterations = options.simmer_iterations = 10;
+    igraph_ring(&g, 20, IGRAPH_UNDIRECTED, /*mutual*/ false, /*circular*/ true);
+    igraph_matrix_init(&result, 0, 0);
+    igraph_layout_drl_3d(&g, &result, /*use_seed*/ false, &options, /*weights*/ NULL);
+    IGRAPH_ASSERT(mean_vertex_distance(&result) > 2.5 * mean_edge_length(&g, &result));
     igraph_matrix_destroy(&result);
     igraph_destroy(&g);
 
