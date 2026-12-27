@@ -36,6 +36,10 @@
  * edges are also added. These graphs are known to be different
  * from standard (not growing) random graphs.
  *
+ * </para><para>
+ * The generated graph may contain multi-edges. When \p citation is \c false,
+ * it may also contain self-loops.
+ *
  * \param graph Uninitialized graph object.
  * \param n The number of vertices in the graph.
  * \param m The number of edges to add in a time step (i.e. after
@@ -43,7 +47,9 @@
  * \param directed Boolean, whether to generate a directed graph.
  * \param citation Boolean, if \c true, the edges always
  *        originate from the most recently added vertex and are
- *        connected to a previous vertex.
+ *        connected to a previous vertex. If \c false, both endpoints
+ *        of each edge are chosen uniformly at random from the vertices
+ *        present in the given time step, including the new one.
  * \return Error code:
  *          \c IGRAPH_EINVAL: invalid
  *          \p n or \p m
@@ -90,7 +96,7 @@ igraph_error_t igraph_growing_random_game(igraph_t *graph, igraph_int_t n,
                 VECTOR(edges)[resp++] = to;
             } else {
                 igraph_int_t from = RNG_INTEGER(0, i);
-                igraph_int_t to = RNG_INTEGER(1, i);
+                igraph_int_t to = RNG_INTEGER(0, i);
                 VECTOR(edges)[resp++] = from;
                 VECTOR(edges)[resp++] = to;
             }

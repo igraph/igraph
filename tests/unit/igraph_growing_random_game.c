@@ -61,6 +61,16 @@ int main(void) {
     IGRAPH_ASSERT(igraph_ecount(&g) == 63);
     igraph_destroy(&g);
 
+    /* without citation, vertex 0 can also be the target of edges;
+     * the probability that this does not happen is only 10^-10 */
+
+    igraph_growing_random_game(&g, /* n: vertices */ 10, /* m: edges_per_vertex */ 10, IGRAPH_DIRECTED, /* citation */ false);
+    igraph_vector_int_init(&degree, 0);
+    igraph_degree(&g, &degree, igraph_vss_1(0), IGRAPH_IN, IGRAPH_LOOPS);
+    IGRAPH_ASSERT(VECTOR(degree)[0] > 0);
+    igraph_vector_int_destroy(&degree);
+    igraph_destroy(&g);
+
     VERIFY_FINALLY_STACK();
     return 0;
 }
