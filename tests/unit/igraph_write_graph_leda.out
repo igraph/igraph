@@ -2,14 +2,12 @@ LEDA.GRAPH
 void
 void
 -1
-# Vertices
 5
 |{}|
 |{}|
 |{}|
 |{}|
 |{}|
-# Edges
 5
 1 2 0 |{}|
 2 3 0 |{}|
@@ -21,14 +19,12 @@ LEDA.GRAPH
 void
 void
 -2
-# Vertices
 5
 |{}|
 |{}|
 |{}|
 |{}|
 |{}|
-# Edges
 5
 1 2 0 |{}|
 1 5 0 |{}|
@@ -40,14 +36,12 @@ LEDA.GRAPH
 double
 void
 -1
-# Vertices
 5
 |{5}|
 |{6}|
 |{7}|
 |{8}|
 |{9}|
-# Edges
 5
 1 2 0 |{}|
 2 3 0 |{}|
@@ -59,14 +53,12 @@ LEDA.GRAPH
 string
 void
 -1
-# Vertices
 5
 |{foo}|
 |{bar}|
 |{baz}|
 |{spam}|
 |{eggs}|
-# Edges
 5
 1 2 0 |{}|
 2 3 0 |{}|
@@ -78,14 +70,12 @@ LEDA.GRAPH
 void
 double
 -2
-# Vertices
 5
 |{}|
 |{}|
 |{}|
 |{}|
 |{}|
-# Edges
 5
 1 2 0 |{5}|
 1 5 0 |{9}|
@@ -97,14 +87,12 @@ LEDA.GRAPH
 void
 string
 -2
-# Vertices
 5
 |{}|
 |{}|
 |{}|
 |{}|
 |{}|
-# Edges
 5
 1 2 0 |{foo}|
 1 5 0 |{eggs}|
@@ -116,14 +104,12 @@ LEDA.GRAPH
 bool
 double
 -2
-# Vertices
 5
 |{false}|
 |{true}|
 |{false}|
 |{true}|
 |{false}|
-# Edges
 5
 1 2 0 |{123456789}|
 1 5 0 |{123456793}|
@@ -135,12 +121,10 @@ LEDA.GRAPH
 void
 bool
 -1
-# Vertices
 3
 |{}|
 |{}|
 |{}|
-# Edges
 3
 1 2 0 |{false}|
 2 1 0 |{true}|
@@ -150,12 +134,10 @@ LEDA.GRAPH
 bool
 bool
 -1
-# Vertices
 3
 |{true}|
 |{false}|
 |{false}|
-# Edges
 3
 1 2 0 |{false}|
 2 1 0 |{true}|
