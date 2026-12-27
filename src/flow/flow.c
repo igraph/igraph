@@ -124,10 +124,9 @@
  * (19) We call igraph_i_vertex_connectivity_directed.
  *      That calls igraph_st_vertex_connectivity for all pairs of
  *      vertices. Back to (17).
- * (20) We call igraph_i_vertex_connectivity_undirected.
- *      That converts the graph into a directed one
- *      (IGRAPH_TO_DIRECTED_MUTUAL) and calls the directed version,
- *      igraph_i_vertex_connectivity_directed, see (19).
+ * (20) We call igraph_i_small_vertex_cut. That creates a new graph
+ *      similarly to (17), and runs the maximum flow algorithm for
+ *      some of the vertex pairs.
  * (21) igraph_edge_disjoint_paths, we just call igraph_maxflow_value, (1).
  * (22) igraph_edge_disjoint_paths, we just call igraph_maxflow_value, (2).
  * (23) igraph_vertex_disjoint_paths, if there is a connection between
@@ -2077,8 +2076,7 @@ igraph_error_t igraph_st_vertex_connectivity(
 
 static igraph_error_t igraph_i_vertex_connectivity_directed(
         const igraph_t *graph,
-        igraph_int_t *res,
-        igraph_bool_t all_edges_are_mutual) {
+        igraph_int_t *res) {
 
     igraph_int_t no_of_nodes = igraph_vcount(graph);
     igraph_int_t no_of_edges;
@@ -2103,7 +2101,7 @@ static igraph_error_t igraph_i_vertex_connectivity_directed(
     IGRAPH_VECTOR_INT_INIT_FINALLY(&incs, 0);
 
     for (i = 0; i < no_of_nodes; i++) {
-        for (j = all_edges_are_mutual ? i + 1 : 0; j < no_of_nodes; j++) {
+        for (j = 0; j < no_of_nodes; j++) {
             if (i == j) {
                 continue;
             }
@@ -2328,24 +2326,6 @@ igraph_error_t igraph_i_small_vertex_cut(
     return IGRAPH_SUCCESS;
 }
 
-static igraph_error_t igraph_i_vertex_connectivity_undirected(
-        const igraph_t *graph,
-        igraph_int_t *res) {
-
-    igraph_t newgraph;
-
-    IGRAPH_CHECK(igraph_copy(&newgraph, graph));
-    IGRAPH_FINALLY(igraph_destroy, &newgraph);
-    IGRAPH_CHECK(igraph_to_directed(&newgraph, IGRAPH_TO_DIRECTED_MUTUAL));
-
-    IGRAPH_CHECK(igraph_i_vertex_connectivity_directed(&newgraph, res, /* all_edges_are_mutual = */ true));
-
-    igraph_destroy(&newgraph);
-    IGRAPH_FINALLY_CLEAN(1);
-
-    return IGRAPH_SUCCESS;
-}
-
 /* Use that vertex.connectivity(G) <= edge.connectivity(G) <= min(degree(G))
  *
  * Check if the graph is connected, and if its minimum degree is 1.
@@ -2431,12 +2411,16 @@ static igraph_error_t igraph_i_connectivity_checks(
  *    not (strongly) connected then the connectivity is obviously zero. Otherwise
  *    if the minimum degree is 1 then the vertex connectivity is also
  *    1. If the graph is complete, the connectivity is the vertex count
- *    minus one. It is a good idea to perform these checks, as they can be
- *    done quickly compared to the connectivity calculation itself.
+ *    minus one. If a connected undirected graph is not biconnected, the
+ *    connectivity is 1. It is a good idea to perform these checks, as they can
+ *    be done quickly compared to the connectivity calculation itself.
  *    They were suggested by Peter McMahan, thanks Peter.
  * \return Error code.
  *
- * Time complexity: O(|V|^5).
+ * Time complexity: O((|V| + d^2) F) for undirected graphs and O(|V|^2 F) for
+ * directed ones, where |V| is the number of vertices, d is the minimum degree, and
+ * F is the time needed for one maximum flow computation, see
+ * \ref igraph_maxflow_value().
  *
  * \sa \ref igraph_st_vertex_connectivity(), \ref igraph_maxflow_value(),
  * and \ref igraph_edge_connectivity().
@@ -2477,9 +2461,23 @@ igraph_error_t igraph_vertex_connectivity(
     /* Are we done yet? */
     if (!ret) {
         if (igraph_is_directed(graph)) {
-            IGRAPH_CHECK(igraph_i_vertex_connectivity_directed(graph, res, /* all_edges_are_mutual = */ false));
+            IGRAPH_CHECK(igraph_i_vertex_connectivity_directed(graph, res));
         } else {
-            IGRAPH_CHECK(igraph_i_vertex_connectivity_undirected(graph, res));
+            igraph_bool_t is_biconnected = false;
+
+            /* The null graph, the singleton graph and, when performing checks, complete
+             * graphs were already handled above. If a connected graph is not biconnected,
+             * its connectivity is 1. If it is biconnected, then a cut of size 2 is certain
+             * to be a minimum cut. Allowing this size avoids most maximum flow computations. */
+            if (checks) {
+                IGRAPH_CHECK(igraph_is_biconnected(graph, &is_biconnected));
+                if (!is_biconnected) {
+                    *res = 1;
+                    return IGRAPH_SUCCESS;
+                }
+            }
+
+            IGRAPH_CHECK(igraph_i_small_vertex_cut(graph, is_biconnected ? 2 : 0, res, /* cut= */ NULL));
         }
     }
 
@@ -2765,17 +2763,12 @@ igraph_error_t igraph_adhesion(const igraph_t *graph,
  * \param graph The input graph.
  * \param res Pointer to an integer variable, the result will be
  *        stored here.
- * \param checks Boolean constant. Whether to check that the graph is
- *    connected and also the degree of the vertices. If the graph is
- *    not (strongly) connected then the cohesion is obviously zero. Otherwise
- *    if the minimum degree is one then the cohesion is also
- *    one. It is a good idea to perform these checks, as they can be
- *    done quickly compared to the vertex connectivity calculation itself.
- *    They were suggested by Peter McMahan, thanks Peter.
+ * \param checks Boolean constant. Whether to perform some quick checks before
+ *    the vertex connectivity calculation. It is a good idea to do so. See
+ *    \ref igraph_vertex_connectivity() for details.
  * \return Error code.
  *
- * Time complexity: O(|V|^4), |V| is the number of vertices. In
- * practice it is more like O(|V|^2), see \ref igraph_maxflow_value().
+ * Time complexity: see \ref igraph_vertex_connectivity().
  *
  * \sa \ref igraph_vertex_connectivity(), \ref igraph_adhesion(),
  * \ref igraph_maxflow_value().
