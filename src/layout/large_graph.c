@@ -21,6 +21,7 @@
 
 #include "igraph_layout.h"
 
+#include "igraph_bitset.h"
 #include "igraph_interface.h"
 #include "igraph_progress.h"
 #include "igraph_random.h"
@@ -102,6 +103,7 @@ igraph_error_t igraph_layout_lgl(const igraph_t *graph, igraph_matrix_t *res,
     igraph_vector_int_t edges;
     igraph_2dgrid_t grid;
     igraph_vector_int_t eids;
+    igraph_bitset_t processed; /* have the edges of this vertex been considered? */
     igraph_vector_t forcex;
     igraph_vector_t forcey;
 
@@ -178,6 +180,7 @@ igraph_error_t igraph_layout_lgl(const igraph_t *graph, igraph_matrix_t *res,
     IGRAPH_VECTOR_INT_INIT_FINALLY(&edges, 0);
     IGRAPH_CHECK(igraph_vector_int_reserve(&edges, no_of_edges));
     IGRAPH_VECTOR_INT_INIT_FINALLY(&eids, 0);
+    IGRAPH_BITSET_INIT_FINALLY(&processed, no_of_nodes);
     IGRAPH_VECTOR_INIT_FINALLY(&forcex, no_of_nodes);
     IGRAPH_VECTOR_INIT_FINALLY(&forcey, no_of_nodes);
 
@@ -193,6 +196,7 @@ igraph_error_t igraph_layout_lgl(const igraph_t *graph, igraph_matrix_t *res,
 
     /* Place the root vertex */
     igraph_2dgrid_add(&grid, root, 0, 0);
+    IGRAPH_BIT_SET(processed, root);
 
     for (actlayer = 1; actlayer < no_of_layers; actlayer++) {
         H_n += 1.0 / actlayer;
@@ -227,14 +231,9 @@ igraph_error_t igraph_layout_lgl(const igraph_t *graph, igraph_matrix_t *res,
             igraph_int_t par = VECTOR(parents)[vid];
 
             if (par < 0) {
-                if (par == -1) {
-                    /* this is either the root vertex ... */
-                    MATRIX(*res, vid, 0) = 0;
-                    MATRIX(*res, vid, 1) = 0;
-                } else {
-                    /* ... or an unreachable node */
-                }
-                continue;
+                /* This is the root, the only vertex in 'vids' without a parent.
+                 * Its neighbors are placed around it. */
+                par = vid;
             }
 
             IGRAPH_ALLOW_INTERRUPTION();
@@ -278,12 +277,12 @@ igraph_error_t igraph_layout_lgl(const igraph_t *graph, igraph_matrix_t *res,
             const igraph_int_t incident_count = igraph_vector_int_size(&eids);
             for (k = 0; k < incident_count; k++) {
                 igraph_int_t eid = VECTOR(eids)[k];
-                igraph_int_t from = IGRAPH_FROM(graph, eid), to = IGRAPH_TO(graph, eid);
-                if ((from != vid && igraph_2dgrid_in(&grid, from)) ||
-                    (to   != vid && igraph_2dgrid_in(&grid, to))) {
+                /* Add each edge only once, when considering its second endpoint. */
+                if (IGRAPH_BIT_TEST(processed, IGRAPH_OTHER(graph, eid, vid))) {
                     igraph_vector_int_push_back(&edges, eid); /* reserved */
                 }
             }
+            IGRAPH_BIT_SET(processed, vid);
         }
 
         /*-----------------------------------------*/
@@ -383,9 +382,10 @@ igraph_error_t igraph_layout_lgl(const igraph_t *graph, igraph_matrix_t *res,
     igraph_vector_int_destroy(&edges);
     igraph_2dgrid_destroy(&grid);
     igraph_vector_int_destroy(&eids);
+    igraph_bitset_destroy(&processed);
     igraph_vector_destroy(&forcex);
     igraph_vector_destroy(&forcey);
-    IGRAPH_FINALLY_CLEAN(8);
+    IGRAPH_FINALLY_CLEAN(9);
     return IGRAPH_SUCCESS;
 
 }
