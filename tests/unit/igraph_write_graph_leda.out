@@ -142,8 +142,8 @@ bool
 |{}|
 # Edges
 3
-1 2 3 |{false}|
-2 1 2 |{true}|
+1 2 0 |{false}|
+2 1 0 |{true}|
 3 1 0 |{true}|
 ===
 LEDA.GRAPH
@@ -157,7 +157,7 @@ bool
 |{false}|
 # Edges
 3
-1 2 3 |{false}|
-2 1 2 |{true}|
+1 2 0 |{false}|
+2 1 0 |{true}|
 3 1 0 |{true}|
 ===
