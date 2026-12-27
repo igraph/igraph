@@ -286,7 +286,6 @@ static igraph_error_t FUNCTION(igraph_i_maximal_cliques, SUFFIX)(
         IGRAPH_CHECK(igraph_vector_int_resize(&PX, vdeg));
         IGRAPH_CHECK(igraph_vector_int_resize(&R, 1));
         IGRAPH_CHECK(igraph_vector_int_resize(&H, 1));
-        igraph_vector_int_null(&pos); /* TODO: makes it quadratic? */
         IGRAPH_CHECK(igraph_vector_int_resize(&nextv, 1));
 
         VECTOR(H)[0] = -1;      /* marks the end of the recursion */
@@ -347,6 +346,12 @@ static igraph_error_t FUNCTION(igraph_i_maximal_cliques, SUFFIX)(
             break;
         } else {
             IGRAPH_CHECK(err);
+        }
+
+        /* Only the neighbors of v have a nonzero 'pos'. Clearing just these
+           instead of the entire vector avoids quadratic time in the vertex count. */
+        for (j = 0; j < vdeg; j++) {
+            VECTOR(pos)[VECTOR(*vneis)[j]] = 0;
         }
     }
 
