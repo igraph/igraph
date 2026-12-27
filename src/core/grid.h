@@ -63,7 +63,7 @@ IGRAPH_FUNCATTR_PURE igraph_real_t igraph_2dgrid_sq_dist(const igraph_2dgrid_t *
 typedef struct igraph_2dgrid_iterator_t {
     igraph_int_t vid, x, y;
     igraph_int_t nei;
-    igraph_int_t nx[4], ny[4], ncells;
+    igraph_int_t nx[5], ny[5], ncells;
 } igraph_2dgrid_iterator_t;
 
 void igraph_2dgrid_reset(igraph_2dgrid_t *grid, igraph_2dgrid_iterator_t *it);
