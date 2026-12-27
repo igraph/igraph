@@ -104,21 +104,15 @@ float DensityGrid::GetDensity(float Nx, float Ny, bool fineDensity) {
     vector<Node>::iterator BI;
     int x_grid, y_grid;
     float x_dist, y_dist, distance, density = 0;
-    const int boundary = RADIUS;  // boundary around plane
 
+    // Infinite density keeps vertices within the allowed area.
+    if (!(fabs(Nx) <= MAX_COORD && fabs(Ny) <= MAX_COORD)) {
+        return numeric_limits<float>::infinity();
+    }
 
     /* Where to look */
     x_grid = to_grid(Nx);
     y_grid = to_grid(Ny);
-
-    // Vertices must stay away from the edges, so that Add() does not exceed
-    // the grid. Infinite density makes any position inside preferable.
-    if (x_grid >= GRID_SIZE - boundary || x_grid < boundary) {
-        return numeric_limits<float>::infinity();
-    }
-    if (y_grid >= GRID_SIZE - boundary || y_grid < boundary) {
-        return numeric_limits<float>::infinity();
-    }
 
     // Fine density?
     if (fineDensity) {
