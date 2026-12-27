@@ -171,6 +171,42 @@ void igraph_destroy(igraph_t *graph) {
     igraph_vector_int_destroy(&graph->is);
 }
 
+static igraph_error_t igraph_i_copy(igraph_t *to, const igraph_t *from, igraph_bool_t attributes) {
+    memset(to, 0, sizeof(igraph_t));
+
+    to->n = from->n;
+    to->directed = from->directed;
+    IGRAPH_CHECK(igraph_vector_int_init_copy(&to->from, &from->from));
+    IGRAPH_FINALLY(igraph_vector_int_destroy, &to->from);
+    IGRAPH_CHECK(igraph_vector_int_init_copy(&to->to, &from->to));
+    IGRAPH_FINALLY(igraph_vector_int_destroy, &to->to);
+    IGRAPH_CHECK(igraph_vector_int_init_copy(&to->oi, &from->oi));
+    IGRAPH_FINALLY(igraph_vector_int_destroy, &to->oi);
+    IGRAPH_CHECK(igraph_vector_int_init_copy(&to->ii, &from->ii));
+    IGRAPH_FINALLY(igraph_vector_int_destroy, &to->ii);
+    IGRAPH_CHECK(igraph_vector_int_init_copy(&to->os, &from->os));
+    IGRAPH_FINALLY(igraph_vector_int_destroy, &to->os);
+    IGRAPH_CHECK(igraph_vector_int_init_copy(&to->is, &from->is));
+    IGRAPH_FINALLY(igraph_vector_int_destroy, &to->is);
+
+    to->cache = IGRAPH_CALLOC(1, igraph_i_property_cache_t);
+    IGRAPH_CHECK_OOM(to->cache, "Cannot copy graph.");
+    IGRAPH_FINALLY(igraph_free, to->cache);
+    IGRAPH_CHECK(igraph_i_property_cache_copy(to->cache, from->cache));
+    IGRAPH_FINALLY(igraph_i_property_cache_destroy, to->cache);
+
+    IGRAPH_CHECK(igraph_i_attribute_copy(to, from, attributes, attributes, attributes));
+
+    IGRAPH_FINALLY_CLEAN(8);
+    return IGRAPH_SUCCESS;
+}
+
+/* Copies a graph without its attributes. Use this instead of igraph_copy() for
+ * temporary graphs, so that attributes are not processed needlessly. */
+igraph_error_t igraph_i_copy_no_attributes(igraph_t *to, const igraph_t *from) {
+    return igraph_i_copy(to, from, /* attributes= */ false);
+}
+
 /**
  * \ingroup interface
  * \function igraph_copy
@@ -198,33 +234,7 @@ void igraph_destroy(igraph_t *graph) {
  */
 
 igraph_error_t igraph_copy(igraph_t *to, const igraph_t *from) {
-    memset(to, 0, sizeof(igraph_t));
-
-    to->n = from->n;
-    to->directed = from->directed;
-    IGRAPH_CHECK(igraph_vector_int_init_copy(&to->from, &from->from));
-    IGRAPH_FINALLY(igraph_vector_int_destroy, &to->from);
-    IGRAPH_CHECK(igraph_vector_int_init_copy(&to->to, &from->to));
-    IGRAPH_FINALLY(igraph_vector_int_destroy, &to->to);
-    IGRAPH_CHECK(igraph_vector_int_init_copy(&to->oi, &from->oi));
-    IGRAPH_FINALLY(igraph_vector_int_destroy, &to->oi);
-    IGRAPH_CHECK(igraph_vector_int_init_copy(&to->ii, &from->ii));
-    IGRAPH_FINALLY(igraph_vector_int_destroy, &to->ii);
-    IGRAPH_CHECK(igraph_vector_int_init_copy(&to->os, &from->os));
-    IGRAPH_FINALLY(igraph_vector_int_destroy, &to->os);
-    IGRAPH_CHECK(igraph_vector_int_init_copy(&to->is, &from->is));
-    IGRAPH_FINALLY(igraph_vector_int_destroy, &to->is);
-
-    to->cache = IGRAPH_CALLOC(1, igraph_i_property_cache_t);
-    IGRAPH_CHECK_OOM(to->cache, "Cannot copy graph.");
-    IGRAPH_FINALLY(igraph_free, to->cache);
-    IGRAPH_CHECK(igraph_i_property_cache_copy(to->cache, from->cache));
-    IGRAPH_FINALLY(igraph_i_property_cache_destroy, to->cache);
-
-    IGRAPH_CHECK(igraph_i_attribute_copy(to, from, true, true, true));
-
-    IGRAPH_FINALLY_CLEAN(8);
-    return IGRAPH_SUCCESS;
+    return igraph_i_copy(to, from, /* attributes= */ true);
 }
 
 /**

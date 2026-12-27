@@ -31,6 +31,7 @@
 #include "igraph_structural.h"
 
 #include "core/math.h" /* M_PI */
+#include "graph/internal.h"
 
 static igraph_error_t layout_reingold_tilford_unreachable(
     const igraph_t *graph,
@@ -779,7 +780,7 @@ igraph_error_t igraph_layout_reingold_tilford(const igraph_t *graph,
             igraph_int_t edgeptr = 0;
 
             pextended = &extended;
-            IGRAPH_CHECK(igraph_copy(&extended, graph));
+            IGRAPH_CHECK(igraph_i_copy_no_attributes(&extended, graph));
             IGRAPH_FINALLY(igraph_destroy, &extended);
             IGRAPH_CHECK(igraph_add_vertices(&extended, plus_levels, 0));
 
@@ -865,7 +866,7 @@ igraph_error_t igraph_layout_reingold_tilford(const igraph_t *graph,
         /* Make copy of the graph unless it exists already */
         if (pextended == graph) {
             pextended = &extended;
-            IGRAPH_CHECK(igraph_copy(&extended, graph));
+            IGRAPH_CHECK(igraph_i_copy_no_attributes(&extended, graph));
             IGRAPH_FINALLY(igraph_destroy, &extended);
         }
 
@@ -892,7 +893,7 @@ igraph_error_t igraph_layout_reingold_tilford(const igraph_t *graph,
         /* Make copy of the graph unless it exists already */
         if (pextended == graph) {
             pextended = &extended;
-            IGRAPH_CHECK(igraph_copy(&extended, graph));
+            IGRAPH_CHECK(igraph_i_copy_no_attributes(&extended, graph));
             IGRAPH_FINALLY(igraph_destroy, &extended);
         }
 

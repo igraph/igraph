@@ -28,6 +28,7 @@
 IGRAPH_BEGIN_C_DECLS
 
 igraph_error_t igraph_i_reverse(igraph_t *graph);
+igraph_error_t igraph_i_copy_no_attributes(igraph_t *to, const igraph_t *from);
 igraph_error_t igraph_i_eit_create_allfromto(const igraph_t *graph, igraph_eit_t *eit, igraph_neimode_t mode);
 
 IGRAPH_END_C_DECLS

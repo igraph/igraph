@@ -32,6 +32,7 @@
 
 #include "core/interruption.h"
 #include "flow/flow_internal.h"
+#include "graph/internal.h"
 #include "operators/subgraph.h"
 
 /* This is kind of a BFS to find the components of the graph, after
@@ -358,6 +359,7 @@ igraph_error_t igraph_cohesive_blocks(const igraph_t *graph,
     igraph_vector_int_list_t my_blocks;
     igraph_vector_int_t my_cohesion, my_parent;
     igraph_vector_int_t block, map;
+    igraph_t graph_copy;
     igraph_int_t conn;
     igraph_bool_t is_simple;
 
@@ -386,12 +388,16 @@ igraph_error_t igraph_cohesive_blocks(const igraph_t *graph,
     IGRAPH_CHECK(igraph_vector_int_push_back(&my_cohesion, conn));
     IGRAPH_CHECK(igraph_vector_int_push_back(&my_parent, -1));
 
+    /* Many subgraphs will be created. Avoid processing attributes each time. */
+    IGRAPH_CHECK(igraph_i_copy_no_attributes(&graph_copy, graph));
+    IGRAPH_FINALLY(igraph_destroy, &graph_copy);
+
     /* Find the children of each block. These are added to the end of 'my_blocks',
      * thus parents always precede their children. */
     for (igraph_int_t i = 0; i < igraph_vector_int_list_size(&my_blocks); i++) {
         /* Work with a copy, as pointers into the list become invalid when it grows. */
         IGRAPH_CHECK(igraph_vector_int_update(&block, igraph_vector_int_list_get_ptr(&my_blocks, i)));
-        IGRAPH_CHECK(igraph_i_cb_split(graph, &block, VECTOR(my_cohesion)[i],
+        IGRAPH_CHECK(igraph_i_cb_split(&graph_copy, &block, VECTOR(my_cohesion)[i],
                                        &my_blocks, &my_cohesion, &map));
 
         const igraph_int_t block_count = igraph_vector_int_list_size(&my_blocks);
@@ -400,9 +406,10 @@ igraph_error_t igraph_cohesive_blocks(const igraph_t *graph,
         }
     }
 
+    igraph_destroy(&graph_copy);
     igraph_vector_int_destroy(&map);
     igraph_vector_int_destroy(&block);
-    IGRAPH_FINALLY_CLEAN(2);
+    IGRAPH_FINALLY_CLEAN(3);
 
     /* Return the results. The block tree comes last so that
      * nothing can fail after it was created. */

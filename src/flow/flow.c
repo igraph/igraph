@@ -39,6 +39,7 @@
 #include "core/cutheap.h"
 #include "core/interruption.h"
 #include "flow/flow_internal.h"
+#include "graph/internal.h"
 #include "math/safe_intop.h"
 
 #include <math.h>
@@ -1999,7 +2000,7 @@ static igraph_error_t igraph_i_st_vertex_connectivity_undirected(
         return IGRAPH_SUCCESS;
     }
 
-    IGRAPH_CHECK(igraph_copy(&newgraph, graph));
+    IGRAPH_CHECK(igraph_i_copy_no_attributes(&newgraph, graph));
     IGRAPH_FINALLY(igraph_destroy, &newgraph);
     IGRAPH_CHECK(igraph_to_directed(&newgraph, IGRAPH_TO_DIRECTED_MUTUAL));
 

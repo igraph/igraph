@@ -32,6 +32,7 @@
 #include "igraph_vector.h"
 
 #include "core/interruption.h"
+#include "graph/internal.h"
 
 
 /**
@@ -797,7 +798,7 @@ igraph_error_t igraph_minimum_size_separators(
     }
 
     /* Work on a copy of 'graph' */
-    IGRAPH_CHECK(igraph_copy(&graph_copy, graph));
+    IGRAPH_CHECK(igraph_i_copy_no_attributes(&graph_copy, graph));
     IGRAPH_FINALLY(igraph_destroy, &graph_copy);
     IGRAPH_CHECK(igraph_simplify(&graph_copy, /* remove_multiple */ true, /* remove_loops */ true, NULL));
 

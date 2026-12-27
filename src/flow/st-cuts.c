@@ -37,6 +37,7 @@
 #include "core/marked_queue.h"
 #include "flow/flow_internal.h"
 #include "graph/attributes.h"
+#include "graph/internal.h"
 #include "math/safe_intop.h"
 
 typedef igraph_error_t igraph_provan_shier_pivot_t(const igraph_t *graph,
@@ -1077,11 +1078,20 @@ igraph_error_t igraph_all_st_cuts(const igraph_t *graph,
     IGRAPH_FINALLY(igraph_estack_destroy, &T);
     IGRAPH_VECTOR_INT_INIT_FINALLY(&cut, 0);
 
+    /* The pivot function creates a subgraph in each step. Avoid processing
+     * attributes each time. */
+    igraph_t graph_copy;
+    IGRAPH_CHECK(igraph_i_copy_no_attributes(&graph_copy, graph));
+    IGRAPH_FINALLY(igraph_destroy, &graph_copy);
+
     /* We call it with S={}, T={} */
-    IGRAPH_CHECK(igraph_provan_shier_list(graph, &S, &T,
+    IGRAPH_CHECK(igraph_provan_shier_list(&graph_copy, &S, &T,
                                           source, target, mypartition1s,
                                           igraph_i_all_st_cuts_pivot,
                                           /*pivot_arg=*/ 0));
+
+    igraph_destroy(&graph_copy);
+    IGRAPH_FINALLY_CLEAN(1);
 
     nocuts = igraph_vector_int_list_size(mypartition1s);
 
