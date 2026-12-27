@@ -303,6 +303,12 @@ static igraph_error_t igraph_layout_i_grid_fr(
  * This ensures that components are kept near each other.
  *
  * </para><para>
+ * The grid-based variant of the algorithm, controlled by the \p grid parameter,
+ * is faster on large graphs, but neglects the repulsion between distant vertices.
+ * Its layouts are typically more compact, and may differ considerably from those
+ * of the exact variant.
+ *
+ * </para><para>
  * Reference:
  *
  * </para><para>
@@ -323,8 +329,8 @@ static igraph_error_t igraph_layout_i_grid_fr(
  *        of movement allowed along one axis, within one step, for a
  *        vertex. Currently it is decreased linearly to zero during
  *        the iteration.
- * \param grid Whether to use the (fast but less accurate) grid-based
- *        version of the algorithm. Possible values: \c
+ * \param grid Whether to use the faster, approximate grid-based
+ *        variant of the algorithm. Possible values: \c
  *        IGRAPH_LAYOUT_GRID, \c IGRAPH_LAYOUT_NOGRID, \c
  *        IGRAPH_LAYOUT_AUTOGRID. The last one uses the grid-based
  *        version only for large graphs, currently the ones with
