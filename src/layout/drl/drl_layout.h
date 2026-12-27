@@ -42,8 +42,16 @@
 
 // Compile time adjustable parameters for the Density grid
 
-#define GRID_SIZE 1000          // size of Density grid
-#define VIEW_SIZE 4000.0        // actual physical size of layout plane
+// igraph patch: MAX_COORD was added, and GRID_SIZE, VIEW_SIZE and HALF_VIEW were
+// changed from the original 1000, 4000 and 2000. The density of a vertex extends
+// RADIUS cells in each direction, so vertices must stay at least this far from
+// the edges of the grid. The grid was enlarged to allow coordinates between
+// -MAX_COORD and MAX_COORD, a round number that can be documented.
+
+#define MAX_COORD 2000.0        // largest allowed absolute value of coordinates
+
+#define GRID_SIZE 1022          // size of Density grid
+#define VIEW_SIZE 4088.0        // actual physical size of layout plane
 // these values use more memory but have
 // little effect on performance or layout
 
@@ -51,7 +59,7 @@
 // larger values tends to slow down
 // the program and clump the data
 
-#define HALF_VIEW 2000          // 1/2 of VIEW_SIZE
+#define HALF_VIEW 2044          // 1/2 of VIEW_SIZE
 #define VIEW_TO_GRID .25        // ratio of GRID_SIZE to VIEW_SIZE
 
 /*

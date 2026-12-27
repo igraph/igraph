@@ -121,13 +121,18 @@ int main(void) {
 
     VERIFY_FINALLY_STACK();
 
-    printf("Starting position at the edge of the layout area.\n");
+    printf("Starting position outside the layout area.\n");
     igraph_empty(&g, 1, IGRAPH_UNDIRECTED);
     igraph_matrix_init(&result, 1, 3);
-    MATRIX(result, 0, 0) = 120;
-    MATRIX(result, 0, 1) = 120;
-    MATRIX(result, 0, 2) = 120;
-    CHECK_ERROR(igraph_layout_drl_3d(&g, &result, /*use_seed*/ true, &options, /*weights*/ NULL), IGRAPH_FAILURE);
+    MATRIX(result, 0, 0) = 110;
+    MATRIX(result, 0, 1) = 110;
+    MATRIX(result, 0, 2) = 110;
+    CHECK_ERROR(igraph_layout_drl_3d(&g, &result, /*use_seed*/ true, &options, /*weights*/ NULL), IGRAPH_EINVAL);
+
+    /* Wrong matrix size */
+    igraph_matrix_resize(&result, 3, 1);
+    igraph_matrix_null(&result);
+    CHECK_ERROR(igraph_layout_drl_3d(&g, &result, /*use_seed*/ true, &options, /*weights*/ NULL), IGRAPH_EINVAL);
     igraph_matrix_destroy(&result);
     igraph_destroy(&g);
 
