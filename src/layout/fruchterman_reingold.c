@@ -599,7 +599,7 @@ igraph_error_t igraph_layout_fruchterman_reingold_3d(const igraph_t *graph,
 
                     VECTOR(dispx)[v] += dx * (C - dlen * rdlen) / (dlen * C);
                     VECTOR(dispy)[v] += dy * (C - dlen * rdlen) / (dlen * C);
-                    VECTOR(dispy)[v] += dz * (C - dlen * rdlen) / (dlen * C);
+                    VECTOR(dispz)[v] += dz * (C - dlen * rdlen) / (dlen * C);
                     VECTOR(dispx)[u] -= dx * (C - dlen * rdlen) / (dlen * C);
                     VECTOR(dispy)[u] -= dy * (C - dlen * rdlen) / (dlen * C);
                     VECTOR(dispz)[u] -= dz * (C - dlen * rdlen) / (dlen * C);

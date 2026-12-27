@@ -17,6 +17,7 @@
 */
 
 #include <igraph.h>
+#include <math.h>
 #include "test_utilities.h"
 
 void make_box(int vertices, float half_size, igraph_vector_t *bounds) {
@@ -124,6 +125,22 @@ int main(void) {
     igraph_destroy(&g);
     destroy_bounds(bounds);
     igraph_vector_destroy(&weights);
+
+    /* Two isolated vertices on the z axis: there are no forces in the x or y direction,
+     * so the vertices must stay on the axis. */
+    igraph_empty(&g, 2, IGRAPH_UNDIRECTED);
+    igraph_matrix_init(&result, 2, 3);
+    MATRIX(result, 1, 2) = 0.5;
+    igraph_layout_fruchterman_reingold_3d(&g, &result, /*use_seed*/ true,
+                  /*niter*/ 100, /*start_temp*/ 0.1,
+                  /*weight*/ NULL, /*minx*/ NULL, /*maxx*/ NULL, /*miny*/ NULL,
+                  /*maxy*/ NULL, /*minz*/ NULL, /*maxz*/ NULL);
+    for (igraph_int_t i = 0; i < 2; i++) {
+        IGRAPH_ASSERT(fabs(MATRIX(result, i, 0)) < 1e-5);
+        IGRAPH_ASSERT(fabs(MATRIX(result, i, 1)) < 1e-5);
+    }
+    igraph_matrix_destroy(&result);
+    igraph_destroy(&g);
 
     VERIFY_FINALLY_STACK();
     return 0;
