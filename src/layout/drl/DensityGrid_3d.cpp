@@ -185,7 +185,6 @@ void DensityGrid::Subtract( Node &n, bool first_add,
  **************************************************/
 void DensityGrid::Subtract(Node &N) {
     int x_grid, y_grid, z_grid, diam;
-    float *den_ptr, *fall_ptr;
 
     /* Where to subtract */
     x_grid = to_grid(N.sub_x);
@@ -204,14 +203,12 @@ void DensityGrid::Subtract(Node &N) {
     }
 
     /* Subtract density values */
-    den_ptr = &Density[z_grid][y_grid][x_grid];
-    fall_ptr = &fall_off[0][0][0];
     for (int i = 0; i <= diam; i++) {
-        for (int j = 0; j <= diam; j++)
+        for (int j = 0; j <= diam; j++) {
             for (int k = 0; k <= diam; k++) {
-                *den_ptr++ -= *fall_ptr++;
+                Density[z_grid + i][y_grid + j][x_grid + k] -= fall_off[i][j][k];
             }
-        den_ptr += GRID_SIZE - (diam + 1);
+        }
     }
 }
 
@@ -222,7 +219,6 @@ void DensityGrid::Subtract(Node &N) {
 void DensityGrid::Add(Node &N) {
 
     int x_grid, y_grid, z_grid, diam;
-    float *den_ptr, *fall_ptr;
 
 
     /* Where to add */
@@ -247,14 +243,12 @@ void DensityGrid::Add(Node &N) {
     }
 
     /* Add density values */
-    den_ptr = &Density[z_grid][y_grid][x_grid];
-    fall_ptr = &fall_off[0][0][0];
     for (int i = 0; i <= diam; i++) {
-        for (int j = 0; j <= diam; j++)
+        for (int j = 0; j <= diam; j++) {
             for (int k = 0; k <= diam; k++) {
-                *den_ptr++ += *fall_ptr++;
+                Density[z_grid + i][y_grid + j][x_grid + k] += fall_off[i][j][k];
             }
-        den_ptr += GRID_SIZE - (diam + 1);
+        }
     }
 
 }
