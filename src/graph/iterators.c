@@ -1438,16 +1438,24 @@ void igraph_es_destroy(igraph_es_t *es) {
 
 /**
  * \function igraph_es_is_all
- * \brief Checks whether an edge selector includes all edges.
+ * \brief Checks whether an edge selector includes all edges, in edge ID order.
+ *
+ * This function checks whether the edge selector was created by
+ * \ref igraph_es_all() or \ref igraph_ess_all() with \c IGRAPH_EDGEORDER_ID.
+ * If so, the position of each edge in the selector is the same as its edge ID.
+ * The result is \c false for all other selectors, even if they include all edges.
+ * In particular, it is \c false for \c IGRAPH_EDGEORDER_FROM and
+ * \c IGRAPH_EDGEORDER_TO.
  *
  * \param es Pointer to an edge selector object.
- * \return \c true if \p es was created with \ref
- * igraph_es_all() or \ref igraph_ess_all(), and \c false otherwise.
+ * \return \c true if \p es selects all edges in edge ID order, as described
+ *         above, and \c false otherwise.
  *
  * Time complexity: O(1).
  */
 
 igraph_bool_t igraph_es_is_all(const igraph_es_t *es) {
+    /* Many callers rely on the ID order. Do not return true for ALLFROM and ALLTO. */
     return es->type == IGRAPH_ES_ALL;
 }
 
