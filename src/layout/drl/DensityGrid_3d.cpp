@@ -39,9 +39,9 @@
 #include "igraph_error.h"
 
 #include <cmath>
-#include <deque>
 #include <limits>
 #include <stdexcept>
+#include <vector>
 
 using namespace std;
 
@@ -58,7 +58,7 @@ static int to_grid(float coord) {
 
 //*******************************************************
 // Density Grid Destructor -- deallocates memory used
-// for Density matrix, fall_off matrix, and node deque.
+// for Density matrix, fall_off matrix, and node vector.
 
 DensityGrid::~DensityGrid () {
     delete[] Density;
@@ -77,7 +77,7 @@ void DensityGrid::Init() {
 
     Density = new float[GRID_SIZE][GRID_SIZE][GRID_SIZE];
     fall_off = new float[RADIUS * 2 + 1][RADIUS * 2 + 1][RADIUS * 2 + 1];
-    Bins = new deque<Node>[GRID_SIZE * GRID_SIZE * GRID_SIZE];
+    Bins = new vector<Node>[GRID_SIZE * GRID_SIZE * GRID_SIZE];
 
     // Clear Grid
     int i;
@@ -106,7 +106,7 @@ void DensityGrid::Init() {
  * Description: Get_Density from density grid      *
  **************************************************/
 float DensityGrid::GetDensity(float Nx, float Ny, float Nz, bool fineDensity) {
-    deque<Node>::iterator BI;
+    vector<Node>::iterator BI;
     int x_grid, y_grid, z_grid;
     float x_dist, y_dist, z_dist, distance, density = 0;
     const int boundary = RADIUS;  // boundary around plane
@@ -266,8 +266,8 @@ void DensityGrid::fineSubtract(Node &N) {
     z_grid = to_grid(N.sub_z);
 
     // Find by ID, as the vertex is not necessarily the first one in the bin
-    deque<Node> &bin = GET_BIN(z_grid, y_grid, x_grid);
-    for (deque<Node>::iterator BI = bin.begin(); BI != bin.end(); ++BI) {
+    vector<Node> &bin = GET_BIN(z_grid, y_grid, x_grid);
+    for (vector<Node>::iterator BI = bin.begin(); BI != bin.end(); ++BI) {
         if (BI->id == N.id) {
             bin.erase(BI);
             return;
