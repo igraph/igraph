@@ -196,13 +196,16 @@ igraph_error_t igraph_i_isomorphic_small(
  * for all graphs.
  *
  * </para><para>
- * Currently this function does not support non-simple graphs.
+ * Both graphs must be simple. Graphs with self-loops are rejected with an error.
+ * For performance reasons, multi-edges are not checked for. It is the caller's
+ * responsibility to ensure that neither graph has multi-edges, otherwise the
+ * results will be incorrect. Use \ref igraph_has_multiple() to test for them.
  *
  * \param graph1 The first input graph, may be directed or
- *   undirected. This is supposed to be the bigger graph.
+ *   undirected. This is supposed to be the bigger graph. Must be simple.
  * \param graph2 The second input graph, it must have the same
- *   directedness as \p graph2, or an error is triggered. This is
- *   supposed to be the smaller graph.
+ *   directedness as \p graph1, or an error is triggered. This is
+ *   supposed to be the smaller graph. Must be simple.
  * \param iso Pointer to a boolean, the result is stored here.
  * \return Error code.
  *
