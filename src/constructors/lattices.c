@@ -53,14 +53,16 @@
     } while (0)
 
 /**
- * Creates a triangular lattice whose vertices have the form (i, j) for non-negative integers i and j
- * and (i, j) is connected with (i + 1, j), (i, j + 1), and (i - 1, j + 1) provided a vertex
- * exists. Thus, all vertices have degree at most 6.
+ * Creates a triangular lattice whose vertices have the form (i, j) for
+ * non-negative integers i and j and (i, j) is connected with (i + 1, j),
+ * (i, j + 1), and (i - 1, j + 1) provided a vertex exists. Thus, all vertices
+ * have degree at most 6.
  *
  * </para><para>
- * The vertices of the resulting graph are ordered lexicographically with the 2nd coordinate being
- * more significant, e.g., (i, j) &lt; (i + 1, j) and (i + 1, j) &lt; (i, j + 1) unless
- * \c lex_ordering is set to true in which case the roles of the coordinates are reversed.
+ * The vertices of the resulting graph are ordered lexicographically with the
+ * 2nd coordinate being more significant, e.g., (i, j) &lt; (i + 1, j) and
+ * (i + 1, j) &lt; (i, j + 1) unless \c lex_ordering is set to true in which
+ * case the roles of the coordinates are reversed.
  *
  * \param graph An uninitialized graph object.
  * \param directed Boolean, whether to create a directed graph.
@@ -69,20 +71,22 @@
  *        higher-index ones.
  * \param mutual Boolean, if the graph is directed this gives whether
  *        to create all connections as mutual.
- * \param lex_ordering Boolean, set to true if the vertices of the resulting graph are ordered
- *        lexicographically with the 1st coordinate being more significant. Use only when all the
- *        rows have the same number of vertices.
+ * \param lex_ordering Boolean, set to true if the vertices of the resulting
+ *        graph are ordered lexicographically with the 1st coordinate being more
+ *        significant. Use only when all the rows have the same number of vertices.
  * \param row_lengths_vector Integer vector, defines the number of vertices with
- *        the second coordinate equal to the index. The length of this vector must match
- *        the length of \p row_start_vector. All coordinates must be non-negative.
+ *        the second coordinate equal to the index. The length of this vector
+ *        must match the length of \p row_start_vector. All coordinates must be
+ *        non-negative.
  * \param row_start_vector Integer vector, defines the leftmost coordinate of
  *        the vertex with the second coordinate equal to the index.
  *
  * \return Error code:
- *         \c IGRAPH_EINVAL: invalid (negative) length of row_lengths_vector does not match the length of the
- *         row_start_vector.
+ *         \c IGRAPH_EINVAL: invalid (negative) length of row_lengths_vector
+ *         does not match the length of the row_start_vector.
  *
- * Time complexity: O(|V|), where |V| is the number of vertices in the generated graph.
+ * Time complexity: O(|V|), where |V| is the number of vertices
+ * in the generated graph.
  */
 static igraph_error_t triangular_lattice(
     igraph_t *graph, igraph_bool_t directed, igraph_bool_t mutual, igraph_bool_t lex_ordering,
@@ -325,13 +329,15 @@ igraph_error_t igraph_triangular_lattice(
 
 
 /**
- * Creates a hexagonal lattice whose vertices have the form (i, j) for non-negative integers i and j
- * and (i, j) is connected with (i + 1, j), and if i is odd also with (i - 1, j + 1) provided a vertex
- * exists. Thus, all vertices have degree at most 3.
+ * Creates a hexagonal lattice whose vertices have the form (i, j) for
+ * non-negative integers i and j and (i, j) is connected with (i + 1, j), and if
+ * i is odd also with (i - 1, j + 1) provided a vertex exists. Thus, all
+ * vertices have degree at most 3.
  *
  * </para><para>
- * The vertices of the resulting graph are ordered lexicographically with the 2nd coordinate being
- * more significant, e.g., (i, j) &lt; (i + 1, j) and (i + 1, j) &lt; (i, j + 1).
+ * The vertices of the resulting graph are ordered lexicographically with the
+ * 2nd coordinate being more significant, e.g., (i, j) &lt; (i + 1, j) and
+ * (i + 1, j) &lt; (i, j + 1).
  *
  * \param graph An uninitialized graph object.
  * \param directed Boolean, whether to create a directed graph.
@@ -341,16 +347,18 @@ igraph_error_t igraph_triangular_lattice(
  * \param mutual Boolean, if the graph is directed this gives whether
  *        to create all connections as mutual.
  * \param row_lengths_vector Integer vector, defines the number of vertices with
- *        the second coordinate equal to the index. The length of this vector must match
- *        the length of \p row_start_vector. All coordinates must be non-negative.
+ *        the second coordinate equal to the index. The length of this vector
+ *        must match the length of \p row_start_vector. All coordinates must be
+ *        non-negative.
  * \param row_start_vector Integer vector, defines the leftmost coordinate of
  *        the vertex with the second coordinate equal to the index.
  *
  * \return Error code:
- *         \c IGRAPH_EINVAL: invalid (negative) length of row_lengths_vector does not match the length of the
- *         row_start_vector.
+ *         \c IGRAPH_EINVAL: invalid (negative) length of row_lengths_vector
+ *         does not match the length of the row_start_vector.
  *
- * Time complexity: O(|V|), where |V| is the number of vertices in the generated graph.
+ * Time complexity: O(|V|), where |V| is the number of vertices
+ * in the generated graph.
  */
 static igraph_error_t hexagonal_lattice(
     igraph_t *graph, igraph_bool_t directed, igraph_bool_t mutual,

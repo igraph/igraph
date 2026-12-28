@@ -58,45 +58,53 @@ static igraph_error_t igraph_i_is_bigraphical_simple(const igraph_vector_int_t *
  * \function igraph_is_graphical
  * \brief Is there a graph with the given degree sequence?
  *
- * Determines whether a sequence of integers can be the degree sequence of some graph.
- * The classical concept of graphicality assumes simple graphs. This function can perform
- * the check also when either self-loops, multi-edges, or both are allowed in the graph.
+ * Determines whether a sequence of integers can be the degree sequence of some
+ * graph. The classical concept of graphicality assumes simple graphs. This
+ * function can perform the check also when either self-loops, multi-edges, or
+ * both are allowed in the graph.
  *
  * </para><para>
- * For simple undirected graphs, the Erdős-Gallai conditions are checked using the linear-time
- * algorithm of Cloteaux. If both self-loops and multi-edges are allowed,
- * it is sufficient to check that the sum of degrees is even. If only multi-edges are allowed, but
- * not self-loops, there is an additional condition that the sum of degrees be no smaller than twice
- * the maximum degree. If at most one self-loop is allowed per vertex, but no multi-edges, a modified
+ * For simple undirected graphs, the Erdős-Gallai conditions are checked using
+ * the linear-time algorithm of Cloteaux. If both self-loops and multi-edges are
+ * allowed, it is sufficient to check that the sum of degrees is even. If only
+ * multi-edges are allowed, but not self-loops, there is an additional condition
+ * that the sum of degrees be no smaller than twice the maximum degree. If at
+ * most one self-loop is allowed per vertex, but no multi-edges, a modified
  * version of the Erdős-Gallai conditions is used (see Cairns &amp; Mendan).
  *
  * </para><para>
- * For simple directed graphs, the Fulkerson-Chen-Anstee theorem is used with the relaxation by Berger.
- * If both self-loops and multi-edges are allowed, then it is sufficient to check that the sum of
- * in- and out-degrees is the same. If only multi-edges are allowed, but not self loops, there is an
- * additional condition that the sum of out-degrees (or equivalently, in-degrees) is no smaller than
- * the maximum total degree. If single self-loops are allowed, but not multi-edges, the problem is equivalent
- * to realizability as a simple bipartite graph, thus the Gale-Ryser theorem can be used; see
+ * For simple directed graphs, the Fulkerson-Chen-Anstee theorem is used with
+ * the relaxation by Berger. If both self-loops and multi-edges are allowed,
+ * then it is sufficient to check that the sum of in- and out-degrees is the same.
+ * If only multi-edges are allowed, but not self loops, there is an additional
+ * condition that the sum of out-degrees (or equivalently, in-degrees) is no
+ * smaller than the maximum total degree. If single self-loops are allowed, but
+ * not multi-edges, the problem is equivalent to realizability as a simple
+ * bipartite graph, thus the Gale-Ryser theorem can be used; see
  * \ref igraph_is_bigraphical() for more information.
  *
  * </para><para>
  * References:
  *
  * </para><para>
- * P. Erdős and T. Gallai, Gráfok előírt fokú pontokkal, Matematikai Lapok 11, pp. 264–274 (1960).
+ * P. Erdős and T. Gallai, Gráfok előírt fokú pontokkal, Matematikai Lapok 11,
+ * pp. 264–274 (1960).
  * https://users.renyi.hu/~p_erdos/1961-05.pdf
  *
  * </para><para>
  * Z. Király, Recognizing graphic degree sequences and generating all realizations.
- * TR-2011-11, Egerváry Research Group, H-1117, Budapest, Hungary. ISSN 1587-4451 (2012).
+ * TR-2011-11, Egerváry Research Group, H-1117, Budapest, Hungary.
+ * ISSN 1587-4451 (2012).
  * https://egres.elte.hu/tr/egres-11-11.pdf
  *
  * </para><para>
- * B. Cloteaux, Is This for Real? Fast Graphicality Testing, Comput. Sci. Eng. 17, 91 (2015).
+ * B. Cloteaux, Is This for Real? Fast Graphicality Testing,
+ * Comput. Sci. Eng. 17, 91 (2015).
  * https://dx.doi.org/10.1109/MCSE.2015.125
  *
  * </para><para>
- * A. Berger, A note on the characterization of digraphic sequences, Discrete Math. 314, 38 (2014).
+ * A. Berger, A note on the characterization of digraphic sequences,
+ * Discrete Math. 314, 38 (2014).
  * https://dx.doi.org/10.1016/j.disc.2013.09.010
  *
  * </para><para>
@@ -123,8 +131,9 @@ static igraph_error_t igraph_i_is_bigraphical_simple(const igraph_vector_int_t *
  *
  * \return Error code.
  *
- * \sa \ref igraph_is_bigraphical() to check if a bi-degree-sequence can be realized as a bipartite graph;
- * \ref igraph_realize_degree_sequence() to construct a graph with a given degree sequence.
+ * \sa \ref igraph_is_bigraphical() to check if a bi-degree-sequence can be
+ * realized as a bipartite graph; \ref igraph_realize_degree_sequence() to
+ * construct a graph with a given degree sequence.
  *
  * Time complexity: O(n), where n is the length of the degree sequence(s).
  */
@@ -258,16 +267,17 @@ igraph_error_t igraph_is_bigraphical(const igraph_vector_int_t *degrees1,
  * degree sequence. This function assumes that the degree sequence is graphical
  * for the given allowed_edge_types, and does not check it.
  * For non-graphical input the result is unspecified.
- * The function will not crash or take excessive time, but the value it returns has no meaning.
- * If graphicality is not known to hold, check it with \ref igraph_is_graphical() first.
+ * The function will not crash or take excessive time, but the value it returns
+ * has no meaning. If graphicality is not known to hold, check it with
+ * \ref igraph_is_graphical() first.
  *
  * </para><para>
  * For undirected graphs, it suffices that the sequence satisfies two conditions.
  * Each degree must be positive, otherwise there would be an isolated vertex.
- * The sum of degrees must be large enough to support n - 1 edges, that is, at least form a tree.
- * There is one exception in the case of simple graphs with self-loops.
- * For the sequence (2, 2), there are technically enough edges to form a tree,
- * but placing them in such a way would require multiedges.
+ * The sum of degrees must be large enough to support n - 1 edges, that is, at
+ * least form a tree. There is one exception in the case of simple graphs with
+ * self-loops. For the sequence (2, 2), there are technically enough edges to
+ * form a tree, but placing them in such a way would require multiedges.
  * Therefore, the only possible realization of two self-loops is disconnected.
  *
  * </para><para>
@@ -275,26 +285,28 @@ igraph_error_t igraph_is_bigraphical(const igraph_vector_int_t *degrees1,
  * essentially treating edges as if they were undirected.
  *
  * </para><para>
- * For strong connectivity, there are differences between simple graphs and multigraphs.
- * In multigraphs, it is sufficient that each in-degree and out-degree is positive.
- * In simple graphs, an additional condition must be satisfied, given by Beineke-Harary,
- * and later also by Hong-Liu-Lai.
+ * For strong connectivity, there are differences between simple graphs and
+ * multigraphs. In multigraphs, it is sufficient that each in-degree and
+ * out-degree is positive. In simple graphs, an additional condition must be
+ * satisfied, given by Beineke-Harary, and later also by Hong-Liu-Lai.
  *
  * </para><para>
  * References:
  *
  * </para><para>
- * Horvát, Sz. and Modes, C.D., Connectedness matters: construction and exact random sampling of connected networks. J. Phys. Complex. 2 015008 (2021).
+ * Horvát, Sz. and Modes, C.D., Connectedness matters: construction and exact
+ * random sampling of connected networks. J. Phys. Complex. 2 015008 (2021).
  * https://doi.org/10.1088/2632-072x/abced5
  *
  * </para><para>
  * Hong, Y., Liu, Q. and Lai, H.-J.,
- * Characterization of Digraphic Sequences with Strongly Connected Realizations. J. Graph Theory, 84: 191-201 (2016).
+ * Characterization of Digraphic Sequences with Strongly Connected Realizations.
+ * J. Graph Theory, 84: 191-201 (2016).
  * https://doi.org/10.1002/jgt.22020
  *
  * </para><para>
- * Beineke, L.W. and Harary, F., Local Restrictions for Various Classes of Directed Graphs.
- * Journal of the London Mathematical Society, s1-40: 87-95 (1965).
+ * Beineke, L.W. and Harary, F., Local Restrictions for Various Classes of
+ * Directed Graphs. Journal of the London Mathematical Society, s1-40: 87-95 (1965).
  * https://doi.org/10.1112/jlms/s1-40.1.87
  *
  * \param out_degrees A vector of integers specifying the degree sequence for
@@ -318,10 +330,11 @@ igraph_error_t igraph_is_bigraphical(const igraph_vector_int_t *degrees1,
  *     with self-loops allowed but multi-edges disallowed is not implemented
  *     and returns \c IGRAPH_UNIMPLEMENTED.
  * \param res Pointer to a Boolean. The result will be stored here.
- *     This function assumes that the degree sequence is graphical for the given allowed_edge_types, and does not check it.
- *     For non-graphical input the result is unspecified.
- *     The function will not crash or take excessive time, but the value it returns has no meaning.
- *     If graphicality is not known to hold, check it with \ref igraph_is_graphical() first.
+ *     This function assumes that the degree sequence is graphical for the given
+ *     allowed_edge_types, and does not check it. For non-graphical input the
+ *     result is unspecified. The function will not crash or take excessive time,
+ *     but the value it returns has no meaning. If graphicality is not known to
+ *     hold, check it with \ref igraph_is_graphical() first.
  *
  * \return Error code.
  *

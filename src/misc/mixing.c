@@ -933,23 +933,25 @@ igraph_error_t igraph_joint_degree_distribution(
  * \brief Mixing matrix for vertex categories.
  *
  * Computes the mixing matrix M_ij, i.e. the joint distribution of vertex types
- * at the endpoints of directed edges. Categories are represented by non-negative integer
- * indices, passed in \p from_types and \p to_types. The row and column counts of \p p
- * will be one larger than the largest source and target type, respectively. Re-index type
- * vectors using \ref igraph_reindex_membership() if they are not contiguous integers,
+ * at the endpoints of directed edges. Categories are represented by
+ * non-negative integer indices, passed in \p from_types and \p to_types. The
+ * row and column counts of \p p will be one larger than the largest source and
+ * target type, respectively. Re-index type vectors using
+ * \ref igraph_reindex_membership() if they are not contiguous integers,
  * to avoid producing a very large matrix.
  *
  * </para><para>
- * M_ij is proportional to the probability that a randomly chosen ordered pair of vertices
- * have types \c i and \c j.
+ * M_ij is proportional to the probability that a randomly chosen ordered pair
+ * of vertices have types \c i and \c j.
  *
  * </para><para>
- * When there is a single categorization of vertices, i.e. \p from_types and \p to_types
- * are the same, M_ij is related to the modularity (\ref igraph_modularity()) and nominal
- * assortativity (\ref igraph_assortativity_nominal()). Let <code>a_i = sum_j M_ij</code> and
- * <code>b_j = sum_i M_ij</code>. If M_ij is normalized, i.e. <code>sum_ij M_ij = 1</code>,
- * and the types represent membership in vertex partitions, then the modularity of the
- * partitioning can be computed as
+ * When there is a single categorization of vertices, i.e. \p from_types and
+ * \p to_types are the same, M_ij is related to the modularity
+ * (\ref igraph_modularity()) and nominal assortativity
+ * (\ref igraph_assortativity_nominal()). Let <code>a_i = sum_j M_ij</code> and
+ * <code>b_j = sum_i M_ij</code>. If M_ij is normalized, i.e.
+ * <code>sum_ij M_ij = 1</code>, and the types represent membership in vertex
+ * partitions, then the modularity of the partitioning can be computed as
  *
  * </para><para>
  * <code>Q = sum_ii M_ii - sum_i a_i b_i</code>
@@ -976,9 +978,10 @@ igraph_error_t igraph_joint_degree_distribution(
  * \param weights A vector containing the weights of the edges. If passing a
  *    \c NULL pointer, edges will be assumed to have unit weights.
  * \param p The mixing matrix \c M_ij will be stored here.
- * \param from_types Vertex types for source vertices. These must be non-negative integers.
- * \param to_types Vertex types for target vertices. These must be non-negative integers.
- *    If \c NULL, it is assumed to be the same as \p from_types.
+ * \param from_types Vertex types for source vertices. These must be
+ *    non-negative integers.
+ * \param to_types Vertex types for target vertices. These must be non-negative
+ *    integers. If \c NULL, it is assumed to be the same as \p from_types.
  * \param directed Whether to treat edges as directed. Ignored for undirected graphs.
  * \param normalized Whether to normalize the matrix so that entries sum to 1.0.
  *    If false, matrix entries will be connection counts. Normalization is not

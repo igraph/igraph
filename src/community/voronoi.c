@@ -484,26 +484,29 @@ static igraph_error_t get_modularity(igraph_real_t r, igraph_real_t *modularity,
  * https://doi.org/10.1088/1367-2630/16/6/063007
  *
  * </para><para>
- * Molnár et al., Community Detection in Directed Weighted Networks using Voronoi Partitioning,
- * Scientific Reports 14, 8124 (2024)
+ * Molnár et al., Community Detection in Directed Weighted Networks using
+ * Voronoi Partitioning, Scientific Reports 14, 8124 (2024)
  * https://doi.org/10.1038/s41598-024-58624-4
  *
  * \param graph The input graph. It must be simple.
  * \param membership If not \c NULL, the membership of each vertex is returned here.
- * \param generators If not \c NULL, the generator points used for Voronoi partitioning are returned here.
- * \param modularity If not \c NULL, the modularity score of the partitioning is returned here.
- *   It is NaN for graphs with no edges.
- * \param lengths Edge lengths, or \c NULL to consider all edges as having unit length.
- *   Voronoi partitioning will use edge lengths equal to lengths / ECC where ECC is the edge
- *   clustering coefficient.
- * \param weights Edge weights, or \c NULL to consider all edges as having unit weight.
- *   Weights are used when selecting generator points, as well as for computing modularity.
- * \param mode If \c IGRAPH_OUT, distances from generator points to all other nodes are considered.
- *   If \c IGRAPH_IN, the reverse distances are used. If \c IGRAPH_ALL, edge directions are ignored.
- *   This parameter is ignored for undirected graphs.
- * \param r The radius/resolution to use when selecting generator points. The larger this value, the
- *   fewer partitions there will be. Pass in a negative value to automatically select the radius
- *   that maximizes modularity.
+ * \param generators If not \c NULL, the generator points used for Voronoi
+ *   partitioning are returned here.
+ * \param modularity If not \c NULL, the modularity score of the partitioning is
+ *   returned here. It is NaN for graphs with no edges.
+ * \param lengths Edge lengths, or \c NULL to consider all edges as having unit
+ *   length. Voronoi partitioning will use edge lengths equal to lengths / ECC
+ *   where ECC is the edge clustering coefficient.
+ * \param weights Edge weights, or \c NULL to consider all edges as having unit
+ *   weight. Weights are used when selecting generator points, as well as for
+ *   computing modularity.
+ * \param mode If \c IGRAPH_OUT, distances from generator points to all other
+ *   nodes are considered. If \c IGRAPH_IN, the reverse distances are used. If
+ *   \c IGRAPH_ALL, edge directions are ignored. This parameter is ignored for
+ *   undirected graphs.
+ * \param r The radius/resolution to use when selecting generator points. The
+ *   larger this value, the fewer partitions there will be. Pass in a negative
+ *   value to automatically select the radius that maximizes modularity.
  * \return Error code.
  *
  * \sa \ref igraph_voronoi(), \ref igraph_ecc().

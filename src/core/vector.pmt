@@ -1129,13 +1129,15 @@ int FUNCTION(igraph_vector, lex_cmp)(
  * </para><para>
  * This function is typically used together with \ref igraph_vector_ptr_sort().
  *
- * \param lhs Pointer to a pointer to the first vector (interpreted as an <code>igraph_vector_t **</code>).
- * \param rhs Pointer to a pointer to the second vector (interpreted as an <code>igraph_vector_t **</code>).
+ * \param lhs Pointer to a pointer to the first vector (interpreted as an
+ *   <code>igraph_vector_t **</code>).
+ * \param rhs Pointer to a pointer to the second vector (interpreted as an
+ *   <code>igraph_vector_t **</code>).
  * \return -1 if \p lhs is lexicographically smaller,
  *         0 if \p lhs and \p rhs are equal, else 1.
  * \sa \ref igraph_vector_lex_cmp() for a type-safe variant of this
- *     function, or \ref igraph_vector_colex_cmp_untyped() to compare vectors starting from
- *     the last element.
+ *     function, or \ref igraph_vector_colex_cmp_untyped() to compare vectors
+ *     starting from the last element.
  *
  * Time complexity: O(n), the number of elements in the smaller vector.
  */

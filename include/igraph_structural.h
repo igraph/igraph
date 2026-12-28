@@ -143,10 +143,14 @@ IGRAPH_EXPERIMENTAL IGRAPH_EXPORT igraph_error_t igraph_rich_club_sequence(
  * degrees (unweighted case) or strengths (weighted case). Out-, in- or total degrees
  * are used according to the \p mode parameter.
  *
- * \enumval IGRAPH_LAPLACIAN_UNNORMALIZED Unnormalized Laplacian, <code>L = D - A</code>.
- * \enumval IGRAPH_LAPLACIAN_SYMMETRIC Symmetrically normalized Laplacian, <code>L = I - D^(-1/2) A D^(-1/2)</code>.
- * \enumval IGRAPH_LAPLACIAN_LEFT Left-stochastic normalized Laplacian, <code>L = I - D^-1 A</code>.
- * \enumval IGRAPH_LAPLACIAN_RIGHT Right-stochastic normalized Laplacian, <code>L = I - A D^-1</code>.
+ * \enumval IGRAPH_LAPLACIAN_UNNORMALIZED Unnormalized Laplacian,
+ *   <code>L = D - A</code>.
+ * \enumval IGRAPH_LAPLACIAN_SYMMETRIC Symmetrically normalized Laplacian,
+ *   <code>L = I - D^(-1/2) A D^(-1/2)</code>.
+ * \enumval IGRAPH_LAPLACIAN_LEFT Left-stochastic normalized Laplacian,
+ *   <code>L = I - D^-1 A</code>.
+ * \enumval IGRAPH_LAPLACIAN_RIGHT Right-stochastic normalized Laplacian,
+ *   <code>L = I - A D^-1</code>.
  */
 typedef enum {
     IGRAPH_LAPLACIAN_UNNORMALIZED = 0,
