@@ -1,6 +1,6 @@
 /*
    igraph library.
-   Copyright (C) 2022-2025  The igraph development team <igraph@igraph.org>
+   Copyright (C) 2022-2026  The igraph development team <igraph@igraph.org>
 
    This program is free software; you can redistribute it and/or modify
    it under the terms of the GNU General Public License as published by
@@ -27,6 +27,15 @@
 #include "igraph_vector_list.h"
 
 IGRAPH_BEGIN_C_DECLS
+
+/* -------------------------------------------------- */
+/* Basic cycle properties                             */
+/* -------------------------------------------------- */
+
+IGRAPH_EXPORT igraph_error_t igraph_is_acyclic(const igraph_t *graph, igraph_bool_t *res);
+
+IGRAPH_EXPORT igraph_error_t igraph_girth(
+        const igraph_t *graph, igraph_real_t *girth, igraph_vector_int_t *circle);
 
 /* -------------------------------------------------- */
 /* Directed acyclic graphs                            */

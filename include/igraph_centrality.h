@@ -1,6 +1,6 @@
 /*
    igraph library.
-   Copyright (C) 2009-2025  The igraph development team <igraph@igraph.org>
+   Copyright (C) 2009-2026  The igraph development team <igraph@igraph.org>
 
    This program is free software; you can redistribute it and/or modify
    it under the terms of the GNU General Public License as published by
@@ -148,6 +148,10 @@ IGRAPH_EXPORT igraph_error_t igraph_hub_and_authority_scores(const igraph_t *gra
 
 IGRAPH_EXPORT igraph_error_t igraph_constraint(const igraph_t *graph, igraph_vector_t *res,
                                     igraph_vs_t vids, const igraph_vector_t *weights);
+
+IGRAPH_EXPORT igraph_error_t igraph_diversity(
+        const igraph_t *graph, const igraph_vector_t *weights, igraph_vector_t *res,
+        igraph_vs_t vs);
 
 IGRAPH_EXPORT igraph_error_t igraph_convergence_degree(const igraph_t *graph, igraph_vector_t *result,
                                             igraph_vector_t *ins, igraph_vector_t *outs);

@@ -1,6 +1,6 @@
 /*
    igraph library.
-   Copyright (C) 2025  The igraph development team <igraph@igraph.org>
+   Copyright (C) 2025-2026  The igraph development team <igraph@igraph.org>
 
    This program is free software; you can redistribute it and/or modify
    it under the terms of the GNU General Public License as published by
@@ -19,8 +19,8 @@
 #include "igraph_spatial.h"
 
 #include "igraph_bitset.h"
-#include "igraph_constructors.h"
 #include "igraph_error.h"
+#include "igraph_interface.h"
 #include "igraph_matrix.h"
 #include "igraph_memory.h"
 #include "igraph_types.h"

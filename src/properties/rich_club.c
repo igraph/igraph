@@ -1,6 +1,6 @@
 /*
    igraph library.
-   Copyright (C) 2025  The igraph development team <igraph@igraph.org>
+   Copyright (C) 2025-2026  The igraph development team <igraph@igraph.org>
 
    This program is free software; you can redistribute it and/or modify
    it under the terms of the GNU General Public License as published by
@@ -16,10 +16,10 @@
    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 
-#include "igraph_structural.h"
+#include "igraph_mixing.h"
 
 #include "igraph_interface.h"
-#include "igraph_isomorphism.h"
+#include "igraph_operators.h"
 
 /* Returns the total number of possible edges given the number of vertices in a graph,
  * whether it is directed, and whether loops should be assumed possible.

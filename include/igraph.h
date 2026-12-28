@@ -1,6 +1,6 @@
 /*
    igraph library.
-   Copyright (C) 2003-2025  The igraph development team <igraph@igraph.org>
+   Copyright (C) 2003-2026  The igraph development team <igraph@igraph.org>
 
    This program is free software; you can redistribute it and/or modify
    it under the terms of the GNU General Public License as published by
@@ -47,12 +47,14 @@
 #include "igraph_graph_list.h"
 #include "igraph_iterators.h"
 #include "igraph_interface.h"
+#include "igraph_properties.h"
 #include "igraph_constructors.h"
 #include "igraph_games.h"
 #include "igraph_centrality.h"
 #include "igraph_paths.h"
 #include "igraph_components.h"
-#include "igraph_structural.h"
+#include "igraph_trees.h"
+#include "igraph_chordality.h"
 #include "igraph_transitivity.h"
 #include "igraph_neighborhood.h"
 #include "igraph_isomorphism.h"

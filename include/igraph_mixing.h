@@ -1,6 +1,6 @@
 /*
    igraph library.
-   Copyright (C) 2009-2025  The igraph development team <igraph@igraph.org>
+   Copyright (C) 2009-2026  The igraph development team <igraph@igraph.org>
 
    This program is free software; you can redistribute it and/or modify
    it under the terms of the GNU General Public License as published by
@@ -23,6 +23,7 @@
 #include "igraph_types.h"
 #include "igraph_datatype.h"
 #include "igraph_error.h"
+#include "igraph_iterators.h"
 #include "igraph_vector.h"
 #include "igraph_matrix.h"
 
@@ -61,6 +62,26 @@ IGRAPH_EXPORT igraph_error_t igraph_joint_type_distribution(
         igraph_matrix_t *p,
         const igraph_vector_int_t *from_types, const igraph_vector_int_t *to_types,
         igraph_bool_t directed, igraph_bool_t normalized);
+
+IGRAPH_EXPORT igraph_error_t igraph_avg_nearest_neighbor_degree(
+        const igraph_t *graph, igraph_vs_t vids, igraph_neimode_t mode,
+        igraph_neimode_t neighbor_degree_mode, igraph_vector_t *knn, igraph_vector_t *knnk,
+        const igraph_vector_t *weights);
+
+IGRAPH_EXPORT igraph_error_t igraph_degree_correlation_vector(
+        const igraph_t *graph, const igraph_vector_t *weights,
+        igraph_vector_t *knnk,
+        igraph_neimode_t from_mode, igraph_neimode_t to_mode,
+        igraph_bool_t directed_neighbors);
+
+IGRAPH_EXPERIMENTAL IGRAPH_EXPORT igraph_error_t igraph_rich_club_sequence(
+    const igraph_t *graph,
+    const igraph_vector_t *weights,
+    igraph_vector_t *res,
+    const igraph_vector_int_t *vertex_order,
+    igraph_bool_t normalized,
+    igraph_bool_t loops,
+    igraph_bool_t directed);
 
 IGRAPH_END_C_DECLS
 

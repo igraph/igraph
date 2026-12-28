@@ -1,6 +1,6 @@
 /*
    igraph library.
-   Copyright (C) 2005-2021 The igraph development team
+   Copyright (C) 2005-2026 The igraph development team
 
    This program is free software; you can redistribute it and/or modify
    it under the terms of the GNU General Public License as published by
@@ -20,6 +20,8 @@
 */
 
 #include "igraph_constructors.h"
+
+#include "igraph_interface.h"
 
 #include "internal/utils.h" /* igraph_i_strcasecmp_ascii */
 

@@ -1,6 +1,6 @@
 /*
    igraph library.
-   Copyright (C) 2003-2025  The igraph development team <igraph@igraph.org>
+   Copyright (C) 2003-2026  The igraph development team <igraph@igraph.org>
 
    This program is free software; you can redistribute it and/or modify
    it under the terms of the GNU General Public License as published by
@@ -122,13 +122,6 @@ IGRAPH_EXPORT igraph_error_t igraph_reverse_residual_graph(const igraph_t *graph
                                                 const igraph_vector_t *capacity,
                                                 igraph_t *residual,
                                                 const igraph_vector_t *flow);
-
-IGRAPH_EXPORT igraph_error_t igraph_dominator_tree(const igraph_t *graph,
-                                        igraph_int_t root,
-                                        igraph_vector_int_t *dom,
-                                        igraph_t *domtree,
-                                        igraph_vector_int_t *leftout,
-                                        igraph_neimode_t mode);
 
 IGRAPH_EXPORT igraph_error_t igraph_all_st_cuts(const igraph_t *graph,
                                      igraph_vector_int_list_t *cuts,

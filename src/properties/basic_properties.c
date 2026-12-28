@@ -1,7 +1,6 @@
 /*
    igraph library.
-   Copyright (C) 2005-2012  Gabor Csardi <csardi.gabor@gmail.com>
-   334 Harvard street, Cambridge, MA 02139 USA
+   Copyright (C) 2005-2026  The igraph development team <igraph@igraph.org>
 
    This program is free software; you can redistribute it and/or modify
    it under the terms of the GNU General Public License as published by
@@ -20,7 +19,8 @@
 
 */
 
-#include "igraph_structural.h"
+#include "igraph_centrality.h"
+#include "igraph_properties.h"
 
 #include "igraph_interface.h"
 
