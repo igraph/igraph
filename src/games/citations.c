@@ -100,6 +100,7 @@ igraph_error_t igraph_lastcit_game(igraph_t *graph,
     igraph_int_t *lastcit;
     igraph_int_t *index;
     igraph_int_t binwidth;
+    igraph_int_t no_of_edge_endpoints;
 
     if (agebins != igraph_vector_size(preference) - 1) {
         IGRAPH_ERRORF("The `preference' vector should be of length `agebins' plus one."
@@ -151,7 +152,9 @@ igraph_error_t igraph_lastcit_game(igraph_t *graph,
 
     IGRAPH_CHECK(igraph_psumtree_init(&sumtree, nodes));
     IGRAPH_FINALLY(igraph_psumtree_destroy, &sumtree);
-    IGRAPH_CHECK(igraph_vector_int_reserve(&edges, nodes * edges_per_node));
+    IGRAPH_SAFE_MULT(nodes, edges_per_node, &no_of_edge_endpoints);
+    IGRAPH_SAFE_MULT(no_of_edge_endpoints, 2, &no_of_edge_endpoints);
+    IGRAPH_CHECK(igraph_vector_int_reserve(&edges, no_of_edge_endpoints));
 
     /* The first node */
     IGRAPH_CHECK(igraph_psumtree_update(&sumtree, 0, VECTOR(*preference)[agebins]));
@@ -254,6 +257,7 @@ igraph_error_t igraph_cited_type_game(igraph_t *graph, igraph_int_t nodes,
     igraph_real_t sum, nnval;
     igraph_int_t i, j, type;
     igraph_int_t pref_len = igraph_vector_size(pref);
+    igraph_int_t no_of_edge_endpoints;
 
     if (igraph_vector_int_size(types) != nodes) {
         IGRAPH_ERRORF("Length of types vector (%" IGRAPH_PRId ") must match number of nodes (%" IGRAPH_PRId ").",
@@ -280,7 +284,9 @@ igraph_error_t igraph_cited_type_game(igraph_t *graph, igraph_int_t nodes,
 
     IGRAPH_VECTOR_INIT_FINALLY(&cumsum, 2);
     IGRAPH_CHECK(igraph_vector_reserve(&cumsum, nodes + 1));
-    IGRAPH_CHECK(igraph_vector_int_reserve(&edges, nodes * edges_per_step));
+    IGRAPH_SAFE_MULT(nodes, edges_per_step, &no_of_edge_endpoints);
+    IGRAPH_SAFE_MULT(no_of_edge_endpoints, 2, &no_of_edge_endpoints);
+    IGRAPH_CHECK(igraph_vector_int_reserve(&edges, no_of_edge_endpoints));
 
     /* first node */
     VECTOR(cumsum)[0] = 0;
