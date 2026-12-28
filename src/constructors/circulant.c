@@ -48,7 +48,10 @@
  * of shifts.
  */
 
-igraph_error_t igraph_circulant(igraph_t *graph, igraph_int_t n, const igraph_vector_int_t *shifts, igraph_bool_t directed) {
+igraph_error_t igraph_circulant(
+        igraph_t *graph,
+        igraph_int_t n, const igraph_vector_int_t *shifts,
+        igraph_bool_t directed) {
 
     igraph_vector_int_t edges;
     igraph_vector_bool_t shift_seen;

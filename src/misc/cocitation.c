@@ -327,8 +327,12 @@ static igraph_error_t igraph_i_neisets_intersect(
  *
  * \example examples/simple/igraph_similarity.c
  */
-igraph_error_t igraph_similarity_jaccard(const igraph_t *graph, igraph_matrix_t *res,
-                              const igraph_vs_t from, const igraph_vs_t to, igraph_neimode_t mode, igraph_bool_t loops) {
+igraph_error_t igraph_similarity_jaccard(
+        const igraph_t *graph,
+        igraph_matrix_t *res,
+        const igraph_vs_t from, const igraph_vs_t to,
+        igraph_neimode_t mode, igraph_bool_t loops) {
+
     igraph_lazy_adjlist_t al;
     igraph_vit_t vit_from, vit_to;
     igraph_int_t i, j;
@@ -440,8 +444,12 @@ igraph_error_t igraph_similarity_jaccard(const igraph_t *graph, igraph_matrix_t 
  *
  * \example examples/simple/igraph_similarity.c
  */
-igraph_error_t igraph_similarity_jaccard_pairs(const igraph_t *graph, igraph_vector_t *res,
-                                    const igraph_vector_int_t *pairs, igraph_neimode_t mode, igraph_bool_t loops) {
+igraph_error_t igraph_similarity_jaccard_pairs(
+        const igraph_t *graph,
+        igraph_vector_t *res,
+        const igraph_vector_int_t *pairs,
+        igraph_neimode_t mode, igraph_bool_t loops) {
+
     igraph_int_t no_of_nodes = igraph_vcount(graph);
     igraph_lazy_adjlist_t al;
     igraph_int_t u, v;
@@ -562,8 +570,11 @@ igraph_error_t igraph_similarity_jaccard_pairs(const igraph_t *graph, igraph_vec
  *
  * \example examples/simple/igraph_similarity.c
  */
-igraph_error_t igraph_similarity_jaccard_es(const igraph_t *graph, igraph_vector_t *res,
-                                 const igraph_es_t es, igraph_neimode_t mode, igraph_bool_t loops) {
+igraph_error_t igraph_similarity_jaccard_es(
+        const igraph_t *graph,
+        igraph_vector_t *res,
+        const igraph_es_t es,
+        igraph_neimode_t mode, igraph_bool_t loops) {
 
     igraph_vector_int_t pairs;
 
@@ -625,9 +636,11 @@ igraph_error_t igraph_similarity_jaccard_es(const igraph_t *graph, igraph_vector
  *
  * \example examples/simple/igraph_similarity.c
  */
-igraph_error_t igraph_similarity_dice(const igraph_t *graph, igraph_matrix_t *res,
-                                      const igraph_vs_t from, const igraph_vs_t to,
-                                      igraph_neimode_t mode, igraph_bool_t loops) {
+igraph_error_t igraph_similarity_dice(
+        const igraph_t *graph,
+        igraph_matrix_t *res,
+        const igraph_vs_t from, const igraph_vs_t to,
+        igraph_neimode_t mode, igraph_bool_t loops) {
 
     IGRAPH_CHECK(igraph_similarity_jaccard(graph, res, from, to, mode, loops));
 
@@ -693,8 +706,11 @@ igraph_error_t igraph_similarity_dice(const igraph_t *graph, igraph_matrix_t *re
  *
  * \example examples/simple/igraph_similarity.c
  */
-igraph_error_t igraph_similarity_dice_pairs(const igraph_t *graph, igraph_vector_t *res,
-                                 const igraph_vector_int_t *pairs, igraph_neimode_t mode, igraph_bool_t loops) {
+igraph_error_t igraph_similarity_dice_pairs(
+        const igraph_t *graph,
+        igraph_vector_t *res,
+        const igraph_vector_int_t *pairs,
+        igraph_neimode_t mode, igraph_bool_t loops) {
 
     IGRAPH_CHECK(igraph_similarity_jaccard_pairs(graph, res, pairs, mode, loops));
     igraph_int_t n = igraph_vector_size(res);
@@ -756,8 +772,11 @@ igraph_error_t igraph_similarity_dice_pairs(const igraph_t *graph, igraph_vector
  *
  * \example examples/simple/igraph_similarity.c
  */
-igraph_error_t igraph_similarity_dice_es(const igraph_t *graph, igraph_vector_t *res,
-                              const igraph_es_t es, igraph_neimode_t mode, igraph_bool_t loops) {
+igraph_error_t igraph_similarity_dice_es(
+        const igraph_t *graph,
+        igraph_vector_t *res,
+        const igraph_es_t es,
+        igraph_neimode_t mode, igraph_bool_t loops) {
 
     IGRAPH_CHECK(igraph_similarity_jaccard_es(graph, res, es, mode, loops));
     igraph_int_t n = igraph_vector_size(res);
