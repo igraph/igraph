@@ -50,21 +50,6 @@
 #include "igraph_vector.h"
 #include "igraph_matrix.h"
 
-// Simple matrix class with heap allocation, allowing mat[i][j] indexing.
-class SimpleMatrix {
-    double *data;
-    const size_t n;
-
-public:
-    explicit SimpleMatrix(size_t n_) : n(n_) { data = new double[n*n]; }
-    SimpleMatrix(const SimpleMatrix &) = delete;
-    ~SimpleMatrix() { delete [] data; }
-
-    // Return a pointer to the i'th column, which can be indexed into using a second [] operator.
-    // We assume column-major storage.
-    double *operator [] (size_t i) { return &(data[n*i]); }
-};
-
 class PottsModel {
 private:
     //these lists are needed to keep track of spin states for parallel update mode
@@ -75,12 +60,9 @@ private:
     network *net;
     igraph_int_t q;
     unsigned int operation_mode;
-    SimpleMatrix Qmatrix;
-    double* Qa;
     double* weights;
     double total_degree_sum;
     igraph_int_t num_of_nodes;
-    igraph_int_t num_of_links;
     igraph_int_t k_max = 0;
     double acceptance = 0;
     double* neighbours;
@@ -90,9 +72,6 @@ public:
     ~PottsModel();
 
     igraph_int_t assign_initial_conf(igraph_int_t spin);
-
-    double initialize_Qmatrix();
-    double calculate_Q();
 
     double FindStartTemp(double gamma, double prob,  double ts);
     igraph_int_t HeatBathParallelLookupZeroTemp(double gamma, double prob, unsigned int max_sweeps);
