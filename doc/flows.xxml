@@ -10,7 +10,6 @@
 <section id="maximum-flows"><title>Maximum flows</title>
 <!-- doxrox-include igraph_maxflow -->
 <!-- doxrox-include igraph_maxflow_value -->
-<!-- doxrox-include igraph_dominator_tree -->
 <!-- doxrox-include igraph_maxflow_stats_t -->
 </section>
 
