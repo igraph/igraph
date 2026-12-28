@@ -187,17 +187,9 @@ static igraph_error_t igraph_i_community_eb_get_merges2(const igraph_t *graph,
  *     the weighted modularity scores will be calculated. Ignored if both
  *     \p modularity and \p membership are \c NULL pointers.
  * \param res Pointer to an initialized matrix, if not \c NULL then the
- *    dendrogram will be stored here, in the same form as for the
- *    \ref igraph_community_walktrap() function: the matrix has two columns
- *    and each line is a merge given by the IDs of the merged
- *    components. The component IDs are numbered from zero and
- *    component IDs smaller than the number of vertices in the graph
- *    belong to individual vertices. The non-trivial components
- *    containing at least two vertices are numbered from \c n, where \c n is
- *    the number of vertices in the graph. So if the first line
- *    contains \c a and \c b that means that components \c a and \c b
- *    are merged into component \c n, the second line creates
- *    component <code>n + 1</code>, etc. The matrix will be resized as needed.
+ *    dendrogram will be stored here. See the
+ *    <link linkend="igraph-Community">chapter introduction</link> for a
+ *    description of the format. The matrix will be resized as needed.
  * \param bridges Pointer to an initialized vector or \c NULL. If not
  *     \c NULL then the indices into \p edges of all edges which caused
  *     one of the merges will be put here. This is equal to all edge removals
@@ -418,9 +410,9 @@ static igraph_int_t igraph_i_which_max_active_ratio(
  * \param merges Pointer to an initialized matrix or \c NULL. If not \c NULL
  *     then merges performed by the algorithm are stored here. Even if
  *     this is a divisive algorithm, we can replay it backwards and
- *     note which two clusters were merged. Clusters are numbered from
- *     zero. See \ref igraph_community_to_membership() for details. The
- *     matrix will be resized as needed.
+ *     note which two clusters were merged. See the
+ *     <link linkend="igraph-Community">chapter introduction</link> for a
+ *     description of the format. The matrix will be resized as needed.
  * \param bridges Pointer to an initialized vector or \c NULL. If not
  *     \c NULL then the indices into \p removed_edges of all edges which caused
  *     one of the \p merges will be put here. This is equivalent to all edge removals

@@ -95,20 +95,12 @@ using namespace igraph::walktrap;
  *     Typically, good results are obtained with values from
  *     3 to 8, with 4 or 5 being a reasonable default.
  * \param merges Pointer to a matrix, the merges performed by the
- *     algorithm will be stored here (if not \c NULL). Each merge is a
- *     row in a two-column matrix and contains the IDs of the merged
- *     clusters. Clusters are numbered from zero and cluster numbers
- *     smaller than the number of nodes in the network belong to the
- *     individual vertices as singleton clusters. In each step a new
- *     cluster is created from two other clusters and its ID will be
- *     one larger than the largest cluster ID so far. This means that
- *     before the first merge we have \c n clusters (the number of
- *     vertices in the graph) numbered from zero to <code>n - 1</code>.
- *     The first merge creates cluster \c n, the second cluster
- *     <code>n + 1</code>, etc.
+ *     algorithm will be stored here (if not \c NULL).
+ *     See the <link linkend="igraph-Community">chapter introduction</link> for a
+ *     description of the format.
  * \param modularity Pointer to a vector. If not \c NULL then the
- *     modularity score of the current clustering is stored here after
- *     each merge operation.
+ *     modularity score of the current clustering is stored here before
+ *     the first merge and after each merge.
  * \param membership Pointer to a vector. If not a \c NULL pointer, then
  *     the membership vector corresponding to the maximal modularity
  *     score is stored here.

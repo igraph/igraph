@@ -47,6 +47,35 @@
  * Physics Reports 659 (2016): 1–44.
  * https://doi.org/10.1016/j.physrep.2016.09.002.
  * </para>
+ *
+ * <para>
+ * Some community detection methods are hierarchical, and return a dendrogram
+ * encoded as a two-column \p merges matrix. Each row contains the IDs of two
+ * clusters that are merged. With \c n vertices, cluster IDs from 0 to
+ * <code>n - 1</code> refer to the individual vertices, and row \c i creates
+ * the cluster with ID <code>n + i</code>. This is the format used by
+ * \ref igraph_community_walktrap(), \ref igraph_community_fastgreedy(),
+ * \ref igraph_community_edge_betweenness() and
+ * \ref igraph_community_eb_get_merges(). Clusters in different connected
+ * components are never merged. Thus, if the graph has \c c (weakly) connected
+ * components, \p merges has <code>n - c</code> rows, and performing all merges
+ * results in \c c communities instead of a single one. This also means that the
+ * number of vertices cannot be inferred from \p merges alone.
+ * </para>
+ *
+ * <para>
+ * The \p modularity vector returned by these functions has one more element than
+ * the number of rows in \p merges: element \c i is the modularity after performing
+ * the first \c i merges. Use \ref igraph_community_to_membership() to obtain the
+ * communities after a given number of merges.
+ * </para>
+ *
+ * <para>
+ * The \p merges matrix returned by \ref igraph_community_leading_eigenvector() is
+ * different: the first merges start from the communities found by the function,
+ * not from individual vertices. Use \ref igraph_le_community_to_membership()
+ * with this format.
+ * </para>
  */
 
 /**

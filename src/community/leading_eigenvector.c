@@ -255,8 +255,13 @@ static void igraph_i_error_handler_none(const char *reason, const char *file,
  *    The first line of the matrix contains the first <quote>merge</quote>
  *    (which is in reality the last split) of two communities into
  *    community <code>p</code>, the merge in the second line forms
- *    community <code>p+1</code>, etc. The matrix should be
- *    initialized before calling and will be resized as needed.
+ *    community <code>p+1</code>, etc. The matrix has <code>p-1</code>
+ *    rows, i.e. performing all merges results in a single community. If the
+ *    algorithm started from more than one community, because the graph is
+ *    disconnected or because \p start is \c true, then the last rows merge
+ *    these initial communities in an arbitrary order that carries no meaning.
+ *    The matrix should be initialized before calling and will be resized as
+ *    needed.
  *    This argument is ignored if it is \c NULL.
  * \param membership The membership of the vertices after all the
  *    splits were performed will be stored here. The vector must be
