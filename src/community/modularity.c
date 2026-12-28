@@ -40,28 +40,30 @@
  *
  * </para><para>
  * where \c m is the number of edges, <code>A_ij</code> is the adjacency matrix,
- * \c k_i is the degree of vertex \c i, \c c_i is the cluster that vertex \c i belongs to
- * (or its vertex type), <code>δ(i,j)=1</code> if <code>i=j</code> and 0 otherwise,
- * and the sum goes over all \c i, \c j pairs of vertices. Note that in this formula,
- * the diagonal of the adjacency matrix contains twice the number of self-loops.
+ * \c k_i is the degree of vertex \c i, \c c_i is the cluster that vertex \c i
+ * belongs to (or its vertex type), <code>δ(i,j)=1</code> if <code>i=j</code>
+ * and 0 otherwise, and the sum goes over all \c i, \c j pairs of vertices. Note
+ * that in this formula, the diagonal of the adjacency matrix contains twice the
+ * number of self-loops.
  *
  * </para><para>
  * The resolution parameter \c γ allows weighting the random null model, which
- * might be useful when finding partitions with a high modularity. Maximizing modularity
- * with higher values of the resolution parameter typically results in more, smaller clusters
- * when finding partitions with a high modularity. Lower values typically result in
- * fewer, larger clusters. The original definition of modularity is retrieved
- * when setting <code>γ = 1</code>.
+ * might be useful when finding partitions with a high modularity. Maximizing
+ * modularity with higher values of the resolution parameter typically results
+ * in more, smaller clusters when finding partitions with a high modularity.
+ * Lower values typically result in fewer, larger clusters. The original
+ * definition of modularity is retrieved when setting <code>γ = 1</code>.
  *
  * </para><para>
- * Modularity can also be calculated on directed graphs. This only requires a relatively
- * modest change,
+ * Modularity can also be calculated on directed graphs. This only requires a
+ * relatively modest change,
  *
  * </para><para>
  * <code>Q = 1/m sum_ij (A_ij - γ k^out_i k^in_j / m) δ(c_i,c_j)</code>,
  *
  * </para><para>
- * where \c k^out_i is the out-degree of node \c i and \c k^in_j is the in-degree of node \c j.
+ * where \c k^out_i is the out-degree of node \c i and \c k^in_j is the
+ * in-degree of node \c j.
  *
  * </para><para>
  * Modularity on weighted graphs is also meaningful. When taking

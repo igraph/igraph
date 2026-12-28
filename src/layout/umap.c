@@ -166,23 +166,26 @@ static igraph_error_t igraph_i_umap_find_sigma(const igraph_vector_t *distances,
  * distance graph. Connectivities can also be viewed as edge weights that quantify
  * similarity between two vertices. This function computes weights from the
  * distance graph. To compute the layout from precomputed weights, call
- * \ref igraph_layout_umap() with the \p distances_are_weights argument set to \c true.
+ * \ref igraph_layout_umap() with the \p distances_are_weights argument
+ * set to \c true.
  *
  * </para><para>
  * While the distance graph can be directed (e.g. in a k-nearest neighbors, it is
- * clear \em whom you are a neighbor of), the weights are usually undirected. Whenever two
- * vertices are doubly connected in the distance graph, the resulting weight \c W is set as:
+ * clear \em whom you are a neighbor of), the weights are usually undirected.
+ * Whenever two vertices are doubly connected in the distance graph, the
+ * resulting weight \c W is set as:
  *
  * </para><para>
  * <code>W = W1 + W2 - W1 * W2</code>
  *
- * Because UMAP weights are interpreted as probabilities, this is just the probability
- * that either edge is present, without double counting. It is called "fuzzy union" in
- * the original UMAP implementation and is the default. One could also require that both
- * edges are there, i.e. W = W1 * W2: this would represent the fuzzy intersection and is
- * not implemented in igraph. As a consequence of this symmetrization, information is lost,
- * i.e. one needs fewer weights than one had distances. To keep things efficient, here
- * we set the weight for one of the two edges as above and the weight for its opposite edge
+ * Because UMAP weights are interpreted as probabilities, this is just the
+ * probability that either edge is present, without double counting. It is
+ * called "fuzzy union" in the original UMAP implementation and is the default.
+ * One could also require that both edges are there, i.e. W = W1 * W2: this
+ * would represent the fuzzy intersection and is not implemented in igraph. As a
+ * consequence of this symmetrization, information is lost, i.e. one needs fewer
+ * weights than one had distances. To keep things efficient, here we set the
+ * weight for one of the two edges as above and the weight for its opposite edge
  * as 0, so that it will be skipped in the UMAP gradient descent later on.
  *
  * </para><para>
@@ -199,17 +202,18 @@ static igraph_error_t igraph_i_umap_find_sigma(const igraph_vector_t *distances,
  *
  * \param graph Pointer to the distance graph. This can be directed (e.g. connecting
  *   each vertex to its neighbors in a k-nearest neighbor) or undirected, but must
- *   have no loops nor parallel edges. The only exception is: if the graph is directed,
- *   having pairs of edges with opposite direction is accepted.
- * \param distances Pointer to the vector with the vertex-to-vertex distance associated with
- *   each edge. This argument can be NULL, in which case all edges are assumed to have the
- *   same distance.
- * \param weights Pointer to an initialized vector where the result will be stored. If the
- *   input graph is directed, the weights represent a symmetrized version which contains
- *   less information. Therefore, whenever two edges between the same vertices and opposite
- *   direction are present in the input graph, only one of the weights is set and the other
- *   is fixed to zero. That format is accepted by \ref igraph_layout_umap(), which skips
- *   all zero-weight edges from the layout optimization.
+ *   have no loops nor parallel edges. The only exception is: if the graph is
+ *   directed, having pairs of edges with opposite direction is accepted.
+ * \param distances Pointer to the vector with the vertex-to-vertex distance
+ *   associated with each edge. This argument can be NULL, in which case all
+ *   edges are assumed to have the same distance.
+ * \param weights Pointer to an initialized vector where the result will be
+ *   stored. If the input graph is directed, the weights represent a symmetrized
+ *   version which contains less information. Therefore, whenever two edges
+ *   between the same vertices and opposite direction are present in the input
+ *   graph, only one of the weights is set and the other is fixed to zero. That
+ *   format is accepted by \ref igraph_layout_umap(), which skips all
+ *   zero-weight edges from the layout optimization.
  * \return Error code.
  *
  * \sa \ref igraph_layout_umap(), \ref igraph_layout_umap_3d()

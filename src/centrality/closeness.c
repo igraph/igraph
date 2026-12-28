@@ -760,11 +760,13 @@ igraph_error_t igraph_harmonic_centrality_cutoff(
  * References:
  *
  * </para><para>
- * M. Marchiori and V. Latora, Harmony in the small-world, Physica A 285, pp. 539–546 (2000).
+ * M. Marchiori and V. Latora, Harmony in the small-world, Physica A 285,
+ * pp. 539–546 (2000).
  * https://doi.org/10.1016/S0378-4371%2800%2900311-3
  *
  * </para><para>
- * Y. Rochat, Closeness Centrality Extended to Unconnected Graphs: the Harmonic Centrality Index, ASNA 2009.
+ * Y. Rochat, Closeness Centrality Extended to Unconnected Graphs: the Harmonic
+ * Centrality Index, ASNA 2009.
  * https://infoscience.epfl.ch/record/200525
  *
  * </para><para>
@@ -809,7 +811,8 @@ igraph_error_t igraph_harmonic_centrality_cutoff(
  * of vertices for which the calculation is done, |V| is the number of vertices
  * and |E| is the number of edges in the graph.
  *
- * \sa Other centrality types: \ref igraph_closeness(), \ref igraph_degree(), \ref igraph_betweenness().
+ * \sa Other centrality types: \ref igraph_closeness(), \ref igraph_degree(),
+ * \ref igraph_betweenness().
  */
 
 igraph_error_t igraph_harmonic_centrality(

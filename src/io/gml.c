@@ -885,37 +885,41 @@ static igraph_error_t igraph_i_vector_is_duplicate_free(const igraph_vector_t *v
  *
  * </para><para>
  * The <quote>id</quote> vertex attribute is treated specially.
- * If the <parameter>id</parameter> argument is not \c NULL then it should be a numeric
- * vector with the vertex IDs and the <quote>id</quote> vertex attribute is
- * ignored (if there is one). If <parameter>id</parameter> is \c NULL and there is a
- * numeric <quote>id</quote> vertex attribute, it will be used instead. If IDs
- * are not specified in either way then the regular igraph vertex IDs are used.
- * If some of the supplied ID values are invalid (non-integer or NaN), all supplied
- * IDs are ignored and igraph vertex IDs are used instead.
+ * If the <parameter>id</parameter> argument is not \c NULL then it should be a
+ * numeric vector with the vertex IDs and the <quote>id</quote> vertex attribute
+ * is ignored (if there is one). If <parameter>id</parameter> is \c NULL and
+ * there is a numeric <quote>id</quote> vertex attribute, it will be used instead.
+ * If IDs are not specified in either way then the regular igraph vertex IDs are
+ * used. If some of the supplied ID values are invalid (non-integer or NaN), all
+ * supplied IDs are ignored and igraph vertex IDs are used instead.
  *
  * </para><para>
  * Note that whichever way vertex IDs are specified, their uniqueness is not checked.
  *
  * </para><para>
  * If the graph has edge attributes that become <quote>source</quote>
- * or <quote>target</quote> after encoding, or the graph has an attribute that becomes
- * <quote>directed</quote>, they will be ignored with a warning. GML uses these attributes
- * to specify the edge endpoints, and the graph directedness, so we cannot write them
- * to the file. Rename them before calling this function if you want to preserve them.
+ * or <quote>target</quote> after encoding, or the graph has an attribute that
+ * becomes <quote>directed</quote>, they will be ignored with a warning. GML
+ * uses these attributes to specify the edge endpoints, and the graph
+ * directedness, so we cannot write them to the file. Rename them before calling
+ * this function if you want to preserve them.
  *
  * \param graph The graph to write to the stream.
  * \param outstream The stream to write the file to.
- * \param options Set of <code>|</code>-combinable boolean flags for writing the GML file.
+ * \param options Set of <code>|</code>-combinable boolean flags for writing the
+ *        GML file.
  *        \clist
  *          \cli 0
  *               All options turned off.
  *          \cli IGRAPH_WRITE_GML_DEFAULT_SW
- *               Default options, currently equivalent to 0. May change in future versions.
+ *               Default options, currently equivalent to 0. May change in
+ *               future versions.
  *          \cli IGRAPH_WRITE_GML_ENCODE_ONLY_QUOT_SW
- *               Do not encode any other characters than " as entities. Specifically, this
- *               option prevents the encoding of &amp;. Useful when re-exporting a graph
- *               that was read from a GML file in which igraph could not interpret all entities,
- *               and thus passed them through without decoding.
+ *               Do not encode any other characters than " as entities.
+ *               Specifically, this option prevents the encoding of &amp;.
+ *               Useful when re-exporting a graph that was read from a GML file
+ *               in which igraph could not interpret all entities, and thus
+ *               passed them through without decoding.
  *        \endclist
  * \param id Either <code>NULL</code> or a numeric vector with the vertex IDs.
  *        See details above.

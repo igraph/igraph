@@ -30,21 +30,24 @@
  * \brief Weighted shortest path lengths between vertices, using Johnson's algorithm.
  *
  * This algorithm supports directed graphs with negative edge weights, and performs
- * better than the Bellman-Ford method when distances are calculated from many different
- * sources, the typical use case being all-pairs distance calculations. It works by using
- * a single-source Bellman-Ford run to transform all edge weights to non-negative ones,
- * then invoking Dijkstra's algorithm with the new weights. See the Wikipedia page
- * for more details: https://en.wikipedia.org/wiki/Johnson's_algorithm.
+ * better than the Bellman-Ford method when distances are calculated from many
+ * different sources, the typical use case being all-pairs distance calculations.
+ * It works by using a single-source Bellman-Ford run to transform all edge
+ * weights to non-negative ones, then invoking Dijkstra's algorithm with the new
+ * weights. See the Wikipedia page for more details:
+ * https://en.wikipedia.org/wiki/Johnson's_algorithm.
  *
  * </para><para>
- * If no edge weights are supplied, then the unweighted version, \ref igraph_distances()
- * is called. If none of the supplied edge weights are negative, then Dijkstra's algorithm
- * is used by calling \ref igraph_distances_dijkstra().
+ * If no edge weights are supplied, then the unweighted version,
+ * \ref igraph_distances() is called. If none of the supplied edge weights are
+ * negative, then Dijkstra's algorithm is used by calling
+ * \ref igraph_distances_dijkstra().
  *
  * </para><para>
- * Note that Johnson's algorithm applies only to directed graphs. This function rejects
- * undirected graphs with \em any negative edge weights, even when the \p from and \p to
- * vertices are all in connected components that are free of negative weights.
+ * Note that Johnson's algorithm applies only to directed graphs. This function
+ * rejects undirected graphs with \em any negative edge weights, even when the
+ * \p from and \p to vertices are all in connected components that are free of
+ * negative weights.
  *
  * </para><para>
  * References:
