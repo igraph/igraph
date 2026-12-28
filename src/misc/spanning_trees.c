@@ -558,7 +558,11 @@ static igraph_error_t igraph_i_lerw(const igraph_t *graph, igraph_vector_int_t *
  * \sa \ref igraph_minimum_spanning_tree(), \ref igraph_random_walk()
  *
  */
-igraph_error_t igraph_random_spanning_tree(const igraph_t *graph, igraph_vector_int_t *res, igraph_int_t vid) {
+igraph_error_t igraph_random_spanning_tree(
+        const igraph_t *graph,
+        igraph_vector_int_t *res,
+        igraph_int_t vid) {
+
     igraph_inclist_t il;
     igraph_vector_bool_t visited;
     igraph_int_t vcount = igraph_vcount(graph);

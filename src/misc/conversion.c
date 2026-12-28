@@ -318,7 +318,11 @@ igraph_error_t igraph_get_adjacency_sparse(
  * Time complexity: O(|E|), the number of edges in the graph.
  */
 
-igraph_error_t igraph_get_edgelist(const igraph_t *graph, igraph_vector_int_t *res, igraph_bool_t bycol) {
+igraph_error_t igraph_get_edgelist(
+        const igraph_t *graph,
+        igraph_vector_int_t *res,
+        igraph_bool_t bycol) {
+
     return igraph_edges(graph, igraph_ess_all(IGRAPH_EDGEORDER_ID), res, bycol);
 }
 

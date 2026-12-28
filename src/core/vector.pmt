@@ -1688,7 +1688,9 @@ igraph_error_t FUNCTION(igraph_vector, cumsum)(TYPE(igraph_vector) *to,
  * Time complexity: O(n), the number of elements in the vector.
  */
 
-igraph_error_t FUNCTION(igraph_vector, init_range)(TYPE(igraph_vector) *v, BASE start, BASE end) {
+igraph_error_t FUNCTION(igraph_vector, init_range)(TYPE(igraph_vector) *v,
+                                                   BASE start, BASE end) {
+
     BASE *p;
     IGRAPH_CHECK(FUNCTION(igraph_vector, init)(v, (end - start)));
 

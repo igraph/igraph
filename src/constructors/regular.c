@@ -665,8 +665,9 @@ igraph_error_t igraph_cycle_graph(
  *
  * \example examples/simple/igraph_kary_tree.c
  */
-igraph_error_t igraph_kary_tree(igraph_t *graph, igraph_int_t n, igraph_int_t children,
-                igraph_tree_mode_t type) {
+igraph_error_t igraph_kary_tree(igraph_t *graph,
+                                igraph_int_t n, igraph_int_t children,
+                                igraph_tree_mode_t type) {
 
     igraph_vector_int_t edges = IGRAPH_VECTOR_NULL;
     igraph_int_t i, j;
@@ -855,7 +856,10 @@ igraph_error_t igraph_symmetric_tree(igraph_t *graph, const igraph_vector_int_t 
  * \example examples/simple/igraph_regular_tree.c
  */
 
-igraph_error_t igraph_regular_tree(igraph_t *graph, igraph_int_t h, igraph_int_t k, igraph_tree_mode_t type) {
+igraph_error_t igraph_regular_tree(igraph_t *graph,
+                                   igraph_int_t h, igraph_int_t k,
+                                   igraph_tree_mode_t type) {
+
     igraph_vector_int_t branching_counts;
 
     if (h < 1) {
