@@ -590,16 +590,13 @@ static igraph_bool_t igraph_i_fastgreedy_community_update_dq(
  *    weights are expected to be non-negative.
  * \param merges Pointer to an initialized matrix or \c NULL, the result of the
  *    computation is stored here as a merges matrix representing a dendrogram.
- *    The matrix has two columns and each row corresponds to one merge, with the
- *    IDs of the two merged components stored in that row. The component IDs are numbered
- *    from zero and the first \c n components are the individual vertices, \c n is
- *    the number of vertices in the graph. Component \c n is created
- *    in the first merge, component <code>n+1</code> in the second merge, etc.
+ *    See the <link linkend="igraph-Community">chapter introduction</link> for a
+ *    description of the format.
  *    The matrix will be resized as needed. If this argument is \c NULL
  *    then it is ignored completely.
  * \param modularity Pointer to an initialized vector or \c NULL pointer,
- *    in the former case the modularity scores along the stages of the
- *    computation are recorded here. The vector will be resized as
+ *    in the former case the modularity scores before the first merge and
+ *    after each merge are recorded here. The vector will be resized as
  *    needed.
  * \param membership Pointer to a vector. If not a null pointer, then
  *    the membership vector corresponding to the best split (in terms
