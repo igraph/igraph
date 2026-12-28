@@ -112,11 +112,13 @@
  *   \ref igraph_harmonic_centrality().
  *   See \ref igraph_closeness_cutoff() for the range-limited closeness centrality.
  */
-igraph_error_t igraph_closeness(const igraph_t *graph, igraph_vector_t *res,
-                     igraph_vector_int_t *reachable_count, igraph_bool_t *all_reachable,
-                     const igraph_vs_t vids, igraph_neimode_t mode,
-                     const igraph_vector_t *weights,
-                     igraph_bool_t normalized) {
+igraph_error_t igraph_closeness(
+        const igraph_t *graph, igraph_vector_t *res,
+        igraph_vector_int_t *reachable_count, igraph_bool_t *all_reachable,
+        const igraph_vs_t vids, igraph_neimode_t mode,
+        const igraph_vector_t *weights,
+        igraph_bool_t normalized) {
+
     return igraph_closeness_cutoff(graph, res, reachable_count, all_reachable, vids, mode, weights, normalized, -1);
 }
 
@@ -321,12 +323,14 @@ static igraph_error_t igraph_i_closeness_cutoff_weighted(const igraph_t *graph,
  * \sa \ref igraph_closeness() to calculate the exact closeness centrality.
  */
 
-igraph_error_t igraph_closeness_cutoff(const igraph_t *graph, igraph_vector_t *res,
-                            igraph_vector_int_t *reachable_count, igraph_bool_t *all_reachable,
-                            const igraph_vs_t vids, igraph_neimode_t mode,
-                            const igraph_vector_t *weights,
-                            igraph_bool_t normalized,
-                            igraph_real_t cutoff) {
+igraph_error_t igraph_closeness_cutoff(
+        const igraph_t *graph,
+        igraph_vector_t *res,
+        igraph_vector_int_t *reachable_count, igraph_bool_t *all_reachable,
+        const igraph_vs_t vids, igraph_neimode_t mode,
+        const igraph_vector_t *weights,
+        igraph_bool_t normalized,
+        igraph_real_t cutoff) {
 
     igraph_int_t no_of_nodes = igraph_vcount(graph);
     igraph_vector_int_t already_counted;
@@ -723,11 +727,14 @@ static igraph_error_t igraph_i_harmonic_centrality_weighted(const igraph_t *grap
  * Other centrality types: \ref igraph_closeness(), \ref igraph_betweenness().
  */
 
-igraph_error_t igraph_harmonic_centrality_cutoff(const igraph_t *graph, igraph_vector_t *res,
-                                      const igraph_vs_t vids, igraph_neimode_t mode,
-                                      const igraph_vector_t *weights,
-                                      igraph_bool_t normalized,
-                                      igraph_real_t cutoff) {
+igraph_error_t igraph_harmonic_centrality_cutoff(
+        const igraph_t *graph,
+        igraph_vector_t *res,
+        const igraph_vs_t vids, igraph_neimode_t mode,
+        const igraph_vector_t *weights,
+        igraph_bool_t normalized,
+        igraph_real_t cutoff) {
+
     if (isnan(cutoff)) {
         IGRAPH_ERROR("The cutoff must not be NaN.", IGRAPH_EINVAL);
     }
@@ -805,9 +812,12 @@ igraph_error_t igraph_harmonic_centrality_cutoff(const igraph_t *graph, igraph_v
  * \sa Other centrality types: \ref igraph_closeness(), \ref igraph_degree(), \ref igraph_betweenness().
  */
 
-igraph_error_t igraph_harmonic_centrality(const igraph_t *graph, igraph_vector_t *res,
-                               const igraph_vs_t vids, igraph_neimode_t mode,
-                               const igraph_vector_t *weights,
-                               igraph_bool_t normalized) {
+igraph_error_t igraph_harmonic_centrality(
+        const igraph_t *graph,
+        igraph_vector_t *res,
+        const igraph_vs_t vids, igraph_neimode_t mode,
+        const igraph_vector_t *weights,
+        igraph_bool_t normalized) {
+
     return igraph_harmonic_centrality_cutoff(graph, res, vids, mode, weights, normalized, /* cutoff= */ -1);
 }
