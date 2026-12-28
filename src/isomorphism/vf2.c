@@ -48,9 +48,10 @@
  *
  * <para>
  * VF2 works with both directed and undirected graphs. Only simple graphs are supported.
- * Self-loops or multi-edges must not be present in the graphs. Currently, the VF2
- * functions do not check that the input graph is simple: it is the responsibility
- * of the user to pass in valid input.
+ * Graphs with self-loops are rejected with an error.
+ * For performance reasons, multi-edges are not checked for. It is the caller's
+ * responsibility to ensure that neither graph has multi-edges, otherwise the
+ * results will be incorrect. Use \ref igraph_has_multiple() to test for them.
  * </para>
  */
 
@@ -104,8 +105,15 @@ static igraph_error_t igraph_i_perform_vf2_pre_checks(
  * treated as an igraph error code, making the caller function return the
  * same error code as well. The callback function must not destroy the
  * mapping vectors that are passed to it.
- * \param graph1 The first input graph.
- * \param graph2 The second input graph.
+ *
+ * </para><para>
+ * Both graphs must be simple. Graphs with self-loops are rejected with an error.
+ * For performance reasons, multi-edges are not checked for. It is the caller's
+ * responsibility to ensure that neither graph has multi-edges, otherwise the
+ * results will be incorrect. Use \ref igraph_has_multiple() to test for them.
+ *
+ * \param graph1 The first input graph. Must be simple.
+ * \param graph2 The second input graph. Must be simple.
  * \param vertex_color1 An optional color vector for the first graph. If
  *   color vectors are given for both graphs, then the isomorphism is
  *   calculated on the colored graphs; i.e. two vertices can match
@@ -754,9 +762,17 @@ static igraph_error_t igraph_i_isomorphic_vf2_cb(
  * </para><para> Note that this function cannot be used for
  * deciding subgraph isomorphism, use \ref igraph_subisomorphic_vf2()
  * for that.
+ *
+ * </para><para>
+ * Both graphs must be simple. Graphs with self-loops are rejected with an error.
+ * For performance reasons, multi-edges are not checked for. It is the caller's
+ * responsibility to ensure that neither graph has multi-edges, otherwise the
+ * results will be incorrect. Use \ref igraph_has_multiple() to test for them.
+ *
  * \param graph1 The first graph, may be directed or undirected.
+ *   Must be simple.
  * \param graph2 The second graph. It must have the same directedness
- *    as \p graph1, otherwise an error is reported.
+ *    as \p graph1, otherwise an error is reported. Must be simple.
  * \param vertex_color1 An optional color vector for the first graph. If
  *   color vectors are given for both graphs, then the isomorphism is
  *   calculated on the colored graphs; i.e. two vertices can match
@@ -849,9 +865,16 @@ static igraph_error_t igraph_i_count_isomorphisms_vf2_cb(
  * graphs. It uses the generic \ref igraph_get_isomorphisms_vf2_callback()
  * function.
  *
+ * </para><para>
+ * Both graphs must be simple. Graphs with self-loops are rejected with an error.
+ * For performance reasons, multi-edges are not checked for. It is the caller's
+ * responsibility to ensure that neither graph has multi-edges, otherwise the
+ * results will be incorrect. Use \ref igraph_has_multiple() to test for them.
+ *
  * \param graph1 The first input graph, may be directed or undirected.
+ *   Must be simple.
  * \param graph2 The second input graph, it must have the same
- *   directedness as \p graph1, or an error will be reported.
+ *   directedness as \p graph1, or an error will be reported. Must be simple.
  * \param vertex_color1 An optional color vector for the first graph. If
  *   color vectors are given for both graphs, then the isomorphism is
  *   calculated on the colored graphs; i.e. two vertices can match
@@ -923,9 +946,17 @@ static igraph_error_t igraph_i_store_mapping_vf2_cb(
  * graphs. It uses the \ref igraph_get_isomorphisms_vf2_callback()
  * function. Call the function with the same graph as \p graph1 and \p
  * graph2 to get automorphisms.
+ *
+ * </para><para>
+ * Both graphs must be simple. Graphs with self-loops are rejected with an error.
+ * For performance reasons, multi-edges are not checked for. It is the caller's
+ * responsibility to ensure that neither graph has multi-edges, otherwise the
+ * results will be incorrect. Use \ref igraph_has_multiple() to test for them.
+ *
  * \param graph1 The first input graph, may be directed or undirected.
+ *   Must be simple.
  * \param graph2 The second input graph, it must have the same
- *   directedness as \p graph1, or an error will be reported.
+ *   directedness as \p graph1, or an error will be reported. Must be simple.
  * \param vertex_color1 An optional color vector for the first graph. If
  *   color vectors are given for both graphs, then the isomorphism is
  *   calculated on the colored graphs; i.e. two vertices can match
@@ -990,11 +1021,18 @@ igraph_error_t igraph_get_isomorphisms_vf2(const igraph_t *graph1,
  * isomorphic mapping it calls the supplied callback \p isohandler_fn.
  * The mapping (and its inverse) and the additional \p arg argument
  * are supplied to the callback.
+ *
+ * </para><para>
+ * Both graphs must be simple. Graphs with self-loops are rejected with an error.
+ * For performance reasons, multi-edges are not checked for. It is the caller's
+ * responsibility to ensure that neither graph has multi-edges, otherwise the
+ * results will be incorrect. Use \ref igraph_has_multiple() to test for them.
+ *
  * \param graph1 The first input graph, may be directed or
- *    undirected. This is supposed to be the larger graph.
+ *    undirected. This is supposed to be the larger graph. Must be simple.
  * \param graph2 The second input graph, it must have the same
  *    directedness as \p graph1. This is supposed to be the smaller
- *    graph.
+ *    graph. Must be simple.
  * \param vertex_color1 An optional color vector for the first graph. If
  *   color vectors are given for both graphs, then the subgraph isomorphism is
  *   calculated on the colored graphs; i.e. two vertices can match
@@ -1551,11 +1589,18 @@ static igraph_error_t igraph_i_subisomorphic_vf2_cb(
  *
  * Decides whether a subgraph of \p graph1 is isomorphic to \p
  * graph2. It uses \ref igraph_get_subisomorphisms_vf2_callback().
+ *
+ * </para><para>
+ * Both graphs must be simple. Graphs with self-loops are rejected with an error.
+ * For performance reasons, multi-edges are not checked for. It is the caller's
+ * responsibility to ensure that neither graph has multi-edges, otherwise the
+ * results will be incorrect. Use \ref igraph_has_multiple() to test for them.
+ *
  * \param graph1 The first input graph, may be directed or
- *    undirected. This is supposed to be the larger graph.
+ *    undirected. This is supposed to be the larger graph. Must be simple.
  * \param graph2 The second input graph, it must have the same
  *    directedness as \p graph1. This is supposed to be the smaller
- *    graph.
+ *    graph. Must be simple.
  * \param vertex_color1 An optional color vector for the first graph. If
  *   color vectors are given for both graphs, then the subgraph isomorphism is
  *   calculated on the colored graphs; i.e. two vertices can match
@@ -1642,11 +1687,18 @@ static igraph_error_t igraph_i_count_subisomorphisms_vf2_cb(
  *
  * Count the number of isomorphisms between subgraphs of \p graph1 and
  * \p graph2. This function uses \ref igraph_get_subisomorphisms_vf2_callback().
+ *
+ * </para><para>
+ * Both graphs must be simple. Graphs with self-loops are rejected with an error.
+ * For performance reasons, multi-edges are not checked for. It is the caller's
+ * responsibility to ensure that neither graph has multi-edges, otherwise the
+ * results will be incorrect. Use \ref igraph_has_multiple() to test for them.
+ *
  * \param graph1 The first input graph, may be directed or
- *    undirected. This is supposed to be the larger graph.
+ *    undirected. This is supposed to be the larger graph. Must be simple.
  * \param graph2 The second input graph, it must have the same
  *    directedness as \p graph1. This is supposed to be the smaller
- *    graph.
+ *    graph. Must be simple.
  * \param vertex_color1 An optional color vector for the first graph. If
  *   color vectors are given for both graphs, then the subgraph isomorphism is
  *   calculated on the colored graphs; i.e. two vertices can match
@@ -1705,12 +1757,19 @@ igraph_error_t igraph_count_subisomorphisms_vf2(const igraph_t *graph1, const ig
  *
  * This function collects all isomorphic mappings of \p graph2 to a
  * subgraph of \p graph1. It uses the \ref
- * igraph_get_subisomorphisms_vf2_callback() function. The graphs should be simple.
+ * igraph_get_subisomorphisms_vf2_callback() function.
+ *
+ * </para><para>
+ * Both graphs must be simple. Graphs with self-loops are rejected with an error.
+ * For performance reasons, multi-edges are not checked for. It is the caller's
+ * responsibility to ensure that neither graph has multi-edges, otherwise the
+ * results will be incorrect. Use \ref igraph_has_multiple() to test for them.
+ *
  * \param graph1 The first input graph, may be directed or
- *    undirected. This is supposed to be the larger graph.
+ *    undirected. This is supposed to be the larger graph. Must be simple.
  * \param graph2 The second input graph, it must have the same
  *    directedness as \p graph1. This is supposed to be the smaller
- *    graph.
+ *    graph. Must be simple.
  * \param vertex_color1 An optional color vector for the first graph. If
  *   color vectors are given for both graphs, then the subgraph isomorphism is
  *   calculated on the colored graphs; i.e. two vertices can match
