@@ -160,7 +160,9 @@ double PottsModel::FindStartTemp(double gamma, double prob, double ts) {
     // state is with prob. 1/q the old state.
     while (acceptance < (1.0 - 1.0 / double(q)) * 0.95) { //want 95% acceptance
         kT = kT * 1.1;
-        HeatBathParallelLookup(gamma, prob, kT, 50);
+        // Parallel updates must not be used here: they oscillate at low temperatures,
+        // which gives a high acceptance ratio even when the temperature is too low.
+        HeatBathLookup(gamma, prob, kT, 50);
     }
     kT *= 1.1; // just to be sure...
     return kT;
