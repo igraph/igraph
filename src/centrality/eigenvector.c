@@ -591,7 +591,7 @@ static igraph_error_t igraph_i_eigenvector_centrality_directed(const igraph_t *g
  *          i.e. the centrality of a vertex is proportional to the sum
  *          of centralities of vertices it points to.
  *        \cli IGRAPH_ALL
- *          edge directions are ignored, and the unweighted eigenvector
+ *          edge directions are ignored, and the undirected eigenvector
  *          centrality is calculated.
  *        \endclist
  * \param weights A null pointer (indicating no edge weights), or a vector
