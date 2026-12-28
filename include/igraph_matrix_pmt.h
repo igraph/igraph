@@ -106,8 +106,6 @@ IGRAPH_EXPORT igraph_error_t FUNCTION(igraph_matrix, swap_rows)(
     TYPE(igraph_matrix) *m, igraph_int_t i, igraph_int_t j);
 IGRAPH_EXPORT igraph_error_t FUNCTION(igraph_matrix, swap_cols)(
     TYPE(igraph_matrix) *m, igraph_int_t i, igraph_int_t j);
-IGRAPH_EXPORT igraph_error_t FUNCTION(igraph_matrix, swap_rowcol)(
-    TYPE(igraph_matrix) *m, igraph_int_t i, igraph_int_t j);
 IGRAPH_EXPORT igraph_error_t FUNCTION(igraph_matrix, transpose)(TYPE(igraph_matrix) *m);
 
 /*-----------------------------*/

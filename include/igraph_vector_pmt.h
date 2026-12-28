@@ -284,10 +284,12 @@ IGRAPH_EXPORT IGRAPH_FUNCATTR_PURE igraph_bool_t igraph_vector_complex_all_almos
 
 #endif /* BASE_COMPLEX */
 
+#ifndef BASE_COMPLEX
 IGRAPH_EXPORT igraph_error_t FUNCTION(igraph_vector, init_real)(TYPE(igraph_vector)*v, int no, ...);
 IGRAPH_EXPORT igraph_error_t FUNCTION(igraph_vector, init_int)(TYPE(igraph_vector)*v, int no, ...);
 IGRAPH_EXPORT igraph_error_t FUNCTION(igraph_vector, init_real_end)(TYPE(igraph_vector)*v, double endmark, ...);
 IGRAPH_EXPORT igraph_error_t FUNCTION(igraph_vector, init_int_end)(TYPE(igraph_vector)*v, int endmark, ...);
+#endif /* ifndef BASE_COMPLEX */
 
 IGRAPH_EXPORT igraph_error_t FUNCTION(igraph_vector, move_interval)(
         TYPE(igraph_vector) *v, igraph_int_t begin, igraph_int_t end,

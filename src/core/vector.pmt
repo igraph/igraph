@@ -846,8 +846,6 @@ BASE FUNCTION(igraph_vector, pop_back)(TYPE(igraph_vector) *v) {
     return *(v->end);
 }
 
-#ifndef NOTORDERED
-
 /**
  * \ingroup vector
  * \function igraph_vector_permute
@@ -914,6 +912,8 @@ igraph_error_t FUNCTION(igraph_vector, permute)(TYPE(igraph_vector) *v, const ig
 
     return IGRAPH_SUCCESS;
 }
+
+#ifndef NOTORDERED
 
 /**
  * \ingroup vector
