@@ -94,6 +94,7 @@
 <!-- doxrox-include igraph_reachability -->
 <!-- doxrox-include igraph_count_reachable -->
 <!-- doxrox-include igraph_transitive_closure -->
+<!-- doxrox-include igraph_dominator_tree -->
 <!-- doxrox-include igraph_biconnected_components -->
 <!-- doxrox-include igraph_articulation_points -->
 <!-- doxrox-include igraph_bridges -->
