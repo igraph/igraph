@@ -1340,7 +1340,7 @@ static igraph_error_t bipartite_gnm_simple(
  *     \c IGRAPH_ALL, then each edge direction is considered
  *     independently and mutual edges might be generated. This
  *     argument is ignored for undirected graphs.
-* \param allowed_edge_types The types of edges to allow in the graph.
+ * \param allowed_edge_types The types of edges to allow in the graph.
  *        \clist
  *          \cli IGRAPH_SIMPLE_SW
  *          simple graph (i.e. no multi-edges allowed).
@@ -1622,7 +1622,7 @@ static igraph_error_t gnp_bipartite_large(
  *     \c IGRAPH_ALL, then each edge direction is considered
  *     independently and mutual edges might be generated. This
  *     argument is ignored for undirected graphs.
-* \param allowed_edge_types The types of edges to allow in the graph.
+ * \param allowed_edge_types The types of edges to allow in the graph.
  *        \clist
  *          \cli IGRAPH_SIMPLE_SW
  *          simple graph (i.e. no multi-edges allowed).

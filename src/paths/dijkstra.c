@@ -360,7 +360,7 @@ igraph_error_t igraph_distances_dijkstra(
  * \param to Vertex sequence with the IDs of the vertices to/from which the
  *        shortest paths will be calculated. A vertex might be given multiple
  *        times.
-* \param weights The edge weights. All edge weights must be
+ * \param weights The edge weights. All edge weights must be
  *       non-negative for Dijkstra's algorithm to work. Additionally, no
  *       edge weight may be NaN. If either case does not hold, an error
  *       is returned. If this is a null pointer, then the unweighted

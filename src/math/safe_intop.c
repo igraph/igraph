@@ -179,7 +179,7 @@ igraph_error_t igraph_i_safe_round(igraph_real_t value, igraph_int_t* result) {
  * protect from undefined behaviour. The input value is converted into an
  * integer with trunc().
  *
-* This is typically the fastest of this set of functions.
+ * This is typically the fastest of this set of functions.
  */
 igraph_error_t igraph_i_safe_trunc(igraph_real_t value, igraph_int_t* result) {
     return igraph_i_safe_real_to_int(trunc(value), result);

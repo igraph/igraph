@@ -2790,7 +2790,7 @@ igraph_error_t igraph_vertex_disjoint_paths(const igraph_t *graph,
  *    one. It is a good idea to perform these checks, as they can be
  *    done quickly compared to the edge connectivity calculation itself.
  *    They were suggested by Peter McMahan, thanks Peter.
-* \return Error code.
+ * \return Error code.
  *
  * Time complexity: O(log(|V|)*|V|^2) for undirected graphs and
  * O(|V|^4) for directed graphs, but see also the discussion at the
