@@ -1097,7 +1097,7 @@ void PottsModelN::assign_initial_conf(bool init_spins) {
 // This is the function generally used for optimisation,
 // as the parallel update has its flaws, due to the cyclic attractors
 //##############################################################
-double PottsModelN::HeatBathLookup(double gamma, double lambda, double t, unsigned int max_sweeps) {
+double PottsModelN::HeatBathLookup(double gamma, double gamma_minus, double t, unsigned int max_sweeps) {
 #ifdef SPINGLASS_DEBUG
     printf("Starting sweep at temperature %f.\n", t);
 #endif
@@ -1189,8 +1189,8 @@ double PottsModelN::HeatBathLookup(double gamma, double lambda, double t, unsign
 
             k_v_pos_out     = gamma * delta_pos_out / m_pt;
             k_v_pos_in      = gamma * delta_pos_in / m_pt;
-            k_v_neg_out     = lambda * delta_neg_out / m_nt;
-            k_v_neg_in      = lambda * delta_neg_in / m_nt;
+            k_v_neg_out     = gamma_minus * delta_neg_out / m_nt;
+            k_v_neg_in      = gamma_minus * delta_neg_in / m_nt;
 
             //The expectation value for the old spin
             if (is_directed)
@@ -1297,7 +1297,7 @@ double PottsModelN::HeatBathLookup(double gamma, double lambda, double t, unsign
 
 //We need to begin at a suitable temperature. That is, a temperature at which
 //enough nodes may change their initially assigned communties
-double PottsModelN::FindStartTemp(double gamma, double lambda, double ts) {
+double PottsModelN::FindStartTemp(double gamma, double gamma_minus, double ts) {
     double kT;
     kT = ts;
     //assing random initial condition
@@ -1308,7 +1308,7 @@ double PottsModelN::FindStartTemp(double gamma, double lambda, double ts) {
     double acceptance = 0.0;
     while (acceptance < (1.0 - 1.0 / double(q)) * 0.95) { //want 95% acceptance
         kT = kT * 1.1;
-        acceptance = HeatBathLookup(gamma, lambda, kT, 50);
+        acceptance = HeatBathLookup(gamma, gamma_minus, kT, 50);
     }
     kT *= 1.1; // just to be sure...
     return kT;
@@ -1448,7 +1448,7 @@ igraph_error_t PottsModelN::WriteClusters(igraph_real_t *modularity,
         double delta, u_p, u_n;
         double max_expected, max_a;
 
-        //We don't take into account the lambda or gamma for
+        //We don't take into account gamma or gamma_minus for
         //computing the modularity and adhesion, since they
         //are then incomparable to other definitions.
         for (igraph_int_t i = 1; i <= q; i++) {

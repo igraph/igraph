@@ -65,7 +65,7 @@
 static igraph_error_t igraph_i_community_spinglass_orig(
         const igraph_t *graph,
         const igraph_vector_t *weights,
-        igraph_real_t *modularity,
+        igraph_real_t *quality,
         igraph_real_t *temperature,
         igraph_vector_int_t *membership,
         igraph_vector_int_t *csize,
@@ -80,7 +80,7 @@ static igraph_error_t igraph_i_community_spinglass_orig(
 static igraph_error_t igraph_i_community_spinglass_negative(
         const igraph_t *graph,
         const igraph_vector_t *weights,
-        igraph_real_t *modularity,
+        igraph_real_t *quality,
         igraph_real_t *temperature,
         igraph_vector_int_t *membership,
         igraph_vector_int_t *csize,
@@ -95,7 +95,7 @@ static igraph_error_t igraph_i_community_spinglass_negative(
 
 /* Computes the value of the objective function that spinglass maximizes, normalized by
  * the total edge weight, for the given membership vector. This is the value reported in
- * the 'modularity' output of igraph_community_spinglass(). Self-loops must have been
+ * the 'quality' output of igraph_community_spinglass(). Self-loops must have been
  * rejected by the caller, and for the original implementation, weights must be
  * non-negative and the graph undirected. 'weights' may be NULL.
  *
@@ -221,7 +221,7 @@ static igraph_error_t igraph_i_spinglass_objective(
  *     in which case all edges are weighted equally. The edge weights
  *     must be positive unless using the \c IGRAPH_SPINCOMM_IMP_NEG
  *     implementation.
- * \param modularity Pointer to a real number, if not \c NULL then the
+ * \param quality Pointer to a real number, if not \c NULL then the
  *     modularity score of the solution will be stored here. This is the
  *     generalized modularity, taking into account the resolution parameter
  *     \p gamma. See \ref igraph_modularity() for details.
@@ -282,7 +282,7 @@ static igraph_error_t igraph_i_spinglass_objective(
 
 igraph_error_t igraph_community_spinglass(const igraph_t *graph,
                                const igraph_vector_t *weights,
-                               igraph_real_t *modularity,
+                               igraph_real_t *quality,
                                igraph_real_t *temperature,
                                igraph_vector_int_t *membership,
                                igraph_vector_int_t *csize,
@@ -345,14 +345,14 @@ igraph_error_t igraph_community_spinglass(const igraph_t *graph,
     IGRAPH_HANDLE_EXCEPTIONS(
         switch (implementation) {
         case IGRAPH_SPINCOMM_IMP_ORIG:
-            return igraph_i_community_spinglass_orig(graph, weights, modularity,
+            return igraph_i_community_spinglass_orig(graph, weights, quality,
                     temperature, membership, csize,
                     spins, parupdate, starttemp,
                     stoptemp, coolfact, update_rule,
                     gamma);
             break;
         case IGRAPH_SPINCOMM_IMP_NEG:
-            return igraph_i_community_spinglass_negative(graph, weights, modularity,
+            return igraph_i_community_spinglass_negative(graph, weights, quality,
                     temperature, membership, csize,
                     spins, parupdate, starttemp,
                     stoptemp, coolfact,
@@ -369,7 +369,7 @@ igraph_error_t igraph_community_spinglass(const igraph_t *graph,
 static igraph_error_t igraph_i_community_spinglass_orig(
         const igraph_t *graph,
         const igraph_vector_t *weights,
-        igraph_real_t *modularity,
+        igraph_real_t *quality,
         igraph_real_t *temperature,
         igraph_vector_int_t *membership,
         igraph_vector_int_t *csize,
@@ -425,12 +425,12 @@ static igraph_error_t igraph_i_community_spinglass_orig(
             IGRAPH_CHECK(igraph_vector_int_resize(membership, no_of_nodes));
             igraph_vector_int_null(membership);
         }
-        if (modularity) {
+        if (quality) {
             /* Use a temporary membership vector, as 'membership' may be NULL. */
             igraph_vector_int_t tmp_membership;
             IGRAPH_VECTOR_INT_INIT_FINALLY(&tmp_membership, no_of_nodes);
             IGRAPH_CHECK(igraph_i_spinglass_objective(graph, weights, &tmp_membership, update_rule,
-                                                      IGRAPH_SPINCOMM_IMP_ORIG, gamma, 0, modularity));
+                                                      IGRAPH_SPINCOMM_IMP_ORIG, gamma, 0, quality));
             igraph_vector_int_destroy(&tmp_membership);
             IGRAPH_FINALLY_CLEAN(1);
         }
@@ -516,7 +516,7 @@ static igraph_error_t igraph_i_community_spinglass_orig(
        membership vector is used if 'membership' is NULL. */
     igraph_vector_int_t tmp_membership;
     igraph_vector_int_t *memb = membership;
-    if (modularity && !membership) {
+    if (quality && !membership) {
         IGRAPH_VECTOR_INT_INIT_FINALLY(&tmp_membership, 0);
         memb = &tmp_membership;
     }
@@ -526,9 +526,9 @@ static igraph_error_t igraph_i_community_spinglass_orig(
         IGRAPH_CHECK(pm.WriteClusters(nullptr, temperature, csize, memb, kT, gamma));
     );
 
-    if (modularity) {
+    if (quality) {
         IGRAPH_CHECK(igraph_i_spinglass_objective(graph, weights, memb, update_rule,
-                                                  IGRAPH_SPINCOMM_IMP_ORIG, gamma, 0, modularity));
+                                                  IGRAPH_SPINCOMM_IMP_ORIG, gamma, 0, quality));
     }
 
     if (memb == &tmp_membership) {
@@ -702,7 +702,7 @@ igraph_error_t igraph_community_spinglass_single(const igraph_t *graph,
 static igraph_error_t igraph_i_community_spinglass_negative(
         const igraph_t *graph,
         const igraph_vector_t *weights,
-        igraph_real_t *modularity,
+        igraph_real_t *quality,
         igraph_real_t *temperature,
         igraph_vector_int_t *membership,
         igraph_vector_int_t *csize,
@@ -760,12 +760,12 @@ static igraph_error_t igraph_i_community_spinglass_negative(
             IGRAPH_CHECK(igraph_vector_int_resize(membership, no_of_nodes));
             igraph_vector_int_null(membership);
         }
-        if (modularity) {
+        if (quality) {
             /* Use a temporary membership vector, as 'membership' may be NULL. */
             igraph_vector_int_t tmp_membership;
             IGRAPH_VECTOR_INT_INIT_FINALLY(&tmp_membership, no_of_nodes);
             IGRAPH_CHECK(igraph_i_spinglass_objective(graph, weights, &tmp_membership, update_rule,
-                                                      IGRAPH_SPINCOMM_IMP_NEG, gamma, gamma_minus, modularity));
+                                                      IGRAPH_SPINCOMM_IMP_NEG, gamma, gamma_minus, quality));
             igraph_vector_int_destroy(&tmp_membership);
             IGRAPH_FINALLY_CLEAN(1);
         }
@@ -823,7 +823,7 @@ static igraph_error_t igraph_i_community_spinglass_negative(
        if 'membership' is NULL. */
     igraph_vector_int_t tmp_membership;
     igraph_vector_int_t *memb = membership;
-    if (modularity && !membership) {
+    if (quality && !membership) {
         IGRAPH_VECTOR_INT_INIT_FINALLY(&tmp_membership, 0);
         memb = &tmp_membership;
     }
@@ -856,9 +856,9 @@ static igraph_error_t igraph_i_community_spinglass_negative(
 
     IGRAPH_HANDLE_EXCEPTIONS_END;
 
-    if (modularity) {
+    if (quality) {
         IGRAPH_CHECK(igraph_i_spinglass_objective(graph, weights, memb, update_rule,
-                                                  IGRAPH_SPINCOMM_IMP_NEG, gamma, gamma_minus, modularity));
+                                                  IGRAPH_SPINCOMM_IMP_NEG, gamma, gamma_minus, quality));
     }
 
     if (memb == &tmp_membership) {

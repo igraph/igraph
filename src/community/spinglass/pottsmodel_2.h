@@ -136,8 +136,8 @@ public:
                 const igraph_vector_t *strength_neg_out, const igraph_vector_t *strength_neg_in);
     ~PottsModelN();
     void assign_initial_conf(bool init_spins);
-    double FindStartTemp(double gamma, double lambda, double ts);
-    double HeatBathLookup(double gamma, double lambda, double t, unsigned int max_sweeps);
+    double FindStartTemp(double gamma, double gamma_minus, double ts);
+    double HeatBathLookup(double gamma, double gamma_minus, double t, unsigned int max_sweeps);
     igraph_error_t WriteClusters(igraph_real_t *modularity,
                        igraph_real_t *temperature,
                        igraph_vector_int_t *community_size,
