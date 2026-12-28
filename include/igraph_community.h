@@ -46,7 +46,7 @@ IGRAPH_EXPORT igraph_error_t igraph_community_optimal_modularity(const igraph_t 
 
 IGRAPH_EXPORT igraph_error_t igraph_community_spinglass(const igraph_t *graph,
                                              const igraph_vector_t *weights,
-                                             igraph_real_t *modularity,
+                                             igraph_real_t *quality,
                                              igraph_real_t *temperature,
                                              igraph_vector_int_t *membership,
                                              igraph_vector_int_t *csize,

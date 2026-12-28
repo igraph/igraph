@@ -1695,18 +1695,20 @@ igraph_compare_communities:
 
 igraph_community_spinglass:
     PARAMS: |-
-        GRAPH graph, OPTIONAL EDGE_WEIGHTS weights, OUT REAL modularity,
-        OUT REAL temperature, OUT VECTOR_INT membership, OUT VECTOR_INT csize,
-        INTEGER spins=25, BOOLEAN parupdate=False, REAL starttemp=1, REAL stoptemp=0.01,
+        GRAPH graph, OPTIONAL EDGE_WEIGHTS weights, OPTIONAL OUT REAL quality,
+        OPTIONAL OUT REAL temperature, OPTIONAL OUT VECTOR_INT membership,
+        OPTIONAL OUT VECTOR_INT csize,
+        INTEGER spins=25, BOOLEAN parupdate=False, REAL starttemp=1.0, REAL stoptemp=0.01,
         REAL coolfact=0.99, SPINCOMMUPDATE update_rule=CONFIG, REAL gamma=1.0,
-        SPINGLASS_IMPLEMENTATION implementation=ORIG, REAL lambda=1.0
+        SPINGLASS_IMPLEMENTATION implementation=ORIG, REAL gamma_minus=1.0
     DEPS: weights ON graph
 
 igraph_community_spinglass_single:
     PARAMS: |-
         GRAPH graph, OPTIONAL EDGE_WEIGHTS weights, INTEGER vertex,
-        OUT VECTOR_INT community, OUT REAL cohesion, OUT REAL adhesion,
-        OUT REAL inner_links, OUT REAL outer_links,
+        OUT VECTOR_INT community, OPTIONAL OUT REAL cohesion,
+        OPTIONAL OUT REAL adhesion, OPTIONAL OUT REAL inner_links,
+        OPTIONAL OUT REAL outer_links,
         INTEGER spins=25, SPINCOMMUPDATE update_rule=CONFIG, REAL gamma=1.0
     DEPS: weights ON graph
 
