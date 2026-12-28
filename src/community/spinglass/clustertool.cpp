@@ -55,6 +55,13 @@
 
 #include <cmath> /* std::isfinite() */
 
+/* Exception handling in this file: C++ code that may throw while objects are registered
+ * with IGRAPH_FINALLY() must be wrapped in IGRAPH_HANDLE_EXCEPTIONS() within the function
+ * that owns these objects. A handler in a caller would be too late: it would free the
+ * finally stack when the registered objects, usually local variables, no longer exist.
+ * Code that runs with nothing of its own on the finally stack, such as the annealing loop
+ * of igraph_i_community_spinglass_orig(), may rely on the handler of its caller. */
+
 static igraph_error_t igraph_i_community_spinglass_orig(
         const igraph_t *graph,
         const igraph_vector_t *weights,
@@ -516,7 +523,10 @@ static igraph_error_t igraph_i_community_spinglass_orig(
         memb = &tmp_membership;
     }
 
-    IGRAPH_CHECK(pm.WriteClusters(nullptr, temperature, csize, memb, kT, gamma));
+    /* Exceptions must be handled here, while tmp_membership is still alive. */
+    IGRAPH_HANDLE_EXCEPTIONS(
+        IGRAPH_CHECK(pm.WriteClusters(nullptr, temperature, csize, memb, kT, gamma));
+    );
 
     if (modularity) {
         IGRAPH_CHECK(igraph_i_spinglass_objective(graph, weights, memb, update_rule,
@@ -818,6 +828,20 @@ static igraph_error_t igraph_i_community_spinglass_negative(
         }
     }
 
+    /* The modularity computed by WriteClusters() does not take gamma and gamma_minus
+       into account, so we compute it ourselves. A temporary membership vector is used
+       if 'membership' is NULL. */
+    igraph_vector_int_t tmp_membership;
+    igraph_vector_int_t *memb = membership;
+    if (modularity && !membership) {
+        IGRAPH_VECTOR_INT_INIT_FINALLY(&tmp_membership, 0);
+        memb = &tmp_membership;
+    }
+
+    /* Exceptions must be handled here, while the vectors registered on the
+       finally stack are still alive. */
+    IGRAPH_HANDLE_EXCEPTIONS_BEGIN;
+
     PottsModelN pm(&net, spins, directed,
                    &strength_pos_out, &strength_pos_in, &strength_neg_out, &strength_neg_in);
 
@@ -837,18 +861,10 @@ static igraph_error_t igraph_i_community_spinglass_negative(
         }
     } /* while loop */
 
-    /* The modularity computed by WriteClusters() does not take gamma and gamma_minus
-       into account, so we compute it ourselves. A temporary membership vector is used
-       if 'membership' is NULL. */
-    igraph_vector_int_t tmp_membership;
-    igraph_vector_int_t *memb = membership;
-    if (modularity && !membership) {
-        IGRAPH_VECTOR_INT_INIT_FINALLY(&tmp_membership, 0);
-        memb = &tmp_membership;
-    }
-
     IGRAPH_CHECK(pm.WriteClusters(nullptr, temperature, csize, memb,
                                   nullptr, nullptr, nullptr, kT, 0, 0));
+
+    IGRAPH_HANDLE_EXCEPTIONS_END;
 
     if (modularity) {
         IGRAPH_CHECK(igraph_i_spinglass_objective(graph, weights, memb, update_rule,
