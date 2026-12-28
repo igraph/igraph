@@ -22,6 +22,7 @@
 #include "igraph_layout.h"
 
 #include "igraph_adjlist.h"
+#include "igraph_bitset.h"
 #include "igraph_components.h"
 #include "igraph_dqueue.h"
 #include "igraph_interface.h"
@@ -41,65 +42,38 @@ static igraph_error_t layout_reingold_tilford_unreachable(
     igraph_int_t no_of_nodes,
     igraph_vector_int_t *pnewedges) {
 
-    igraph_int_t no_of_newedges;
-    igraph_vector_bool_t visited;
-    igraph_int_t i, j, n;
-    igraph_dqueue_int_t q = IGRAPH_DQUEUE_NULL;
-    igraph_adjlist_t allneis;
-    igraph_vector_int_t *neis;
+    igraph_vector_int_t reachable;
+    igraph_bitset_t is_reachable;
+    igraph_int_t reachable_count, unreachable_count;
 
-    igraph_vector_int_clear(pnewedges);
+    /* find the vertices which are reachable from real_root */
+    IGRAPH_VECTOR_INT_INIT_FINALLY(&reachable, 0);
+    IGRAPH_CHECK(igraph_subcomponent(graph, &reachable, real_root, mode));
+    reachable_count = igraph_vector_int_size(&reachable);
 
-    /* traverse from real_root and see what nodes you cannot reach */
-    no_of_newedges = 0;
-    IGRAPH_VECTOR_BOOL_INIT_FINALLY(&visited, no_of_nodes);
-    IGRAPH_DQUEUE_INT_INIT_FINALLY(&q, 100);
+    IGRAPH_BITSET_INIT_FINALLY(&is_reachable, no_of_nodes);
+    for (igraph_int_t i = 0; i < reachable_count; i++) {
+        IGRAPH_BIT_SET(is_reachable, VECTOR(reachable)[i]);
+    }
 
-    IGRAPH_CHECK(igraph_adjlist_init(graph, &allneis, mode, IGRAPH_NO_LOOPS, IGRAPH_NO_MULTIPLE));
-    IGRAPH_FINALLY(igraph_adjlist_destroy, &allneis);
-
-    /* start from real_root and go BFS */
-    IGRAPH_CHECK(igraph_dqueue_int_push(&q, real_root));
-    while (!igraph_dqueue_int_empty(&q)) {
-        igraph_int_t actnode = igraph_dqueue_int_pop(&q);
-        neis = igraph_adjlist_get(&allneis, actnode);
-        n = igraph_vector_int_size(neis);
-        VECTOR(visited)[actnode] = true;
-        for (j = 0; j < n; j++) {
-            igraph_int_t neighbor = VECTOR(*neis)[j];
-            if (!VECTOR(visited)[neighbor]) {
-                IGRAPH_CHECK(igraph_dqueue_int_push(&q, neighbor));
+    /* if any vertices are unreachable, add edges between them and real_root */
+    unreachable_count = no_of_nodes - reachable_count;
+    IGRAPH_CHECK(igraph_vector_int_resize(pnewedges, unreachable_count * 2));
+    for (igraph_int_t i = 0, j = 0; i < no_of_nodes; i++) {
+        if (!IGRAPH_BIT_TEST(is_reachable, i)) {
+            if (mode != IGRAPH_IN) {
+                VECTOR(*pnewedges)[j++] = real_root;
+                VECTOR(*pnewedges)[j++] = i;
+            } else {
+                VECTOR(*pnewedges)[j++] = i;
+                VECTOR(*pnewedges)[j++] = real_root;
             }
         }
     }
 
-    for (j = 0; j < no_of_nodes; j++) {
-        no_of_newedges += VECTOR(visited)[j] ? 0 : 1;
-    }
-
-    /* if any nodes are unreachable, add edges between them and real_root */
-    if (no_of_newedges != 0) {
-
-        IGRAPH_CHECK(igraph_vector_int_resize(pnewedges, no_of_newedges * 2));
-        j = 0;
-        for (i = 0; i < no_of_nodes; i++) {
-            if (!VECTOR(visited)[i]) {
-                if (mode != IGRAPH_IN) {
-                    VECTOR(*pnewedges)[2 * j] = real_root;
-                    VECTOR(*pnewedges)[2 * j + 1] = i;
-                } else {
-                    VECTOR(*pnewedges)[2 * j] = i;
-                    VECTOR(*pnewedges)[2 * j + 1] = real_root;
-                }
-                j++;
-            }
-        }
-    }
-
-    igraph_dqueue_int_destroy(&q);
-    igraph_adjlist_destroy(&allneis);
-    igraph_vector_bool_destroy(&visited);
-    IGRAPH_FINALLY_CLEAN(3);
+    igraph_bitset_destroy(&is_reachable);
+    igraph_vector_int_destroy(&reachable);
+    IGRAPH_FINALLY_CLEAN(2);
 
     return IGRAPH_SUCCESS;
 }

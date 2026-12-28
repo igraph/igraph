@@ -22,7 +22,7 @@
 int main(void) {
     igraph_t g;
     igraph_matrix_t res, res2;
-    igraph_vector_int_t roots, rootlevel;
+    igraph_vector_int_t roots, rootlevel, dimvector;
 
     /* Two components: 0-1 and 2-3 */
     igraph_small(&g, 4, IGRAPH_UNDIRECTED, 0,1, 2,3, -1);
@@ -89,6 +89,17 @@ int main(void) {
 
     igraph_vector_int_destroy(&rootlevel);
     igraph_vector_int_destroy(&roots);
+
+    igraph_destroy(&g);
+
+    /* Many shortest paths between the same vertices: must not take exponential time. */
+    igraph_vector_int_init_int(&dimvector, 2, 30, 30);
+    igraph_square_lattice(&g, &dimvector, 1, IGRAPH_UNDIRECTED, /* mutual = */ false, /* periodic = */ NULL);
+    igraph_vector_int_init_int(&roots, 1, 0);
+    igraph_layout_reingold_tilford(&g, &res, IGRAPH_ALL, &roots, NULL);
+    IGRAPH_ASSERT(MATRIX(res, 30*30 - 1, 1) == 29 + 29);
+    igraph_vector_int_destroy(&roots);
+    igraph_vector_int_destroy(&dimvector);
 
     igraph_matrix_destroy(&res2);
     igraph_matrix_destroy(&res);
