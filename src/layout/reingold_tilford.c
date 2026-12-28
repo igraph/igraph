@@ -44,7 +44,7 @@ static igraph_error_t layout_reingold_tilford_unreachable(
 
     igraph_vector_int_t reachable;
     igraph_bitset_t is_reachable;
-    igraph_int_t reachable_count, unreachable_count;
+    igraph_int_t reachable_count, unreachable_count, newedges_size;
 
     /* find the vertices which are reachable from real_root */
     IGRAPH_VECTOR_INT_INIT_FINALLY(&reachable, 0);
@@ -58,7 +58,8 @@ static igraph_error_t layout_reingold_tilford_unreachable(
 
     /* if any vertices are unreachable, add edges between them and real_root */
     unreachable_count = no_of_nodes - reachable_count;
-    IGRAPH_CHECK(igraph_vector_int_resize(pnewedges, unreachable_count * 2));
+    IGRAPH_SAFE_MULT(unreachable_count, 2, &newedges_size);
+    IGRAPH_CHECK(igraph_vector_int_resize(pnewedges, newedges_size));
     for (igraph_int_t i = 0, j = 0; i < no_of_nodes; i++) {
         if (!IGRAPH_BIT_TEST(is_reachable, i)) {
             if (mode != IGRAPH_IN) {
@@ -851,7 +852,7 @@ igraph_error_t igraph_layout_reingold_tilford(const igraph_t *graph,
 
         /* else, we need to make real_root */
     } else {
-        igraph_int_t no_of_newedges;
+        igraph_int_t no_of_newedges, newedges_size;
 
         /* Make copy of the graph unless it exists already */
         if (pextended == graph) {
@@ -868,7 +869,8 @@ igraph_error_t igraph_layout_reingold_tilford(const igraph_t *graph,
         /* connect real_root to the roots, so that they are reachable from it
          * according to 'mode' */
         no_of_newedges = igraph_vector_int_size(proots);
-        IGRAPH_CHECK(igraph_vector_int_resize(&newedges, no_of_newedges * 2));
+        IGRAPH_SAFE_MULT(no_of_newedges, 2, &newedges_size);
+        IGRAPH_CHECK(igraph_vector_int_resize(&newedges, newedges_size));
         for (igraph_int_t i = 0; i < no_of_newedges; i++) {
             if (mode != IGRAPH_IN) {
                 VECTOR(newedges)[2 * i] = real_root;
