@@ -193,6 +193,7 @@
 - Several functions leaked memory when encountering out-of-memory conditions: `igraph_citing_cited_type_game()`, `igraph_community_multilevel()`, `igraph_erdos_renyi_game_gnm()`, `igraph_erdos_renyi_game_gnp()`, `igraph_is_graphical()` for directed simple graphs, `igraph_simplify_and_colorize()`, `igraph_subgraph_from_edges()` with `delete_vertices=true` and `igraph_tree_from_parent_vector()`. `igraph_community_fastgreedy()` leaked memory also when interrupted.
 - `igraph_sparsemat_dropzeros()` reported a failure when no nonzero entries remained, and did not report an error for matrices in triplet format.
 - `igraph_sparsemat_is_symmetric()` reported some symmetric matrices as non-symmetric, e.g. ones with an explicitly stored zero whose transposed entry was not stored, or with `0.0` paired with `-0.0`. As a consequence, `igraph_sparse_adjacency()` and `igraph_sparse_weighted_adjacency()` rejected such matrices in `IGRAPH_ADJ_UNDIRECTED` mode. NaN values are now considered equal to each other.
+- `igraph_vector_bool_permute()` and `igraph_vector_complex_permute()` were declared in the public headers, but were missing from the library, so programs using them failed to link. The bug was present since the functions were added in 0.10.0.
 
 ### Other
 
