@@ -27,7 +27,6 @@
 #include "igraph_error.h"
 #include "igraph_interface.h"
 #include "igraph_memory.h"
-#include "igraph_properties.h"
 #include "igraph_types.h"
 
 #include "internal/glpk_support.h"
@@ -595,7 +594,7 @@ static igraph_error_t igraph_i_layout_sugiyama_place_nodes_vertically(const igra
         /* Network simplex algorithm of Gansner et al, using the original linear
          * programming formulation */
         igraph_int_t i, j;
-        igraph_vector_t outdegs, indegs;
+        igraph_vector_t objective;
         igraph_vector_int_t feedback_edges;
         glp_prob *ip;
         glp_smcp parm;
@@ -608,26 +607,11 @@ static igraph_error_t igraph_i_layout_sugiyama_place_nodes_vertically(const igra
         ip = glp_create_prob();
         IGRAPH_FINALLY(glp_delete_prob, ip);
         IGRAPH_VECTOR_INT_INIT_FINALLY(&feedback_edges, 0);
-        IGRAPH_VECTOR_INIT_FINALLY(&outdegs, no_of_nodes);
-        IGRAPH_VECTOR_INIT_FINALLY(&indegs, no_of_nodes);
+        IGRAPH_VECTOR_INIT_FINALLY(&objective, no_of_nodes);
 
         /* Find an approximate feedback edge set */
         IGRAPH_CHECK(igraph_i_feedback_arc_set_eades(graph, &feedback_edges, weights, 0));
         igraph_vector_int_sort(&feedback_edges);
-
-        /* Calculate in- and out-strengths for the remaining edges */
-        IGRAPH_CHECK(igraph_strength(graph, &indegs, igraph_vss_all(),
-                                     IGRAPH_IN, IGRAPH_LOOPS, weights));
-        IGRAPH_CHECK(igraph_strength(graph, &outdegs, igraph_vss_all(),
-                                     IGRAPH_IN, IGRAPH_LOOPS, weights));
-        j = igraph_vector_int_size(&feedback_edges);
-        for (i = 0; i < j; i++) {
-            igraph_int_t eid = VECTOR(feedback_edges)[i];
-            igraph_int_t from = IGRAPH_FROM(graph, eid);
-            igraph_int_t to = IGRAPH_TO(graph, eid);
-            VECTOR(outdegs)[from] -= weights ? VECTOR(*weights)[eid] : 1;
-            VECTOR(indegs)[to] -= weights ? VECTOR(*weights)[eid] : 1;
-        }
 
         /* Configure GLPK */
         glp_term_out(GLP_OFF);
@@ -635,20 +619,17 @@ static igraph_error_t igraph_i_layout_sugiyama_place_nodes_vertically(const igra
         parm.msg_lev = GLP_MSG_OFF;
         parm.presolve = GLP_OFF;
 
-        /* Set up variables and objective function coefficients */
+        /* Set up variables */
         glp_set_obj_dir(ip, GLP_MIN);
         glp_add_cols(ip, (int) no_of_nodes);
-        IGRAPH_CHECK(igraph_vector_sub(&outdegs, &indegs));
         for (i = 1; i <= no_of_nodes; i++) {
             glp_set_col_kind(ip, (int) i, GLP_IV);
             glp_set_col_bnds(ip, (int) i, GLP_LO, 0.0, 0.0);
-            glp_set_obj_coef(ip, (int) i, VECTOR(outdegs)[i - 1]);
         }
-        igraph_vector_destroy(&indegs);
-        igraph_vector_destroy(&outdegs);
-        IGRAPH_FINALLY_CLEAN(2);
 
-        /* Add constraints */
+        /* Add constraints, and compute the coefficients of the objective function,
+         * which is the total number of layers spanned by edges. Edge weights are
+         * only used for finding the feedback edges, not here. */
         glp_add_rows(ip, (int) no_of_edges);
         IGRAPH_CHECK(igraph_vector_int_push_back(&feedback_edges, -1));
         j = 0;
@@ -668,21 +649,35 @@ static igraph_error_t igraph_i_layout_sugiyama_place_nodes_vertically(const igra
             if (VECTOR(feedback_edges)[j] == i) {
                 /* This is a feedback edge, add it reversed */
                 glp_set_row_bnds(ip, (int) i + 1, GLP_UP, -1, -1);
+                VECTOR(objective)[ind[1] - 1] += 1;
+                VECTOR(objective)[ind[2] - 1] -= 1;
                 j++;
             } else {
                 glp_set_row_bnds(ip, (int) i + 1, GLP_LO, 1, 1);
+                VECTOR(objective)[ind[1] - 1] -= 1;
+                VECTOR(objective)[ind[2] - 1] += 1;
             }
             glp_set_mat_row(ip, (int) i + 1, 2, ind, val);
         }
 
+        for (i = 1; i <= no_of_nodes; i++) {
+            glp_set_obj_coef(ip, (int) i, VECTOR(objective)[i - 1]);
+        }
+        igraph_vector_destroy(&objective);
+        IGRAPH_FINALLY_CLEAN(1);
+
         /* Solve the problem */
         IGRAPH_GLPK_CHECK(glp_simplex(ip, &parm),
                           "Vertical arrangement step using IP failed");
+        if (glp_get_status(ip) != GLP_OPT) {
+            IGRAPH_ERROR("Vertical arrangement step did not find an optimal solution.",
+                         IGRAPH_FAILURE);
+        }
 
         /* The problem is totally unimodular, therefore the output of the simplex
          * solver can be converted to an integer solution easily */
         for (i = 0; i < no_of_nodes; i++) {
-            VECTOR(*membership)[i] = floor(glp_get_col_prim(ip, (int) i + 1));
+            VECTOR(*membership)[i] = round(glp_get_col_prim(ip, (int) i + 1));
         }
 
         glp_delete_prob(ip);
