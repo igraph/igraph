@@ -176,6 +176,24 @@ int main(void) {
     igraph_vector_int_destroy(&layers);
     printf("\n");
 
+    /* Automatic layering should minimize the total number of layers spanned by edges.
+     * This is guaranteed only when igraph is built with GLPK, but for this graph
+     * the fallback method also finds the optimum. */
+    igraph_small(&g, 5, IGRAPH_DIRECTED,
+                 4,1, 1,3, 4,3, 0,2, 0,4, 2,3, 4,0, 2,0, -1);
+    igraph_layout_sugiyama(&g, &coords, NULL, NULL,
+                           /* hgap = */ 1,
+                           /* vgap = */ 1,
+                           /* maxiter = */ 100,
+                           /* weights = */ NULL);
+    igraph_real_t total_span = 0;
+    const igraph_int_t ecount = igraph_ecount(&g);
+    for (igraph_int_t i = 0; i < ecount; i++) {
+        total_span += fabs(MATRIX(coords, IGRAPH_FROM(&g, i), 1) - MATRIX(coords, IGRAPH_TO(&g, i), 1));
+    }
+    IGRAPH_ASSERT(total_span == 10);
+    igraph_destroy(&g);
+
     igraph_matrix_list_destroy(&routing);
     igraph_matrix_destroy(&coords);
 
