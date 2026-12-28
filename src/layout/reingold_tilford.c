@@ -567,7 +567,7 @@ igraph_error_t igraph_roots_for_tree_layout(
 
     IGRAPH_VECTOR_INT_INIT_FINALLY(&order, no_of_nodes);
     if (use_eccentricity) {
-        /* Sort vertices by decreasing eccentricity. */
+        /* Sort vertices by increasing eccentricity. */
 
         igraph_vector_t ecc;
 
