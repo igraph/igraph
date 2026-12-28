@@ -5,7 +5,7 @@ Modularity: 0.452381
 
 Original implementation, parallel updating.
 Modularity: 0.452381
-( 0 0 0 0 0 1 1 1 1 1 )
+( 1 1 1 1 1 0 0 0 0 0 )
 
 Negative implementation.
 Modularity: 0.452381
@@ -16,31 +16,31 @@ Trivial case: null graph.
 Trivial case: singleton graph.
 
 Test on a random graph to verify consistency of output.
-Modularity: 0.221879
-Temperature: 0.0732832
-( 1 0 0 0 0 2 1 1 1 2 2 3 3 0 2 1 3 2 1 0 )
+Modularity: 0.235425
+Temperature: 0.0814258
+( 0 0 1 1 1 0 1 2 0 1 2 0 0 3 3 0 2 2 3 1 )
 Zero temp:
-Modularity: 0.187243
+Modularity: 0.199931
 Temperature: 0
-( 1 4 1 2 2 3 2 0 0 3 3 4 1 4 3 0 4 3 0 2 )
+( 3 0 3 3 2 1 2 0 1 2 0 1 2 0 0 3 0 0 1 1 )
 Parallel update:
-Modularity: 0.0495542
-Temperature: 0.249753
-( 0 2 2 2 2 4 1 0 0 0 4 3 3 4 4 1 3 0 1 2 )
+Modularity: -0.108711
+Temperature: 0.206338
+( 4 1 3 1 3 1 1 2 4 1 0 1 4 2 0 4 2 3 0 3 )
 Parallel update, zero temp:
 Negative implementation:
-Modularity: 0.22548
-Temperature: 0.0525976
-( 0 1 1 1 1 2 0 0 0 2 2 3 3 2 2 0 3 2 0 1 )
+Modularity: 0.235425
+Temperature: 0.0605443
+( 0 0 1 1 1 0 1 2 0 1 2 0 0 3 3 0 2 2 3 1 )
 With weights:
-Modularity: 0.293302
-Temperature: 0.610912
-( 0 2 5 4 4 5 4 0 3 2 5 1 1 2 5 3 1 5 0 4 )
+Modularity: 0.317819
+Temperature: 0.101983
+( 1 0 1 3 2 1 3 2 1 4 2 1 4 0 0 1 2 2 3 3 )
 Parallel update:
-Modularity: -0.0336499
-Temperature: 1.1979
-( 5 0 6 0 2 4 0 5 5 0 6 7 7 1 4 3 7 6 3 2 )
+Modularity: 0.00443424
+Temperature: 6.18694
+( 1 4 1 1 6 1 1 2 6 4 2 0 6 6 4 3 2 2 5 5 )
 Negative implementation:
-Modularity: 0.207668
-Temperature: 0.00992249
-( 0 1 2 3 0 2 1 0 0 4 2 5 5 4 2 0 5 2 0 1 )
+Modularity: 0.179915
+Temperature: 0.00991916
+( 0 1 2 3 4 3 3 5 0 6 5 0 6 1 1 0 5 5 3 3 )
