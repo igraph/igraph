@@ -68,6 +68,28 @@ int main(void) {
     igraph_layout_reingold_tilford(&g, &res, IGRAPH_ALL, NULL, NULL);
     IGRAPH_ASSERT(MATRIX(res, 2, 1) == 0 || MATRIX(res, 3, 1) == 0);
 
+    igraph_destroy(&g);
+
+    /* With several roots, the layout of in-trees must be the same as that of
+     * the corresponding out-trees. */
+    igraph_small(&g, 6, IGRAPH_DIRECTED, 0,1, 0,2, 3,4, 4,5, -1);
+    igraph_vector_int_init_int(&roots, 2, 0, 3);
+    igraph_vector_int_init_int(&rootlevel, 2, 2, 0);
+
+    igraph_layout_reingold_tilford(&g, &res, IGRAPH_OUT, &roots, NULL);
+    igraph_reverse_edges(&g, igraph_ess_all(IGRAPH_EDGEORDER_ID));
+    igraph_layout_reingold_tilford(&g, &res2, IGRAPH_IN, &roots, NULL);
+    IGRAPH_ASSERT(MATRIX(res2, 5, 1) == MATRIX(res2, 3, 1) + 2);
+    IGRAPH_ASSERT(igraph_matrix_all_e(&res, &res2));
+
+    igraph_layout_reingold_tilford(&g, &res2, IGRAPH_IN, &roots, &rootlevel);
+    igraph_reverse_edges(&g, igraph_ess_all(IGRAPH_EDGEORDER_ID));
+    igraph_layout_reingold_tilford(&g, &res, IGRAPH_OUT, &roots, &rootlevel);
+    IGRAPH_ASSERT(igraph_matrix_all_e(&res, &res2));
+
+    igraph_vector_int_destroy(&rootlevel);
+    igraph_vector_int_destroy(&roots);
+
     igraph_matrix_destroy(&res2);
     igraph_matrix_destroy(&res);
     igraph_destroy(&g);
