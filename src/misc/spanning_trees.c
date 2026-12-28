@@ -1,6 +1,6 @@
 /*
    igraph library.
-   Copyright (C) 2011-2024  The igraph development team <igraph@igraph.org>
+   Copyright (C) 2011-2026  The igraph development team <igraph@igraph.org>
 
    This program is free software; you can redistribute it and/or modify
    it under the terms of the GNU General Public License as published by
@@ -16,13 +16,14 @@
    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 
+#include "igraph_trees.h"
+
 #include "igraph_adjlist.h"
 #include "igraph_bitset.h"
 #include "igraph_components.h"
 #include "igraph_dqueue.h"
 #include "igraph_interface.h"
 #include "igraph_random.h"
-#include "igraph_structural.h"
 
 #include "core/indheap.h"
 #include "core/interruption.h"

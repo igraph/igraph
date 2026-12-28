@@ -20,10 +20,10 @@
 #include "bliss/graph.hh"
 
 #include "igraph_isomorphism.h"
-#include "igraph_conversion.h"
 #include "igraph_interface.h"
 #include "igraph_interrupt.h"
 #include "igraph_memory.h"
+#include "igraph_operators.h"
 #include "igraph_vector.h"
 
 #include "core/exceptions.h"

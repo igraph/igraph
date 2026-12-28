@@ -1,6 +1,6 @@
 /*
    igraph library.
-   Copyright (C) 2024-2025  The igraph development team <igraph@igraph.org>
+   Copyright (C) 2024-2026  The igraph development team <igraph@igraph.org>
 
    This program is free software; you can redistribute it and/or modify
    it under the terms of the GNU General Public License as published by
@@ -43,6 +43,10 @@ IGRAPH_EXPORT igraph_error_t igraph_count_reachable(
 
 IGRAPH_EXPORT igraph_error_t igraph_transitive_closure(const igraph_t *graph,
                                                        igraph_t *closure);
+
+IGRAPH_EXPORT igraph_error_t igraph_dominator_tree(
+        const igraph_t *graph, igraph_int_t root, igraph_vector_int_t *dom,
+        igraph_t *domtree, igraph_vector_int_t *leftout, igraph_neimode_t mode);
 
 IGRAPH_END_C_DECLS
 

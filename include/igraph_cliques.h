@@ -1,6 +1,6 @@
 /*
    igraph library.
-   Copyright (C) 2009-2025  The igraph development team <igraph@igraph.org>
+   Copyright (C) 2009-2026  The igraph development team <igraph@igraph.org>
 
    This program is free software; you can redistribute it and/or modify
    it under the terms of the GNU General Public License as published by
@@ -23,6 +23,7 @@
 #include "igraph_error.h"
 #include "igraph_types.h"
 #include "igraph_datatype.h"
+#include "igraph_iterators.h"
 #include "igraph_vector_list.h"
 
 IGRAPH_BEGIN_C_DECLS
@@ -135,6 +136,13 @@ IGRAPH_EXPORT igraph_error_t igraph_maximal_cliques_callback(
         const igraph_t *graph,
         igraph_int_t min_size, igraph_int_t max_size,
         igraph_clique_handler_t *cliquehandler_fn, void *arg);
+
+IGRAPH_EXPORT igraph_error_t igraph_is_clique(
+        const igraph_t *graph, igraph_vs_t candidate, igraph_bool_t directed,
+        igraph_bool_t *res);
+
+IGRAPH_EXPORT igraph_error_t igraph_is_independent_vertex_set(
+        const igraph_t *graph, igraph_vs_t candidate, igraph_bool_t *res);
 
 IGRAPH_END_C_DECLS
 

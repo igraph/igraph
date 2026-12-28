@@ -22,7 +22,7 @@
 #include "igraph_adjlist.h"
 #include "igraph_memory.h"
 #include "igraph_motifs.h"
-#include "igraph_structural.h"
+#include "igraph_properties.h"
 
 #include "core/interruption.h"
 #include "properties/properties_internal.h"

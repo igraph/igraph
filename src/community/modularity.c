@@ -1,6 +1,6 @@
 /*
    igraph library.
-   Copyright (C) 2007-2020 The igraph development team
+   Copyright (C) 2007-2026 The igraph development team
 
    This program is free software; you can redistribute it and/or modify
    it under the terms of the GNU General Public License as published by
@@ -22,7 +22,7 @@
 #include "igraph_community.h"
 
 #include "igraph_interface.h"
-#include "igraph_structural.h"
+#include "igraph_properties.h"
 
 #include "community/community_internal.h"
 

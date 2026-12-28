@@ -1,6 +1,6 @@
 /*
    igraph library.
-   Copyright (C) 2010-2021  The igraph development team
+   Copyright (C) 2010-2026  The igraph development team
 
    This program is free software; you can redistribute it and/or modify
    it under the terms of the GNU General Public License as published by
@@ -20,12 +20,12 @@
 */
 
 #include "igraph_flow.h"
+#include "igraph_reachability.h"
 
 #include "igraph_adjlist.h"
 #include "igraph_bitset.h"
-#include "igraph_constants.h"
-#include "igraph_constructors.h"
 #include "igraph_components.h"
+#include "igraph_constants.h"
 #include "igraph_cycles.h"
 #include "igraph_error.h"
 #include "igraph_interface.h"

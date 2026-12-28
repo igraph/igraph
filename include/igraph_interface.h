@@ -1,6 +1,6 @@
 /*
    igraph library.
-   Copyright (C) 2009-2025  The igraph development team <igraph@igraph.org>
+   Copyright (C) 2009-2026  The igraph development team <igraph@igraph.org>
 
    This program is free software; you can redistribute it and/or modify
    it under the terms of the GNU General Public License as published by
@@ -37,8 +37,13 @@ IGRAPH_EXPORT igraph_error_t igraph_empty_attrs(
     igraph_t *graph, igraph_int_t n, igraph_bool_t directed,
     const igraph_attribute_record_list_t* attr
 );
+IGRAPH_EXPORT igraph_error_t igraph_create(
+    igraph_t *graph, const igraph_vector_int_t *edges, igraph_int_t n,
+    igraph_bool_t directed
+);
 IGRAPH_EXPORT void igraph_destroy(igraph_t *graph);
 IGRAPH_EXPORT igraph_error_t igraph_copy(igraph_t *to, const igraph_t *from);
+IGRAPH_EXPORT igraph_error_t igraph_add_edge(igraph_t *graph, igraph_int_t from, igraph_int_t to);
 IGRAPH_EXPORT igraph_error_t igraph_add_edges(
     igraph_t *graph, const igraph_vector_int_t *edges,
     const igraph_attribute_record_list_t* attr
@@ -72,6 +77,8 @@ IGRAPH_EXPORT igraph_error_t igraph_edge(const igraph_t *graph, igraph_int_t eid
                               igraph_int_t *from, igraph_int_t *to);
 IGRAPH_EXPORT igraph_error_t igraph_edges(const igraph_t *graph, igraph_es_t eids,
                                igraph_vector_int_t *edges, igraph_bool_t bycol);
+IGRAPH_EXPORT igraph_error_t igraph_get_edgelist(const igraph_t *graph, igraph_vector_int_t *res, igraph_bool_t bycol);
+IGRAPH_EXPORT igraph_error_t igraph_are_adjacent(const igraph_t *graph, igraph_int_t v1, igraph_int_t v2, igraph_bool_t *res);
 IGRAPH_EXPORT igraph_error_t igraph_get_eid(const igraph_t *graph, igraph_int_t *eid,
                                  igraph_int_t from, igraph_int_t to,
                                  igraph_bool_t directed, igraph_bool_t error);

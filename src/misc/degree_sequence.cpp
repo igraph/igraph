@@ -1,7 +1,7 @@
 /*
   igraph library.
   Constructing realizations of degree sequences and bi-degree sequences.
-  Copyright (C) 2018-2024  The igraph development team <igraph@igraph.org>
+  Copyright (C) 2018-2026  The igraph development team <igraph@igraph.org>
 
   This program is free software; you can redistribute it and/or modify
   it under the terms of the GNU General Public License as published by
@@ -18,6 +18,8 @@
 */
 
 #include "igraph_constructors.h"
+
+#include "igraph_interface.h"
 
 #include "core/exceptions.h"
 #include "math/safe_intop.h"

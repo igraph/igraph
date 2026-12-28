@@ -1,6 +1,6 @@
 /*
    igraph library.
-   Copyright (C) 2009-2025  The igraph development team <igraph@igraph.org>
+   Copyright (C) 2009-2026  The igraph development team <igraph@igraph.org>
 
    This program is free software; you can redistribute it and/or modify
    it under the terms of the GNU General Public License as published by
@@ -52,7 +52,6 @@ typedef struct {
     igraph_int_t unused3_;
 } igraph_rewiring_stats_t;
 
-IGRAPH_EXPORT igraph_error_t igraph_add_edge(igraph_t *graph, igraph_int_t from, igraph_int_t to);
 IGRAPH_EXPORT igraph_error_t igraph_disjoint_union(igraph_t *res,
                                         const igraph_t *left, const igraph_t *right);
 IGRAPH_EXPORT igraph_error_t igraph_disjoint_union_many(igraph_t *res,
@@ -79,6 +78,8 @@ IGRAPH_EXPORT igraph_error_t igraph_compose(igraph_t *res, const igraph_t *g1, c
 IGRAPH_EXPORT igraph_error_t igraph_contract_vertices(igraph_t *graph,
                                            const igraph_vector_int_t *mapping,
                                            const igraph_attribute_combination_t *vertex_comb);
+IGRAPH_EXPORT igraph_error_t igraph_invert_permutation(
+    const igraph_vector_int_t *permutation, igraph_vector_int_t *inverse);
 IGRAPH_EXPORT igraph_error_t igraph_permute_vertices(const igraph_t *graph, igraph_t *res,
                                           const igraph_vector_int_t *permutation);
 IGRAPH_EXPORT igraph_error_t igraph_connect_neighborhood(igraph_t *graph, igraph_int_t order,

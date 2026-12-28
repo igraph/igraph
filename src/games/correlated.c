@@ -1,6 +1,6 @@
 /*
    igraph library.
-   Copyright (C) 2003-2021 The igraph development team
+   Copyright (C) 2003-2026 The igraph development team
 
    This program is free software; you can redistribute it and/or modify
    it under the terms of the GNU General Public License as published by
@@ -21,13 +21,11 @@
 
 #include "igraph_games.h"
 
-#include "igraph_conversion.h"
-#include "igraph_constructors.h"
 #include "igraph_interface.h"
-#include "igraph_isomorphism.h"
+#include "igraph_operators.h"
+#include "igraph_properties.h"
 #include "igraph_qsort.h"
 #include "igraph_random.h"
-#include "igraph_structural.h"
 
 #include "core/interruption.h"
 

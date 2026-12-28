@@ -32,7 +32,7 @@
 // ***********************************************************************
 
 #include "igraph_hrg.h"
-#include "igraph_constructors.h"
+#include "igraph_interface.h"
 #include "igraph_random.h"
 
 #include "hrg/rbtree.h"

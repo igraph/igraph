@@ -1,6 +1,6 @@
 /*
   Copyright 2017 The Johns Hopkins University Applied Physics Laboratory LLC. All Rights Reserved.
-  Copyright 2021 The igraph team.
+  Copyright 2021-2026 The igraph team.
 
   Truss algorithm for cohesive subgroups.
 
@@ -31,7 +31,7 @@
 #include "igraph_error.h"
 #include "igraph_interface.h"
 #include "igraph_motifs.h"
-#include "igraph_structural.h"
+#include "igraph_properties.h"
 
 #include "core/exceptions.h"
 #include "core/interruption.h"

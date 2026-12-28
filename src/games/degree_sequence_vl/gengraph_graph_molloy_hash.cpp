@@ -24,8 +24,8 @@
 #include "gengraph_degree_sequence.h"
 #include "gengraph_graph_molloy_hash.h"
 
-#include "igraph_constructors.h"
 #include "igraph_error.h"
+#include "igraph_interface.h"
 #include "igraph_progress.h"
 
 #include <stdexcept>

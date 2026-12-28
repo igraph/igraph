@@ -1,6 +1,6 @@
 /*
    igraph library.
-   Copyright (C) 2005-2021  The igraph development team
+   Copyright (C) 2005-2026  The igraph development team
    334 Harvard street, Cambridge, MA 02139 USA
 
    This program is free software; you can redistribute it and/or modify
@@ -24,7 +24,7 @@
 #include "igraph_interface.h"
 #include "igraph_iterators.h"
 #include "igraph_memory.h"
-#include "igraph_structural.h"
+#include "igraph_properties.h"
 
 #include "graph/attributes.h"
 #include "graph/caching.h"
