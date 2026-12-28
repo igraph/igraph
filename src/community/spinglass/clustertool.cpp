@@ -682,7 +682,8 @@ igraph_error_t igraph_community_spinglass_single(const igraph_t *graph,
         IGRAPH_CHECK(igraph_i_read_network_spinglass(graph, weights,
                                            &net, use_weights));
 
-        PottsModel pm(&net, spins, update_rule);
+        /* 'spins' does not affect the result. Use a single spin state (1 instead of 'spins'). */
+        PottsModel pm(&net, 1, update_rule);
 
         /* assign_initial_conf() also stores the strength of each vertex in its weight property
          * and computes the total strength, both of which FindCommunityFromStart() needs.
