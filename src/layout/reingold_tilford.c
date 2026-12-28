@@ -891,12 +891,18 @@ igraph_error_t igraph_layout_reingold_tilford(const igraph_t *graph,
         IGRAPH_CHECK(igraph_add_vertices(&extended, 1, 0));
         no_of_nodes++;
 
-        /* add edges from the roots to real_root */
+        /* connect real_root to the roots, so that they are reachable from it
+         * according to 'mode' */
         no_of_newedges = igraph_vector_int_size(proots);
         IGRAPH_CHECK(igraph_vector_int_resize(&newedges, no_of_newedges * 2));
         for (igraph_int_t i = 0; i < no_of_newedges; i++) {
-            VECTOR(newedges)[2 * i] = no_of_nodes - 1;
-            VECTOR(newedges)[2 * i + 1] = VECTOR(*proots)[i];
+            if (mode != IGRAPH_IN) {
+                VECTOR(newedges)[2 * i] = real_root;
+                VECTOR(newedges)[2 * i + 1] = VECTOR(*proots)[i];
+            } else {
+                VECTOR(newedges)[2 * i] = VECTOR(*proots)[i];
+                VECTOR(newedges)[2 * i + 1] = real_root;
+            }
         }
 
         IGRAPH_CHECK(igraph_add_edges(&extended, &newedges, 0));
