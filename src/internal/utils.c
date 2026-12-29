@@ -216,7 +216,7 @@ igraph_error_t igraph_i_vector_int_shuffle_pairs(igraph_vector_int_t *pairs) {
         VECTOR(*pairs)[k * 2] = dummy;
         dummy = VECTOR(*pairs)[pair_count * 2 + 1];
 
-        VECTOR(*pairs)[pair_count * 2] = VECTOR(*pairs)[k * 2 + 1];
+        VECTOR(*pairs)[pair_count * 2 + 1] = VECTOR(*pairs)[k * 2 + 1];
         VECTOR(*pairs)[k * 2 + 1] = dummy;
     }
 

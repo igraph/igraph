@@ -46,9 +46,10 @@ void check_partitions(
     }
 }
 
-void check_gnm(
+void check_gnm_labeling(
     igraph_int_t n1, igraph_int_t n2, igraph_int_t m,
-    igraph_bool_t directed, igraph_neimode_t mode, igraph_bool_t multi
+    igraph_bool_t directed, igraph_neimode_t mode, igraph_bool_t multi,
+    igraph_bool_t edge_labeled
 ) {
     igraph_t graph;
     igraph_vector_bool_t types;
@@ -60,7 +61,7 @@ void check_gnm(
     }
 
     igraph_vector_bool_init(&types, 0);
-    igraph_bipartite_game_gnm(&graph, &types, n1, n2, m, directed, mode, multi ? IGRAPH_MULTI_SW : IGRAPH_SIMPLE_SW, IGRAPH_EDGE_UNLABELED);
+    igraph_bipartite_game_gnm(&graph, &types, n1, n2, m, directed, mode, multi ? IGRAPH_MULTI_SW : IGRAPH_SIMPLE_SW, edge_labeled);
 
     /* check correct vertex and edge count, directedness */
     IGRAPH_ASSERT(igraph_is_directed(&graph) == directed);
@@ -85,6 +86,14 @@ void check_gnm(
 
     igraph_destroy(&graph);
     igraph_vector_bool_destroy(&types);
+}
+
+void check_gnm(
+    igraph_int_t n1, igraph_int_t n2, igraph_int_t m,
+    igraph_bool_t directed, igraph_neimode_t mode, igraph_bool_t multi
+) {
+    check_gnm_labeling(n1, n2, m, directed, mode, multi, IGRAPH_EDGE_UNLABELED);
+    check_gnm_labeling(n1, n2, m, directed, mode, multi, IGRAPH_EDGE_LABELED);
 }
 
 void check_iea(
