@@ -274,6 +274,10 @@ static igraph_error_t estimate_minmax_r(
      * incident edge of a generator point, but underestimating the minimum distance does not affect
      * the radius optimization negatively. */
     *minr = igraph_vector_min(lengths);
+    if (*minr == IGRAPH_INFINITY) {
+        /* All lengths are infinite. The radius has no effect, but it must be finite. */
+        *minr = 0;
+    }
 
     /* To determine the maximum distance, we run a generator selection with r=INFINITY,
      * and record the longest actual distance encountered in the process. */
@@ -604,12 +608,11 @@ igraph_error_t igraph_community_voronoi(
     IGRAPH_VECTOR_INIT_FINALLY(&lengths2, 0);
     IGRAPH_CHECK(igraph_ecc(graph, &lengths2, igraph_ess_all(IGRAPH_EDGEORDER_ID), 3, true, true));
 
-    /* Note: ECC is never NaN but it may be Inf */
+    /* Note: ECC is never NaN but it may be Inf. Infinite lengths must stay
+     * infinite in this case, instead of becoming Inf / Inf = NaN. */
     for (igraph_int_t i=0; i < no_of_edges; i++) {
-        VECTOR(lengths2)[i] = 1 / (VECTOR(lengths2)[i]);
-    }
-    if (lengths) {
-        IGRAPH_CHECK(igraph_vector_mul(&lengths2, lengths));
+        const igraph_real_t length = lengths ? VECTOR(*lengths)[i] : 1.0;
+        VECTOR(lengths2)[i] = length == IGRAPH_INFINITY ? length : length / VECTOR(lengths2)[i];
     }
 
     if (r < 0) {
