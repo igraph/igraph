@@ -130,3 +130,6 @@ Null graph:
 37x37 grid graph
 ==========================================================
 Max betweenness: 36094.891693
+
+Path graph, middle edge has infinite weight:
+( 0 1 0 0 1 0 )

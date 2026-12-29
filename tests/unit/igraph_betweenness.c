@@ -368,6 +368,19 @@ int main(void) {
         igraph_vector_int_destroy(&dims);
     }
 
+    printf("\nPath graph, middle edge has infinite weight:\n");
+    {
+        igraph_real_t path_weights[] = { 1, 1, IGRAPH_INFINITY, 1, 1 };
+        igraph_vector_t weights_view = igraph_vector_view(path_weights, 5);
+
+        igraph_ring(&g, 6, IGRAPH_UNDIRECTED, /* mutual */ false, /* circular */ false);
+        igraph_vector_init(&bet, 0);
+        igraph_betweenness(&g, &weights_view, &bet, igraph_vss_all(), IGRAPH_UNDIRECTED, false);
+        print_vector(&bet);
+        igraph_vector_destroy(&bet);
+        igraph_destroy(&g);
+    }
+
     VERIFY_FINALLY_STACK();
 
     return 0;
