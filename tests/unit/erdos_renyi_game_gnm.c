@@ -253,6 +253,32 @@ int test_multiple(void) {
     return 0;
 }
 
+/* Edge-labeled sampling without multi-edges shuffles the edge list.
+ * Verify on complete graphs that this keeps all edges intact. */
+int test_edge_labeled_no_multiple(void) {
+    const igraph_int_t n = 10;
+
+    igraph_rng_seed(igraph_rng_default(), 137); /* Makes test deterministic */
+
+    for (igraph_int_t directed = 0; directed <= 1; directed++) {
+        for (igraph_int_t loops = 0; loops <= 1; loops++) {
+            const igraph_int_t m = (directed ? n * (n-1) : n * (n-1) / 2) + (loops ? n : 0);
+            igraph_t g;
+            igraph_bool_t has_loop, has_multi;
+
+            igraph_erdos_renyi_game_gnm(&g, n, m, directed, loops ? IGRAPH_LOOPS_SW : IGRAPH_SIMPLE_SW, IGRAPH_EDGE_LABELED);
+            IGRAPH_ASSERT(igraph_vcount(&g) == n);
+            IGRAPH_ASSERT(igraph_ecount(&g) == m);
+            IGRAPH_ASSERT(igraph_is_directed(&g) == directed);
+            igraph_has_multiple(&g, &has_multi); IGRAPH_ASSERT(! has_multi);
+            igraph_has_loop(&g, &has_loop); IGRAPH_ASSERT(has_loop == loops);
+            igraph_destroy(&g);
+        }
+    }
+
+    return 0;
+}
+
 int test_iea(void) {
     igraph_t g;
     igraph_bool_t has_loop;
@@ -324,5 +350,6 @@ int test_iea(void) {
 int main(void) {
     RUN_TEST(test_no_multiple);
     RUN_TEST(test_multiple);
+    RUN_TEST(test_edge_labeled_no_multiple);
     RUN_TEST(test_iea);
 }
