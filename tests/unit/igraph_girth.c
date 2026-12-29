@@ -18,7 +18,7 @@
 
 #include "test_utilities.h"
 
-static void check_girth(const igraph_t *graph, igraph_real_t expected) {
+void check_girth(const igraph_t *graph, igraph_real_t expected) {
     igraph_real_t girth;
     igraph_vector_int_t cycle;
 
