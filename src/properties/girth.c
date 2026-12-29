@@ -22,7 +22,6 @@
 #include "igraph_cycles.h"
 
 #include "igraph_adjlist.h"
-#include "igraph_components.h"
 #include "igraph_interface.h"
 
 #include "core/interruption.h"
@@ -82,7 +81,6 @@ igraph_error_t igraph_girth(const igraph_t *graph,
     igraph_vector_int_t level;
     igraph_vector_int_t bfs_queue;
     igraph_int_t stoplevel = no_of_nodes + 1;
-    igraph_bool_t anycycle = false;
     igraph_int_t t1 = 0, t2 = 0;
 
     IGRAPH_CHECK(igraph_lazy_adjlist_init(graph, &adjlist, IGRAPH_ALL, IGRAPH_NO_LOOPS, IGRAPH_NO_MULTIPLE));
@@ -98,29 +96,21 @@ igraph_error_t igraph_girth(const igraph_t *graph,
      * can only find cycles which are not longer than the shortest one so far.
      *
      * Vertices are not removed from 'bfs_queue' when they are processed. Thus it
-     * contains precisely those vertices whose 'level' is not zero, and only these
-     * need to be reset before the next search. This matters because most searches
-     * reach only a few vertices when the graph has short cycles.
+     * contains all vertices reached by the current search, and only the 'level' of
+     * these needs to be reset afterwards. This matters because most searches reach
+     * only a few vertices when the graph has short cycles.
+     *
+     * If a search explores an entire component without finding a cycle, 'level' is
+     * not reset, and the remaining vertices of this component are skipped.
      */
     for (node = 0; !triangle && node < no_of_nodes; node++) {
 
-        /* Are there cycles in this graph at all? */
-        if (node == 1 && !anycycle) {
-            igraph_bool_t conn;
-            IGRAPH_CHECK(igraph_is_connected(graph, &conn, IGRAPH_WEAK));
-            if (conn) {
-                /* No, there are none */
-                break;
-            }
+        if (VECTOR(level)[node] != 0) {
+            /* This vertex is in a component that is known to have no cycles. */
+            continue;
         }
 
-        anycycle = false;
-
-        igraph_int_t queue_size = igraph_vector_int_size(&bfs_queue);
-        for (igraph_int_t i = 0; i < queue_size; i++) {
-            VECTOR(level)[VECTOR(bfs_queue)[i]] = 0;
-        }
-        igraph_vector_int_clear(&bfs_queue);
+        igraph_bool_t anycycle = false;
         igraph_int_t queue_head = 0;
 
         IGRAPH_CHECK(igraph_vector_int_push_back(&bfs_queue, node));
@@ -129,13 +119,14 @@ igraph_error_t igraph_girth(const igraph_t *graph,
         IGRAPH_ALLOW_INTERRUPTION();
 
         while (queue_head < igraph_vector_int_size(&bfs_queue)) {
-            igraph_int_t actnode = VECTOR(bfs_queue)[queue_head++];
+            igraph_int_t actnode = VECTOR(bfs_queue)[queue_head];
             igraph_int_t actlevel = VECTOR(level)[actnode];
             igraph_int_t i, n;
 
             if (actlevel >= stoplevel) {
                 break;
             }
+            queue_head++;
 
             neis = igraph_lazy_adjlist_get(&adjlist, actnode);
             IGRAPH_CHECK_OOM(neis, "Failed to query neighbors.");
@@ -172,6 +163,14 @@ igraph_error_t igraph_girth(const igraph_t *graph,
             }
 
         } /* while bfs_queue not exhausted */
+
+        const igraph_int_t queue_size = igraph_vector_int_size(&bfs_queue);
+        if (anycycle || queue_head < queue_size) {
+            for (igraph_int_t i = 0; i < queue_size; i++) {
+                VECTOR(level)[VECTOR(bfs_queue)[i]] = 0;
+            }
+        }
+        igraph_vector_int_clear(&bfs_queue);
     } /* node */
 
     if (girth) {

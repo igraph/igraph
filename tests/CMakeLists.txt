@@ -342,6 +342,7 @@ add_legacy_tests(
   igraph_is_mutual
   igraph_is_reciprocal
   igraph_is_tree
+  igraph_girth
   igraph_is_forest
   igraph_is_forest2
   igraph_is_simple
