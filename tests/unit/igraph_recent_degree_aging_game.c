@@ -66,13 +66,11 @@ int main(void) {
     /* Check the age of vertices that are not cited for a full age bin.
      * With 4 vertices and 4 aging bins, the bin width is 2 time steps.
      * The time window is larger than the number of steps, so all edges count.
-     * The weight of a vertex with degree k > 0 is 2 l^-2, the weight of
-     * a vertex that was never cited is 1.
-     * Vertex 1 cites vertex 0. Vertex 2 cites vertex 0 with probability 2/3,
-     * and vertex 1 otherwise. When vertex 3 is added, vertex 0 is 3 steps old,
-     * so it is in bin l = 2 and its weight is 1/2. Vertex 3 cites vertex 0
-     * with probability 2/3 * (1/2) / (1/2 + 1 + 1) + 1/3 * (1/2) / (1/2 + 2 + 1)
-     * = 2/15 + 1/21 = 19/105. */
+     * The degree exponent is zero, so the weight is 2 l^-2 for all vertices,
+     * including those that were never cited. When vertex 3 is added, vertex 0
+     * is 3 steps old, so it is in bin l = 2, while vertices 1 and 2 are in
+     * bin l = 1. Thus vertex 3 cites vertex 0 with probability
+     * (2/4) / (2/4 + 2 + 2) = 1/9. */
     {
         const igraph_int_t samples = 20000;
         igraph_int_t count = 0;
@@ -87,7 +85,7 @@ int main(void) {
             }
             igraph_destroy(&g);
         }
-        IGRAPH_ASSERT(fabs((igraph_real_t) count / samples - 19.0 / 105) < 0.02);
+        IGRAPH_ASSERT(fabs((igraph_real_t) count / samples - 1.0 / 9) < 0.02);
     }
 
     VERIFY_FINALLY_STACK();
