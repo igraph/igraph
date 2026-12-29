@@ -34,3 +34,6 @@ Single edge selection (edge 2): ( 6 )
 Vector selection (edges 0, 2, 3): ( 4 6 4 )
 Vector selection with duplicates (edges 0, 2, 0, 2): ( 4 6 4 6 )
 Empty edge selection: ( )
+
+Path graph, middle edge has infinite weight:
+( 2 2 0 2 2 )
