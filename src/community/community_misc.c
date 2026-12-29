@@ -867,7 +867,7 @@ static igraph_error_t igraph_i_split_join_distance(const igraph_vector_int_t *v1
     IGRAPH_VECTOR_INIT_FINALLY(&colmax, igraph_sparsemat_ncol(&mu));
 
     /* Find the row/columnwise maxima */
-    igraph_sparsemat_compress(&mu, &m);
+    IGRAPH_CHECK(igraph_sparsemat_compress(&mu, &m));
     IGRAPH_FINALLY(igraph_sparsemat_destroy, &m);
     IGRAPH_CHECK(igraph_sparsemat_dupl(&m));
     IGRAPH_CHECK(igraph_sparsemat_iterator_init(&mit, &m));
@@ -980,7 +980,7 @@ static igraph_error_t igraph_i_compare_communities_rand(
 
     /* Start calculating the unadjusted Rand index */
     rand = 0.0;
-    igraph_sparsemat_compress(&mu, &m);
+    IGRAPH_CHECK(igraph_sparsemat_compress(&mu, &m));
     IGRAPH_FINALLY(igraph_sparsemat_destroy, &m);
     IGRAPH_CHECK(igraph_sparsemat_dupl(&m));
 

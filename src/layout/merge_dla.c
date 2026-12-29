@@ -120,13 +120,13 @@ igraph_error_t igraph_layout_merge_dla(
                                   igraph_vector_get_ptr(&ny, i),
                                   igraph_vector_get_ptr(&nr, i));
     }
-    vector_order(&sizes); /* largest first */
+    IGRAPH_CHECK(vector_order(&sizes)); /* largest first */
 
     /* 0. create grid */
     minx = miny = -sqrt(5 * area);
     maxx = maxy = sqrt(5 * area);
-    igraph_i_layout_mergegrid_init(&grid, minx, maxx, 200,
-                                   miny, maxy, 200);
+    IGRAPH_CHECK(igraph_i_layout_mergegrid_init(&grid, minx, maxx, 200,
+                                                miny, maxy, 200));
     IGRAPH_FINALLY(igraph_i_layout_mergegrid_destroy, &grid);
 
     /*   fprintf(stderr, "Ok, starting DLA\n"); */
