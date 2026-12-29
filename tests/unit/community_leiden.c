@@ -441,6 +441,10 @@ int main(void) {
     CHECK_ERROR(igraph_community_leiden_simple(&graph, &weights, IGRAPH_LEIDEN_OBJECTIVE_MODULARITY,
                                                1.0, 0.01, false, 1, NULL, NULL, NULL), IGRAPH_EINVAL);
 
+    /* Zero iterations. */
+    CHECK_ERROR(igraph_community_leiden_simple(&graph, NULL, IGRAPH_LEIDEN_OBJECTIVE_MODULARITY,
+                                               1.0, 0.01, false, 0, NULL, NULL, NULL), IGRAPH_EINVAL);
+
     igraph_destroy(&graph);
 
     igraph_vector_destroy(&weights);
