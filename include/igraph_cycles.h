@@ -35,7 +35,7 @@ IGRAPH_BEGIN_C_DECLS
 IGRAPH_EXPORT igraph_error_t igraph_is_acyclic(const igraph_t *graph, igraph_bool_t *res);
 
 IGRAPH_EXPORT igraph_error_t igraph_girth(
-        const igraph_t *graph, igraph_real_t *girth, igraph_vector_int_t *circle);
+        const igraph_t *graph, igraph_real_t *girth, igraph_vector_int_t *cycle);
 
 /* -------------------------------------------------- */
 /* Directed acyclic graphs                            */

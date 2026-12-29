@@ -77,13 +77,13 @@ igraph_error_t igraph_girth(const igraph_t *graph,
     igraph_int_t no_of_nodes = igraph_vcount(graph);
     igraph_dqueue_int_t q;
     igraph_lazy_adjlist_t adjlist;
-    igraph_int_t mincirc = IGRAPH_INTEGER_MAX, minvertex = 0;
+    igraph_int_t mincycle = IGRAPH_INTEGER_MAX, minvertex = 0;
     igraph_int_t node;
     igraph_bool_t triangle = false;
     igraph_vector_int_t *neis;
     igraph_vector_int_t level;
     igraph_int_t stoplevel = no_of_nodes + 1;
-    igraph_bool_t anycircle = false;
+    igraph_bool_t anycycle = false;
     igraph_int_t t1 = 0, t2 = 0;
 
     IGRAPH_CHECK(igraph_lazy_adjlist_init(graph, &adjlist, IGRAPH_ALL, IGRAPH_NO_LOOPS, IGRAPH_NO_MULTIPLE));
@@ -93,8 +93,8 @@ igraph_error_t igraph_girth(const igraph_t *graph,
 
     for (node = 0; !triangle && node < no_of_nodes; node++) {
 
-        /* Are there circles in this graph at all? */
-        if (node == 1 && anycircle == 0) {
+        /* Are there cycles in this graph at all? */
+        if (node == 1 && !anycycle) {
             igraph_bool_t conn;
             IGRAPH_CHECK(igraph_is_connected(graph, &conn, IGRAPH_WEAK));
             if (conn) {
@@ -103,7 +103,7 @@ igraph_error_t igraph_girth(const igraph_t *graph,
             }
         }
 
-        anycircle = 0;
+        anycycle = false;
         igraph_dqueue_int_clear(&q);
         igraph_vector_int_null(&level);
         IGRAPH_CHECK(igraph_dqueue_int_push(&q, node));
@@ -131,12 +131,12 @@ igraph_error_t igraph_girth(const igraph_t *graph,
                     if (neilevel == actlevel - 1) {
                         continue;
                     } else {
-                        /* found circle */
+                        /* found cycle */
                         stoplevel = neilevel;
-                        anycircle = 1;
-                        if (actlevel < mincirc) {
-                            /* Is it a minimum circle? */
-                            mincirc = actlevel + neilevel - 1;
+                        anycycle = true;
+                        if (actlevel < mincycle) {
+                            /* Is it a minimum cycle? */
+                            mincycle = actlevel + neilevel - 1;
                             minvertex = node;
                             t1 = actnode; t2 = nei;
                             if (neilevel == 2) {
@@ -158,21 +158,21 @@ igraph_error_t igraph_girth(const igraph_t *graph,
     } /* node */
 
     if (girth) {
-        if (mincirc == IGRAPH_INTEGER_MAX) {
+        if (mincycle == IGRAPH_INTEGER_MAX) {
             *girth = IGRAPH_INFINITY;
         } else {
-            *girth = mincirc;
+            *girth = mincycle;
         }
     }
 
-    if (mincirc == IGRAPH_INTEGER_MAX) {
-        mincirc = 0;
+    if (mincycle == IGRAPH_INTEGER_MAX) {
+        mincycle = 0;
     }
 
-    /* Store the actual circle, if needed */
+    /* Store the actual cycle, if needed */
     if (cycle) {
-        IGRAPH_CHECK(igraph_vector_int_resize(cycle, mincirc));
-        if (mincirc != 0) {
+        IGRAPH_CHECK(igraph_vector_int_resize(cycle, mincycle));
+        if (mincycle != 0) {
             igraph_int_t i, n, idx = 0;
             igraph_dqueue_int_clear(&q);
             igraph_vector_int_null(&level); /* used for parent pointers */
@@ -198,13 +198,13 @@ igraph_error_t igraph_girth(const igraph_t *graph,
                 t1 = PARENT(t1) - 1;
             }
             VECTOR(*cycle)[idx] = minvertex;
-            idx = mincirc - 1;
+            idx = mincycle - 1;
             while (t2 != minvertex) {
                 VECTOR(*cycle)[idx--] = t2;
                 t2 = PARENT(t2) - 1;
             }
-        } /* anycircle */
-    } /* circle */
+        } /* anycycle */
+    } /* cycle */
 #undef PARENT
 
     igraph_vector_int_destroy(&level);
