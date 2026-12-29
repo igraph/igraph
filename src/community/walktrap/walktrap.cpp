@@ -90,7 +90,7 @@ using namespace igraph::walktrap;
  * \param graph The input graph, edge directions are ignored.
  * \param weights Numeric vector giving the weights of the edges.
  *     If it is a \c NULL pointer then all edges will have equal
- *     weights. The weights are expected to be positive.
+ *     weights. The weights must be non-negative and finite.
  * \param steps Integer constant, the length of the random walks.
  *     Typically, good results are obtained with values from
  *     3 to 8, with 4 or 5 being a reasonable default.
@@ -157,6 +157,8 @@ igraph_error_t igraph_community_walktrap(const igraph_t *graph,
                 IGRAPH_ERROR("Weight vector must be non-negative.", IGRAPH_EINVAL);
             } else if (std::isnan(minweight)) {
                 IGRAPH_ERROR("Weight vector must not contain NaN values.", IGRAPH_EINVAL);
+            } else if (igraph_vector_max(weights) == IGRAPH_INFINITY) {
+                IGRAPH_ERROR("Weight vector must not contain infinite values.", IGRAPH_EINVAL);
             }
         }
     }

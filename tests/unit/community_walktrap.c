@@ -142,6 +142,10 @@ int main(void) {
   VECTOR(weights)[0] = -0.1;
   CHECK_ERROR(igraph_community_walktrap(&graph, &weights, 4, &merges, &modularity, &membership), IGRAPH_EINVAL);
 
+  /* Infinite weights are not allowed */
+  VECTOR(weights)[0] = IGRAPH_INFINITY;
+  CHECK_ERROR(igraph_community_walktrap(&graph, &weights, 4, &merges, &modularity, &membership), IGRAPH_EINVAL);
+
   /* Invalid weight vector size */
   VECTOR(weights)[0] = 0.1;
   igraph_vector_pop_back(&weights);
