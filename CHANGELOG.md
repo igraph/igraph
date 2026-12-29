@@ -209,7 +209,7 @@
 
 - Documentation improvements.
 - Proofread the documentation and error/warning message texts, correcting spelling, grammar, and formatting, using AI assistance.
-- nanoflann was updated to version 2.1.0.
+- nanoflann was updated to a development version following 2.1.1 (commit 0756985).
 - nanoflann is now configured not to link against the threads library, which eliminates linking issues on some platforms. igraph does not use nanoflann's multiprocessing features, so the threads library was not needed for this purpose.
 - Performance improvement for `igraph_count_reachable()`. Thanks to Jonathan Berg @jberg5 for contributing this in #2926!
 - Performance improvement for `igraph_simple_cycles()` and `igraph_simple_cycles_callback()` on large graphs where the search starts from many vertices, such as sparse graphs or graphs with many small cycles. The bookkeeping done for each start vertex no longer scales with the size of the whole graph (PR #2947).
