@@ -18,6 +18,7 @@
 - `igraph_write_graph_leda()` no longer writes comment lines, as some programs that read LEDA files do not support them.
 - igraph now requires plfit 0.9.4 or later when built with an external plfit library.
 - In `igraph_community_leiden_simple()`, the `IGRAPH_LEIDEN_OBJECTIVE_ER` objective function now uses a definition consistent with `IGRAPH_LEIDEN_OBJECTIVE_MODULARITY` for undirected graphs. The definition for directed graphs was already consistent. To exactly reproduce the behaviour of igraph 1.0.x with the `IGRAPH_LEIDEN_OBJECTIVE_ER` objective function for undirected graphs, set `resolution` to a value that is smaller by a factor of `n / (n+1)` than what you used in 1.0.x, where `n` is the vertex count. Note that igraph 1.0.x computed `p` using `igraph_density(..., loops=true)`, but did not document that self-loops were assumed possible. The definition that is used now is fully documented.
+- `igraph_community_leiden()` and `igraph_community_leiden_simple()` now reject `n_iterations = 0`. Previously, no optimization was done in this case, and `quality` and `nb_clusters` were left uninitialized. Use a negative `n_iterations` to iterate until the clustering no longer changes.
 - `igraph_community_spinglass()` and `igraph_community_spinglass_single()` now reject inputs that they previously handled incorrectly without warning:
   - graphs with self-loops, which were ignored;
   - directed graphs with the original implementation of `igraph_community_spinglass()` and with `igraph_community_spinglass_single()`, which ignored edge directions;

@@ -1158,7 +1158,7 @@ static igraph_error_t community_leiden(
  * \param n_iterations Iterate the core Leiden algorithm for the indicated number
  *    of times. If this is a negative number, it will continue iterating until
  *    an iteration did not change the clustering. Two iterations are often
- *    sufficient, thus 2 is a reasonable default.
+ *    sufficient, thus 2 is a reasonable default. Zero is not allowed.
  * \param membership The membership vector. This is both used as the initial
  *    membership from which optimization starts and is updated in place. It
  *    must hence be properly initialized. When finding clusters from scratch it
@@ -1200,6 +1200,10 @@ igraph_error_t igraph_community_leiden(
 
     if (!nb_clusters) {
         nb_clusters = &i_nb_clusters;
+    }
+
+    if (n_iterations == 0) {
+        IGRAPH_ERROR("Number of iterations must not be zero for Leiden community detection.", IGRAPH_EINVAL);
     }
 
     if (start) {
@@ -1393,7 +1397,7 @@ igraph_error_t igraph_community_leiden(
  * \param n_iterations Iterate the core Leiden algorithm the indicated number
  *    of times. If this is a negative number, it will continue iterating until
  *    an iteration did not change the clustering. Two iterations are often
- *    sufficient, thus 2 is a reasonable default.
+ *    sufficient, thus 2 is a reasonable default. Zero is not allowed.
  * \param membership The membership vector. If \p start is set to \c false,
  *    it will be resized appropriately. If \p start is \c true, it must be
  *    a valid membership vector for the given \p graph.
