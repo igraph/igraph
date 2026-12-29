@@ -56,6 +56,12 @@ static void igraph_i_norm2d(igraph_real_t *x, igraph_real_t *y) {
  * up to \p maxiter iterations.
  *
  * </para><para>
+ * The order in which vertices are added is determined by a spanning tree of the
+ * graph. The original LGL algorithm uses a minimum spanning tree, computed from
+ * edge weights. This function does not use weights, and uses a breadth-first
+ * search tree starting from the root vertex instead.
+ *
+ * </para><para>
  * The equilibrium edge length, i.e. the distance of two connected vertices when no
  * other forces are acting on them, is about <code>sqrt(area / |V|)</code>, where
  * |V| is the number of vertices. With the recommended \p area, this is
@@ -67,6 +73,16 @@ static void igraph_i_norm2d(igraph_real_t *x, igraph_real_t *y) {
  * graphs, and for graphs with many high-degree vertices,
  * \ref igraph_layout_fruchterman_reingold() or \ref igraph_layout_drl() may give
  * better results.
+ *
+ * </para><para>
+ * Reference:
+ *
+ * </para><para>
+ * A. T. Adai, S. V. Date, S. Wieland, and E. M. Marcotte:
+ * LGL: Creating a Map of Protein Function with an Algorithm for Visualizing
+ * Very Large Biological Networks.
+ * Journal of Molecular Biology 340(1), 179--190 (2004).
+ * https://doi.org/10.1016/j.jmb.2004.04.047
  *
  * \param graph The (initialized) graph object to place. It must be connected;
  *   disconnected graphs are not handled by the algorithm.
