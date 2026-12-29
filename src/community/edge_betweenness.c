@@ -440,11 +440,11 @@ static igraph_int_t igraph_i_which_max_active_ratio(
  * \param weights An optional vector containing edge weights. If not \c NULL,
  *     the weights will be used to divide the edge betweenness scores,
  *     as well as for the calculation of modularity. Weights must be strictly
- *     positive and must not be NaN.
+ *     positive and must not be infinite or NaN.
  * \param lengths An optional vector containing edge lengths. If not \c NULL,
  *     path lengths used in the betweenness calculation will take these
  *     lengths into account. Lengths must be strictly positive and must not
- *     be NaN.
+ *     be infinite or NaN.
  * \return Error code.
  *
  * \sa \ref igraph_community_eb_get_merges(), \ref
@@ -532,14 +532,15 @@ igraph_error_t igraph_community_edge_betweenness(const igraph_t *graph,
         }
 
         if (no_of_edges > 0) {
-            /* Must not call vector_min on empty vector */
-            igraph_real_t minweight = igraph_vector_min(weights);
+            /* Must not call vector_minmax on empty vector */
+            igraph_real_t minweight, maxweight;
+            igraph_vector_minmax(weights, &minweight, &maxweight);
             if (minweight <= 0) {
                 IGRAPH_ERROR("Weights must be strictly positive.", IGRAPH_EINVAL);
             }
 
-            if (isnan(minweight)) {
-                IGRAPH_ERROR("Weights must not be NaN.", IGRAPH_EINVAL);
+            if (!isfinite(maxweight)) {
+                IGRAPH_ERROR("Weights must not be infinite or NaN.", IGRAPH_EINVAL);
             }
         }
     }
@@ -552,14 +553,15 @@ igraph_error_t igraph_community_edge_betweenness(const igraph_t *graph,
         }
 
         if (no_of_edges > 0) {
-            /* Must not call vector_min on empty vector */
-            igraph_real_t minlength = igraph_vector_min(lengths);
+            /* Must not call vector_minmax on empty vector */
+            igraph_real_t minlength, maxlength;
+            igraph_vector_minmax(lengths, &minlength, &maxlength);
             if (minlength <= 0) {
                 IGRAPH_ERROR("Edge lengths must be strictly positive.", IGRAPH_EINVAL);
             }
 
-            if (isnan(minlength)) {
-                IGRAPH_ERROR("Edge lengths must not be NaN.", IGRAPH_EINVAL);
+            if (!isfinite(maxlength)) {
+                IGRAPH_ERROR("Edge lengths must not be infinite or NaN.", IGRAPH_EINVAL);
             }
         }
 
