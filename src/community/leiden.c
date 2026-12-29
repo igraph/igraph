@@ -1345,6 +1345,13 @@ igraph_error_t igraph_community_leiden(
  *      </para><para>
  *      for directed graphs. Edge weights are allowed to be negative.
  *      Edge directions have no impact on the result.
+ *      </para><para>
+ *      The resolution parameter must be chosen specifically for each graph to
+ *      obtain meaningful results. A good starting point is the weighted density,
+ *      as computed by \ref igraph_density(). \c γ can be interpreted as a
+ *      density threshold: in an optimal partition, the density within each
+ *      community is at least \c γ, and the density between any two communities
+ *      is at most \c γ, not counting self-loops.
  *    \cli IGRAPH_LEIDEN_OBJECTIVE_ER
  *      Use an objective function based on the multigraph Erdős-Rényi G(n,p)
  *      null model, defined as
