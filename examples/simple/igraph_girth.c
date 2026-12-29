@@ -25,7 +25,7 @@
 int main(void) {
     igraph_t g;
     igraph_real_t girth;
-    igraph_vector_int_t circle;
+    igraph_vector_int_t cycle;
     igraph_int_t chord[] = { 0, 50 };
     const igraph_vector_int_t v = igraph_vector_int_view(chord, sizeof(chord) / sizeof(chord[0]));
 
@@ -44,16 +44,16 @@ int main(void) {
 
     /* Special case: null graph */
     igraph_ring(&g, 0, IGRAPH_UNDIRECTED, 0, 1);
-    igraph_vector_int_init(&circle, 1);
-    VECTOR(circle)[0] = 2;
-    igraph_girth(&g, &girth, &circle);
+    igraph_vector_int_init(&cycle, 1);
+    VECTOR(cycle)[0] = 2;
+    igraph_girth(&g, &girth, &cycle);
     if (girth != IGRAPH_INFINITY) {
         return 2;
     }
-    if (igraph_vector_int_size(&circle) != 0) {
+    if (igraph_vector_int_size(&cycle) != 0) {
         return 3;
     }
-    igraph_vector_int_destroy(&circle);
+    igraph_vector_int_destroy(&cycle);
     igraph_destroy(&g);
 
     return 0;
