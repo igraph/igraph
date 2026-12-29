@@ -62,7 +62,7 @@
  *     If \c NULL then it is ignored.
  * \return Error code.
  *
- * Time complexity: O((|V|+|E|)^2), |V| is the number of vertices, |E|
+ * Time complexity: O(|V| (|V|+|E|)), |V| is the number of vertices, |E|
  * is the number of edges in the general case. If the graph has no
  * cycles at all then the function needs O(|V|+|E|) time to realize
  * this and then it stops.
@@ -90,6 +90,18 @@ igraph_error_t igraph_girth(const igraph_t *graph,
     IGRAPH_VECTOR_INT_INIT_FINALLY(&level, no_of_nodes);
     IGRAPH_VECTOR_INT_INIT_FINALLY(&bfs_queue, 0);
 
+    /* We run a breadth-first search from each vertex. The first edge that leads
+     * to an already reached vertex other than the parent closes a cycle. If the
+     * search starts from a vertex of a shortest cycle, this cycle is a shortest one.
+     *
+     * 'stoplevel' is shared by all searches. It limits their depth so that they
+     * can only find cycles which are not longer than the shortest one so far.
+     *
+     * Vertices are not removed from 'bfs_queue' when they are processed. Thus it
+     * contains precisely those vertices whose 'level' is not zero, and only these
+     * need to be reset before the next search. This matters because most searches
+     * reach only a few vertices when the graph has short cycles.
+     */
     for (node = 0; !triangle && node < no_of_nodes; node++) {
 
         /* Are there cycles in this graph at all? */
