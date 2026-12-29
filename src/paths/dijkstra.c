@@ -1212,7 +1212,7 @@ igraph_error_t igraph_get_all_shortest_paths_dijkstra(const igraph_t *graph,
 
         /* sort the remaining paths by the target vertices */
         IGRAPH_VECTOR_INT_INIT_FINALLY(&index, 0);
-        igraph_vector_int_list_sort_ind(vertices, &index, igraph_vector_int_colex_cmp);
+        IGRAPH_CHECK(igraph_vector_int_list_sort_ind(vertices, &index, igraph_vector_int_colex_cmp));
         IGRAPH_CHECK(igraph_vector_int_list_permute(vertices, &index));
         if (edges) {
             IGRAPH_CHECK(igraph_vector_int_list_permute(edges, &index));

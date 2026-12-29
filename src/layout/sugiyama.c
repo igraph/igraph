@@ -784,8 +784,8 @@ static igraph_error_t igraph_i_layout_sugiyama_order_nodes_horizontally(const ig
             n = igraph_vector_int_size(layer_members);
             IGRAPH_CHECK(igraph_vector_int_resize(&new_layer_members, n));
 
-            igraph_i_layout_sugiyama_calculate_barycenters(graph,
-                    layering, layer_index, IGRAPH_IN, layout, &barycenters);
+            IGRAPH_CHECK(igraph_i_layout_sugiyama_calculate_barycenters(graph,
+                    layering, layer_index, IGRAPH_IN, layout, &barycenters));
 
 #ifdef SUGIYAMA_DEBUG
             printf("Layer %" IGRAPH_PRId ", aligning to upper barycenters\n", layer_index);
@@ -817,8 +817,8 @@ static igraph_error_t igraph_i_layout_sugiyama_order_nodes_horizontally(const ig
             n = igraph_vector_int_size(layer_members);
             IGRAPH_CHECK(igraph_vector_int_resize(&new_layer_members, n));
 
-            igraph_i_layout_sugiyama_calculate_barycenters(graph,
-                    layering, layer_index, IGRAPH_OUT, layout, &barycenters);
+            IGRAPH_CHECK(igraph_i_layout_sugiyama_calculate_barycenters(graph,
+                    layering, layer_index, IGRAPH_OUT, layout, &barycenters));
 
 #ifdef SUGIYAMA_DEBUG
             printf("Layer %" IGRAPH_PRId ", aligning to lower barycenters\n", layer_index);
