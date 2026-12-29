@@ -489,7 +489,9 @@ static igraph_error_t betweenness_check_weights(
  * \param graph The graph object.
  * \param weights An optional vector containing edge weights for
  *        calculating weighted betweenness. No edge weight may be NaN.
- *        Edges with positive infinite weight are ignored.
+ *        Edges with infinite weight are ignored, as if they were not part
+ *        of the graph. Thus vertex pairs that are connected only through
+ *        such edges do not contribute to the betweenness of any vertex.
  *        Supply a null pointer here for unweighted betweenness.
  * \param res The result of the computation, a vector containing the
  *        betweenness scores for the specified vertices.
@@ -539,7 +541,9 @@ igraph_error_t igraph_betweenness(
  * \param graph The graph object.
  * \param weights An optional vector containing edge weights for
  *        calculating weighted betweenness. No edge weight may be NaN.
- *        Edges with positive infinite weight are ignored.
+ *        Edges with infinite weight are ignored, as if they were not part
+ *        of the graph. Thus vertex pairs that are connected only through
+ *        such edges do not contribute to the betweenness of any vertex.
  *        Supply a null pointer here for unweighted betweenness.
  * \param res The result of the computation, a vector containing the
  *        range-limited betweenness scores for the specified vertices.
@@ -763,8 +767,11 @@ igraph_error_t igraph_betweenness_cutoff(
  *
  * \param graph The graph object.
  * \param weights An optional weight vector for weighted edge
- *        betweenness. No edge weight may be NaN. Edges with positive
- *        infinite weight are ignored, and their betweenness is zero.
+ *        betweenness. No edge weight may be NaN. Edges with infinite
+ *        weight are ignored, as if they were not part of the graph. Thus
+ *        the betweenness of such edges is zero, and vertex pairs that are
+ *        connected only through them do not contribute to the betweenness
+ *        of any edge.
  *        Supply a null pointer here for the unweighted version.
  * \param res The result of the computation, a vector containing the
  *        betweenness scores for the edges.
@@ -815,8 +822,11 @@ igraph_error_t igraph_edge_betweenness(
  *
  * \param graph The graph object.
  * \param weights An optional weight vector for weighted
- *        betweenness. No edge weight may be NaN. Edges with positive
- *        infinite weight are ignored, and their betweenness is zero.
+ *        betweenness. No edge weight may be NaN. Edges with infinite
+ *        weight are ignored, as if they were not part of the graph. Thus
+ *        the betweenness of such edges is zero, and vertex pairs that are
+ *        connected only through them do not contribute to the betweenness
+ *        of any edge.
  *        Supply a null pointer here for unweighted betweenness.
  * \param res The result of the computation, a vector containing the
  *        betweenness scores for the edges.
@@ -1077,7 +1087,9 @@ static igraph_error_t bitset_intersection_size(
  * \param graph The graph object.
  * \param weights An optional vector containing edge weights for
  *        calculating weighted betweenness. No edge weight may be NaN.
- *        Edges with positive infinite weight are ignored.
+ *        Edges with infinite weight are ignored, as if they were not part
+ *        of the graph. Thus vertex pairs that are connected only through
+ *        such edges do not contribute to the betweenness of any vertex.
  *        Supply a null pointer here for unweighted betweenness.
  * \param res The result of the computation, a vector containing the
  *         betweenness score for the subset of vertices.
@@ -1338,8 +1350,11 @@ igraph_error_t igraph_betweenness_subset(
  *
  * \param graph The graph object.
  * \param weights An optional weight vector for weighted
- *        betweenness. No edge weight may be NaN. Edges with positive
- *        infinite weight are ignored, and their betweenness is zero.
+ *        betweenness. No edge weight may be NaN. Edges with infinite
+ *        weight are ignored, as if they were not part of the graph. Thus
+ *        the betweenness of such edges is zero, and vertex pairs that are
+ *        connected only through them do not contribute to the betweenness
+ *        of any edge.
  *        Supply a null pointer here for unweighted betweenness.
  * \param res The result of the computation, a vector containing the
  *        betweenness scores for the edges.
