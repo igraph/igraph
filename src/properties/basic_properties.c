@@ -53,20 +53,20 @@
  * eliminate any multi-edges appropriately. This can be done using
  * \ref igraph_simplify().
  *
- * \param graph The input graph object. It must not have parallel edges.
+ * \param graph The input graph object. It may have parallel edges, each of
+ *   which is counted separately.
  * \param weights Vector of edge weights. Pass \c NULL to perform
  *   an unweighted density calculation.
  * \param res Pointer to a real number, the result will be stored here.
- * \param loops Boolean constant, whether to include self-loops in the
- *   calculation. If this constant is \c true then
- *   loop edges are thought to be possible in the graph (this does not
- *   necessarily mean that the graph really contains any loops). If
- *   this is \c false then the result is only correct if the graph does not
- *   contain loops. This function does not check if loops are actually
- *   present.
+ * \param loops Boolean constant, whether to assume that self-loops are
+ *   possible in the graph. This affects only how the largest possible number
+ *   of adjacent vertex pairs is calculated. If this is \c false then the
+ *   result is only correct if the graph does not contain self-loops. This
+ *   function does not check if self-loops are actually present.
  * \return Error code.
  *
- * Time complexity: O(1).
+ * Time complexity: O(1) if \p weights is \c NULL, otherwise O(|E|),
+ * where |E| is the number of edges.
  */
 igraph_error_t igraph_density(
         const igraph_t *graph,
