@@ -377,14 +377,16 @@ static igraph_int_t igraph_i_which_max_active_ratio(
  * </para><para>
  * When edge weights are given, the ratio of betweenness and weight values
  * is used to choose which edges to remove first, as described in
- * M. E. J. Newman: Analysis of Weighted Networks (2004), Section C.
+ * M. E. J. Newman: Analysis of Weighted Networks (2004), Section II.C.
  * Thus, edges with large weights are treated as strong connections,
  * and will be removed later than weak connections having similar betweenness.
- * Weights are also used for calculating modularity.
+ * Weights are also used for calculating modularity, but they do not affect
+ * shortest path lengths.
  *
  * </para><para>
  * If lengths are given, they will be considered for shortest path length
- * calculations while computing betweenness values.
+ * calculations while computing betweenness values. They are not used for
+ * calculating modularity.
  *
  * </para><para>
  * Note: Before igraph 1.0, this function interpreted weights in a different,
@@ -401,7 +403,7 @@ static igraph_int_t igraph_i_which_max_active_ratio(
  *
  * </para><para>
  * M. E. J. Newman,
- * Analysis of Weighted Networks, Phys. Rev. E 70, 9 (2004).
+ * Analysis of Weighted Networks, Phys. Rev. E 70, 056131 (2004).
  * https://doi.org/10.1103/PhysRevE.70.056131
  *
  * \param graph The input graph.
@@ -437,17 +439,21 @@ static igraph_int_t igraph_i_which_max_active_ratio(
  *    graphs.
  * \param weights An optional vector containing edge weights. If not \c NULL,
  *     the weights will be used to divide the edge betweenness scores,
- *     as well as for the calculation of modularity.
+ *     as well as for the calculation of modularity. Weights must be strictly
+ *     positive and must not be NaN.
  * \param lengths An optional vector containing edge lengths. If not \c NULL,
  *     path lengths used in the betweenness calculation will take these
- *     lengths into account.
+ *     lengths into account. Lengths must be strictly positive and must not
+ *     be NaN.
  * \return Error code.
  *
  * \sa \ref igraph_community_eb_get_merges(), \ref
  * igraph_community_spinglass(), \ref igraph_community_walktrap().
  *
- * Time complexity: O(|V||E|^2), as the betweenness calculation requires
- * O(|V||E|) and we do it |E|-1 times.
+ * Time complexity: O(|V||E|^2) if \p lengths is \c NULL, and
+ * O(|V||E|^2 log|V|) otherwise. The betweenness calculation requires O(|V||E|)
+ * or O(|V||E| log|V|), respectively, and it is performed |E| times, once for
+ * each removed edge.
  *
  * \example examples/simple/igraph_community_edge_betweenness.c
  */
