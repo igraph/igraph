@@ -239,11 +239,30 @@ void test_membership_without_modularity(void) {
     igraph_destroy(&g);
 }
 
+void test_infinite_weights(void) {
+    igraph_t g;
+    igraph_vector_t vec;
+
+    igraph_ring(&g, 3, IGRAPH_UNDIRECTED, /* mutual= */ false, /* circular= */ true);
+    igraph_vector_init_real(&vec, 3, 1.0, 1.0, IGRAPH_INFINITY);
+
+    CHECK_ERROR(igraph_community_edge_betweenness(
+        &g, NULL, NULL, NULL, NULL, NULL, NULL, IGRAPH_UNDIRECTED,
+        /*weights=*/ &vec, /*lengths=*/ NULL), IGRAPH_EINVAL);
+    CHECK_ERROR(igraph_community_edge_betweenness(
+        &g, NULL, NULL, NULL, NULL, NULL, NULL, IGRAPH_UNDIRECTED,
+        /*weights=*/ NULL, /*lengths=*/ &vec), IGRAPH_EINVAL);
+
+    igraph_vector_destroy(&vec);
+    igraph_destroy(&g);
+}
+
 int main(void) {
     test_unweighted();
     test_weighted();
     test_zero_edge_graph();
     test_membership_without_modularity();
+    test_infinite_weights();
     VERIFY_FINALLY_STACK();
     return 0;
 }
