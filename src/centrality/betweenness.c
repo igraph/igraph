@@ -491,7 +491,7 @@ static igraph_error_t betweenness_check_weights(
  *        calculating weighted betweenness. No edge weight may be NaN.
  *        Edges with infinite weight are ignored, as if they were not part
  *        of the graph.
- *        Supply a null pointer here for unweighted betweenness.
+ *        Supply \c NULL for unweighted betweenness.
  * \param res The result of the computation, a vector containing the
  *        betweenness scores for the specified vertices.
  * \param vids The vertices for which the betweenness centrality
@@ -542,7 +542,7 @@ igraph_error_t igraph_betweenness(
  *        calculating weighted betweenness. No edge weight may be NaN.
  *        Edges with infinite weight are ignored, as if they were not part
  *        of the graph.
- *        Supply a null pointer here for unweighted betweenness.
+ *        Supply \c NULL for unweighted betweenness.
  * \param res The result of the computation, a vector containing the
  *        range-limited betweenness scores for the specified vertices.
  * \param vids The vertices for which the range-limited betweenness centrality
@@ -768,7 +768,7 @@ igraph_error_t igraph_betweenness_cutoff(
  *        betweenness. No edge weight may be NaN. Edges with infinite
  *        weight are ignored, as if they were not part of the graph. Thus
  *        the betweenness of such edges is zero.
- *        Supply a null pointer here for the unweighted version.
+ *        Supply \c NULL for the unweighted version.
  * \param res The result of the computation, a vector containing the
  *        betweenness scores for the edges.
  * \param eids The edges for which the betweenness centrality will be returned.
@@ -821,7 +821,7 @@ igraph_error_t igraph_edge_betweenness(
  *        betweenness. No edge weight may be NaN. Edges with infinite
  *        weight are ignored, as if they were not part of the graph. Thus
  *        the betweenness of such edges is zero.
- *        Supply a null pointer here for unweighted betweenness.
+ *        Supply \c NULL for unweighted betweenness.
  * \param res The result of the computation, a vector containing the
  *        betweenness scores for the edges.
  * \param eids The edges for which the betweenness centrality will be returned.
@@ -1083,7 +1083,7 @@ static igraph_error_t bitset_intersection_size(
  *        calculating weighted betweenness. No edge weight may be NaN.
  *        Edges with infinite weight are ignored, as if they were not part
  *        of the graph.
- *        Supply a null pointer here for unweighted betweenness.
+ *        Supply \c NULL for unweighted betweenness.
  * \param res The result of the computation, a vector containing the
  *         betweenness score for the subset of vertices.
  * \param sources A vertex selector for the sources of the shortest paths taken
@@ -1346,7 +1346,7 @@ igraph_error_t igraph_betweenness_subset(
  *        betweenness. No edge weight may be NaN. Edges with infinite
  *        weight are ignored, as if they were not part of the graph. Thus
  *        the betweenness of such edges is zero.
- *        Supply a null pointer here for unweighted betweenness.
+ *        Supply \c NULL for unweighted betweenness.
  * \param res The result of the computation, a vector containing the
  *        betweenness scores for the edges.
  * \param sources A vertex selector for the sources of the shortest paths taken
