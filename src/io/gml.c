@@ -34,6 +34,8 @@
 #include "io/gml-header.h"
 #include "io/parsers/gml-parser.h"
 
+#include "config.h" /* IGRAPH_THREAD_LOCAL */
+
 #include <ctype.h>
 #include <time.h>
 #include <string.h>
@@ -181,7 +183,7 @@ static igraph_real_t igraph_i_gml_toreal(igraph_gml_tree_t *node, igraph_int_t p
 
 static const char *igraph_i_gml_tostring(igraph_gml_tree_t *node, igraph_int_t pos) {
     igraph_i_gml_tree_type_t type = igraph_gml_tree_type(node, pos);
-    static char tmp[100];
+    static IGRAPH_THREAD_LOCAL char tmp[100];
     const char *p = tmp;
     igraph_int_t i;
     igraph_real_t d;
@@ -261,7 +263,7 @@ static igraph_error_t prune_unknown_attributes(igraph_attribute_record_list_t *a
 
 /* Converts an integer id to an optionally prefixed string id. */
 static const char *strid(igraph_int_t id, const char *prefix) {
-    static char name[100];
+    static IGRAPH_THREAD_LOCAL char name[100];
     snprintf(name, sizeof(name) / sizeof(char) - 1, "%s%" IGRAPH_PRId, prefix, id);
     return name;
 }
