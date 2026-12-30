@@ -20,6 +20,7 @@
 */
 #include <igraph.h>
 #include <stdio.h>
+#include <string.h>
 
 #include "test_utilities.h"
 
@@ -245,6 +246,37 @@ int main(void) {
     igraph_read_graph_graphml(&g, ifile, 0);
     fclose(ifile);
     igraph_destroy(&g);
+
+    /* Select a graph from a file with three graphs. Nested graphs are not counted. */
+    ifile = fopen("graphml-multiple-graphs.xml", "r");
+    IGRAPH_ASSERT(ifile != NULL);
+
+    igraph_read_graph_graphml(&g, ifile, 0);
+    IGRAPH_ASSERT(igraph_vcount(&g) == 2);
+    IGRAPH_ASSERT(igraph_ecount(&g) == 1);
+    IGRAPH_ASSERT(igraph_is_directed(&g));
+    IGRAPH_ASSERT(!strcmp(GAS(&g, "name"), "first"));
+    igraph_destroy(&g);
+
+    rewind(ifile);
+    igraph_read_graph_graphml(&g, ifile, 1);
+    IGRAPH_ASSERT(igraph_vcount(&g) == 3);
+    IGRAPH_ASSERT(igraph_ecount(&g) == 2);
+    IGRAPH_ASSERT(!igraph_is_directed(&g));
+    IGRAPH_ASSERT(!strcmp(GAS(&g, "name"), "second"));
+    IGRAPH_ASSERT(!strcmp(VAS(&g, "id", 0), "a"));
+    IGRAPH_ASSERT(!strcmp(VAS(&g, "id", 2), "y"));
+    igraph_destroy(&g);
+
+    rewind(ifile);
+    igraph_read_graph_graphml(&g, ifile, 2);
+    IGRAPH_ASSERT(igraph_vcount(&g) == 0);
+    IGRAPH_ASSERT(igraph_is_directed(&g));
+    igraph_destroy(&g);
+
+    rewind(ifile);
+    CHECK_ERROR(igraph_read_graph_graphml(&g, ifile, 3), IGRAPH_EINVAL);
+    fclose(ifile);
 
     VERIFY_FINALLY_STACK();
 

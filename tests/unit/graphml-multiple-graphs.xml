@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<graphml xmlns="http://graphml.graphdrawing.org/xmlns">
+  <key id="name" for="graph" attr.name="name" attr.type="string"/>
+  <graph edgedefault="directed">
+    <data key="name">first</data>
+    <node id="a">
+      <graph edgedefault="directed">
+        <node id="nested"/>
+      </graph>
+    </node>
+    <node id="b"/>
+    <edge source="a" target="b"/>
+  </graph>
+  <graph edgedefault="undirected">
+    <data key="name">second</data>
+    <node id="a"/>
+    <node id="x"/>
+    <node id="y"/>
+    <edge source="a" target="x"/>
+    <edge source="x" target="y"/>
+  </graph>
+  <graph edgedefault="directed"/>
+</graphml>

@@ -1071,6 +1071,9 @@ static igraph_error_t igraph_i_graphml_sax_handler_start_element_ns_inner(
                         }
                     }
                 }
+            } else {
+                /* Not the requested graph, skip it along with its contents. */
+                IGRAPH_CHECK(igraph_i_graphml_handle_unknown_start_tag(state));
             }
             state->index--;
         } else if (xmlStrEqual(localname, toXmlChar("key"))) {
@@ -1518,9 +1521,11 @@ static void igraph_i_libxml_structured_error_handler(void* ctx, const xmlError *
  * \param index If the GraphML file contains more than one graph, the one
  *              specified by this index will be loaded. Indices start from
  *              zero, so supply zero here if your GraphML file contains only
- *              a single graph.
+ *              a single graph. Nested graphs are not counted.
  *
  * \return Error code:
+ *         \c IGRAPH_EINVAL: if \p index is negative, or not smaller than the
+ *         number of graphs in the file.
  *         \c IGRAPH_PARSEERROR: if there is a
  *         problem reading the file, or the file is syntactically
  *         incorrect.
