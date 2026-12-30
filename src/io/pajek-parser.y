@@ -788,7 +788,7 @@ static igraph_error_t check_bipartite(igraph_i_pajek_parsedata_t *context) {
 static igraph_bool_t is_standard_vattr(const char *attrname) {
   const char *names[] = {
     /* vertex names: */
-    "id", /* TODO: remove for 0.11 */ "name",
+    "name",
     /* other vertex attributes: */
     "type", "x", "y", "z",
     /* vertex parameters: */
