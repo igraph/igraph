@@ -572,7 +572,6 @@ igraph_error_t igraph_vector_ptr_init_copy(igraph_vector_ptr_t *to, const igraph
     igraph_int_t from_size;
 
     IGRAPH_ASSERT(from != NULL);
-    /*   IGRAPH_ASSERT(from->stor_begin != NULL); */ /* TODO */
 
     from_size = igraph_vector_ptr_size(from);
 

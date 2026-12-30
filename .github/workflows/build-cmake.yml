@@ -1,6 +1,5 @@
 name: MSYS2
 
-# TODO: Check the BRANCHES element when merging the branch 'develop' to, say, 'main'.
 on:
   push:
     branches:

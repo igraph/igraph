@@ -155,7 +155,11 @@ fullmatrixdata: {} | fullmatrixdata zerooneseq NEWLINE {
 zerooneseq: | zerooneseq zeroone { } ;
 
 zeroone: DIGIT {
-  /* TODO: What if the digit is neither 0 or 1? Are multigraphs allowed? */
+  /* TODO: What if the digit is neither 0 or 1? Are multigraphs allowed?
+   * Update 2026-12-30: Such files are valid. The UCINET help shows a full matrix
+   * that contains the value 2, see "FORMAT" at
+   * http://www.analytictech.com/ucinet/help/hs5000.htm
+   * Currently, we report an error for them. */
   char c = igraph_dl_yyget_text(scanner)[0];
   if (c == '1') {
     IGRAPH_YY_CHECK(igraph_vector_int_push_back(&context->edges,

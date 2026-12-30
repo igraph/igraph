@@ -36,7 +36,6 @@ IGRAPH_BEGIN_C_DECLS
 
 /* TODO: cut.community */
 /* TODO: edge.type.matrix */
-/* TODO:  */
 
 IGRAPH_EXPORT igraph_error_t igraph_community_optimal_modularity(const igraph_t *graph,
                                                                  const igraph_vector_t *weights,
