@@ -617,12 +617,39 @@ igraph_error_t igraph_graphlets_candidate_basis(const igraph_t *graph,
     return IGRAPH_SUCCESS;
 }
 
-/* TODO: not made static because it is used by the R interface */
-igraph_error_t igraph_i_graphlets_project(
-    const igraph_t *graph, const igraph_vector_t *weights,
-    const igraph_vector_int_list_t *cliques, igraph_vector_t *Mu, igraph_bool_t startMu,
-    igraph_int_t niter, igraph_int_t vid1
-) {
+/**
+ * \function igraph_graphlets_project
+ * \brief Projects a graph onto a graphlet basis.
+ *
+ * Note that the graph being projected does not have to be the one used to
+ * calculate the graphlet basis, but it is assumed that the two graphs have
+ * the same number of vertices and matching vertex IDs.
+ *
+ * \param graph The input graph. It must be a simple graph. Edge directions are
+ *        ignored.
+ * \param weights Weights of the edges in the input graph, a vector.
+ * \param cliques An initialized list of integer vectors. The graphlet basis is
+ *        stored here. Each element of the list is an integer vector of
+ *        vertex IDs, encoding a single basis subgraph.
+ * \param Mu An initialized vector, the weights of the graphlets will
+ *        be stored here. This vector is also used to initialize the
+ *        weight vector for the iterative algorithm, if the
+ *        \p startMu argument is \c true.
+ * \param startMu If true, then the supplied \p Mu vector is
+ *        used as the starting point of the iteration. Otherwise, a
+ *        vector of ones is used.
+ * \param niter The number of iterations to perform.
+ * \return Error code.
+ *
+ * \sa \ref igraph_graphlets() and
+ * \ref igraph_graphlets_candidate_basis().
+ */
+
+igraph_error_t igraph_graphlets_project(const igraph_t *graph,
+                             const igraph_vector_t *weights,
+                             const igraph_vector_int_list_t *cliques,
+                             igraph_vector_t *Mu, igraph_bool_t startMu,
+                             igraph_int_t niter) {
 
     igraph_int_t no_of_nodes = igraph_vcount(graph);
     igraph_int_t no_of_edges = igraph_ecount(graph);
@@ -667,7 +694,7 @@ igraph_error_t igraph_i_graphlets_project(
         total_edges += n * (n - 1) / 2;
         VECTOR(celidx)[i + 2] = total_edges;
         for (j = 0; j < n; j++) {
-            igraph_int_t vv = VECTOR(*v)[j] - vid1;
+            igraph_int_t vv = VECTOR(*v)[j];
             if (vv < 0 || vv >= no_of_nodes) {
                 IGRAPH_ERROR("Invalid vertex ID in graphlet basis.", IGRAPH_EINVVID);
             }
@@ -687,7 +714,7 @@ igraph_error_t igraph_i_graphlets_project(
         igraph_vector_int_t *v = igraph_vector_int_list_get_ptr(cliques, i);
         igraph_int_t j, n = igraph_vector_int_size(v);
         for (j = 0; j < n; j++) {
-            igraph_int_t vv = VECTOR(*v)[j] - vid1;
+            igraph_int_t vv = VECTOR(*v)[j];
             igraph_int_t p = VECTOR(vclidx)[vv + 1];
             VECTOR(vcl)[p] = i;
             VECTOR(vclidx)[vv + 1] += 1;
@@ -780,44 +807,6 @@ igraph_error_t igraph_i_graphlets_project(
     IGRAPH_FINALLY_CLEAN(8);
 
     return IGRAPH_SUCCESS;
-}
-
-/**
- * \function igraph_graphlets_project
- * \brief Projects a graph onto a graphlet basis.
- *
- * Note that the graph being projected does not have to be the one used to
- * calculate the graphlet basis, but it is assumed that the two graphs have
- * the same number of vertices and matching vertex IDs.
- *
- * \param graph The input graph. It must be a simple graph. Edge directions are
- *        ignored.
- * \param weights Weights of the edges in the input graph, a vector.
- * \param cliques An initialized list of integer vectors. The graphlet basis is
- *        stored here. Each element of the list is an integer vector of
- *        vertex IDs, encoding a single basis subgraph.
- * \param Mu An initialized vector, the weights of the graphlets will
- *        be stored here. This vector is also used to initialize the
- *        weight vector for the iterative algorithm, if the
- *        \p startMu argument is \c true.
- * \param startMu If true, then the supplied \p Mu vector is
- *        used as the starting point of the iteration. Otherwise, a
- *        vector of ones is used.
- * \param niter The number of iterations to perform.
- * \return Error code.
- *
- * \sa \ref igraph_graphlets() and
- * \ref igraph_graphlets_candidate_basis().
- */
-
-igraph_error_t igraph_graphlets_project(const igraph_t *graph,
-                             const igraph_vector_t *weights,
-                             const igraph_vector_int_list_t *cliques,
-                             igraph_vector_t *Mu, igraph_bool_t startMu,
-                             igraph_int_t niter) {
-
-    return igraph_i_graphlets_project(graph, weights, cliques, Mu, startMu,
-                                      niter, /*vid1=*/ 0);
 }
 
 typedef struct igraph_i_graphlets_order_t {
