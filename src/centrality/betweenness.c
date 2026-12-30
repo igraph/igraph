@@ -218,6 +218,9 @@ static igraph_error_t sspf_edge(
  *                 to each node; must be filled with zeros initially
  * \param  stack   stack in which the nodes are pushed in the order they are
  *                 discovered during the traversal
+ * \param  queue   two-way heap that can hold all vertices of the graph; must be
+ *                 empty initially, and will be empty again on success. It is
+ *                 passed in because creating it takes O(|V|) time.
  * \param  parents adjacency list that starts empty and that stores the IDs
  *                 of the vertices that lead to a given node during the traversal
  * \param  inclist the incidence list of the graph
@@ -230,6 +233,7 @@ static igraph_error_t sspf_weighted(
         igraph_real_t *nrgeo,
         const igraph_vector_t *weights,
         igraph_stack_int_t *stack,
+        igraph_2wheap_t *queue,
         igraph_adjlist_t *parents,
         const igraph_inclist_t *inclist,
         igraph_real_t cutoff) {
@@ -237,23 +241,19 @@ static igraph_error_t sspf_weighted(
     const igraph_real_t eps = IGRAPH_SHORTEST_PATH_EPSILON;
 
     int cmp_result;
-    igraph_2wheap_t queue;
     const igraph_vector_int_t *neis;
     igraph_vector_int_t *v;
     igraph_int_t nlen;
 
-    /* TODO: this is an O|V| step here. We could save some time by pre-allocating
-     * the two-way heap in the caller and re-using it here */
-    IGRAPH_CHECK(igraph_2wheap_init(&queue, igraph_vcount(graph)));
-    IGRAPH_FINALLY(igraph_2wheap_destroy, &queue);
+    IGRAPH_ASSERT(igraph_2wheap_empty(queue));
 
-    igraph_2wheap_push_with_index(&queue, source, -1.0); /* reserved */
+    igraph_2wheap_push_with_index(queue, source, -1.0); /* reserved */
     VECTOR(*dist)[source] = 1.0;
     nrgeo[source] = 1;
 
-    while (!igraph_2wheap_empty(&queue)) {
-        igraph_int_t minnei = igraph_2wheap_max_index(&queue);
-        igraph_real_t mindist = -igraph_2wheap_delete_max(&queue);
+    while (!igraph_2wheap_empty(queue)) {
+        igraph_int_t minnei = igraph_2wheap_max_index(queue);
+        igraph_real_t mindist = -igraph_2wheap_delete_max(queue);
 
         /* Ignore vertices that are more distant than the cutoff */
         if (cutoff >= 0 && mindist > cutoff + 1.0) {
@@ -299,7 +299,7 @@ static igraph_error_t sspf_weighted(
                 VECTOR(*v)[0] = minnei;
                 nrgeo[to] = nrgeo[minnei];
                 VECTOR(*dist)[to] = altdist;
-                IGRAPH_CHECK(igraph_2wheap_push_with_index(&queue, to, -altdist));
+                IGRAPH_CHECK(igraph_2wheap_push_with_index(queue, to, -altdist));
             } else if (cmp_result < 0) {
                 /* This is a shorter path */
                 v = igraph_adjlist_get(parents, to);
@@ -307,7 +307,7 @@ static igraph_error_t sspf_weighted(
                 VECTOR(*v)[0] = minnei;
                 nrgeo[to] = nrgeo[minnei];
                 VECTOR(*dist)[to] = altdist;
-                igraph_2wheap_modify(&queue, to, -altdist);
+                igraph_2wheap_modify(queue, to, -altdist);
             } else if (cmp_result == 0 && (altdist <= cutoff + 1.0 || cutoff < 0)) {
                 /* Only add if the node is not more distant than the cutoff */
                 v = igraph_adjlist_get(parents, to);
@@ -316,9 +316,6 @@ static igraph_error_t sspf_weighted(
             }
         }
     }
-
-    igraph_2wheap_destroy(&queue);
-    IGRAPH_FINALLY_CLEAN(1);
 
     return IGRAPH_SUCCESS;
 }
@@ -336,6 +333,9 @@ static igraph_error_t sspf_weighted(
  *                 to each node; must be filled with zeros initially
  * \param  stack   stack in which the nodes are pushed in the order they are
  *                 discovered during the traversal
+ * \param  queue   two-way heap that can hold all vertices of the graph; must be
+ *                 empty initially, and will be empty again on success. It is
+ *                 passed in because creating it takes O(|V|) time.
  * \param  parents incidence list that starts empty and that stores the IDs
  *                 of the edges that lead to a given node during the traversal
  * \param  inclist the incidence list of the graph
@@ -348,6 +348,7 @@ static igraph_error_t sspf_weighted_edge(
         igraph_real_t *nrgeo,
         const igraph_vector_t *weights,
         igraph_stack_int_t *stack,
+        igraph_2wheap_t *queue,
         igraph_inclist_t *parents,
         const igraph_inclist_t *inclist,
         igraph_real_t cutoff) {
@@ -355,23 +356,19 @@ static igraph_error_t sspf_weighted_edge(
     const igraph_real_t eps = IGRAPH_SHORTEST_PATH_EPSILON;
 
     int cmp_result;
-    igraph_2wheap_t queue;
     const igraph_vector_int_t *neis;
     igraph_vector_int_t *v;
     igraph_int_t nlen;
 
-    /* TODO: this is an O|V| step here. We could save some time by pre-allocating
-     * the two-way heap in the caller and re-using it here */
-    IGRAPH_CHECK(igraph_2wheap_init(&queue, igraph_vcount(graph)));
-    IGRAPH_FINALLY(igraph_2wheap_destroy, &queue);
+    IGRAPH_ASSERT(igraph_2wheap_empty(queue));
 
-    igraph_2wheap_push_with_index(&queue, source, -1.0); /* reserved */
+    igraph_2wheap_push_with_index(queue, source, -1.0); /* reserved */
     VECTOR(*dist)[source] = 1.0;
     nrgeo[source] = 1;
 
-    while (!igraph_2wheap_empty(&queue)) {
-        igraph_int_t minnei = igraph_2wheap_max_index(&queue);
-        igraph_real_t mindist = -igraph_2wheap_delete_max(&queue);
+    while (!igraph_2wheap_empty(queue)) {
+        igraph_int_t minnei = igraph_2wheap_max_index(queue);
+        igraph_real_t mindist = -igraph_2wheap_delete_max(queue);
 
         /* Ignore vertices that are more distant than the cutoff */
         if (cutoff >= 0 && mindist > cutoff + 1.0) {
@@ -415,7 +412,7 @@ static igraph_error_t sspf_weighted_edge(
                 VECTOR(*v)[0] = edge;
                 nrgeo[to] = nrgeo[minnei];
                 VECTOR(*dist)[to] = altdist;
-                IGRAPH_CHECK(igraph_2wheap_push_with_index(&queue, to, -altdist));
+                IGRAPH_CHECK(igraph_2wheap_push_with_index(queue, to, -altdist));
             } else if (cmp_result < 0) {
                 /* This is a shorter path */
                 v = igraph_inclist_get(parents, to);
@@ -423,7 +420,7 @@ static igraph_error_t sspf_weighted_edge(
                 VECTOR(*v)[0] = edge;
                 nrgeo[to] = nrgeo[minnei];
                 VECTOR(*dist)[to] = altdist;
-                igraph_2wheap_modify(&queue, to, -altdist);
+                igraph_2wheap_modify(queue, to, -altdist);
             } else if (cmp_result == 0 && (altdist <= cutoff + 1.0 || cutoff < 0)) {
                 /* Only add if the node is not more distant than the cutoff */
                 v = igraph_inclist_get(parents, to);
@@ -432,9 +429,6 @@ static igraph_error_t sspf_weighted_edge(
             }
         }
     }
-
-    igraph_2wheap_destroy(&queue);
-    IGRAPH_FINALLY_CLEAN(1);
 
     return IGRAPH_SUCCESS;
 }
@@ -586,6 +580,7 @@ igraph_error_t igraph_betweenness_cutoff(
     igraph_inclist_t inclist;
     igraph_int_t source, j, neighbor;
     igraph_stack_int_t S;
+    igraph_2wheap_t queue;
     igraph_neimode_t mode;
     igraph_vector_t dist;
     /* Note: nrgeo holds the number of shortest paths, which may be very large in some cases,
@@ -627,6 +622,10 @@ igraph_error_t igraph_betweenness_cutoff(
     IGRAPH_CHECK(igraph_stack_int_init(&S, no_of_nodes));
     IGRAPH_FINALLY(igraph_stack_int_destroy, &S);
 
+    /* The heap is only used with weights. */
+    IGRAPH_CHECK(igraph_2wheap_init(&queue, weights ? no_of_nodes : 0));
+    IGRAPH_FINALLY(igraph_2wheap_destroy, &queue);
+
     IGRAPH_VECTOR_INIT_FINALLY(&dist, no_of_nodes);
 
     nrgeo = IGRAPH_CALLOC(no_of_nodes, igraph_real_t);
@@ -652,6 +651,7 @@ igraph_error_t igraph_betweenness_cutoff(
         /* Loop invariant that is valid at this point:
          *
          * - the stack S is empty
+         * - the heap 'queue' is empty
          * - the 'dist' vector contains zeros only
          * - the 'nrgeo' array contains zeros only
          * - the 'tmpscore' array contains zeros only
@@ -663,7 +663,7 @@ igraph_error_t igraph_betweenness_cutoff(
 
         /* Conduct a single-source shortest path search from the source node */
         if (weights) {
-            IGRAPH_CHECK(sspf_weighted(graph, source, &dist, nrgeo, weights, &S, &parents, &inclist, cutoff));
+            IGRAPH_CHECK(sspf_weighted(graph, source, &dist, nrgeo, weights, &S, &queue, &parents, &inclist, cutoff));
         } else {
             IGRAPH_CHECK(sspf(source, &dist, nrgeo, &S, &parents, &adjlist, cutoff));
         }
@@ -731,6 +731,7 @@ igraph_error_t igraph_betweenness_cutoff(
     IGRAPH_FREE(nrgeo);
     IGRAPH_FREE(tmpscore);
     igraph_vector_destroy(&dist);
+    igraph_2wheap_destroy(&queue);
     igraph_stack_int_destroy(&S);
     igraph_adjlist_destroy(&parents);
     if (weights) {
@@ -738,7 +739,7 @@ igraph_error_t igraph_betweenness_cutoff(
     } else {
         igraph_adjlist_destroy(&adjlist);
     }
-    IGRAPH_FINALLY_CLEAN(6);
+    IGRAPH_FINALLY_CLEAN(7);
 
     return IGRAPH_SUCCESS;
 }
@@ -866,6 +867,7 @@ igraph_error_t igraph_edge_betweenness_cutoff(
     igraph_real_t *tmpscore;
     igraph_int_t source, j;
     igraph_stack_int_t S;
+    igraph_2wheap_t queue;
     igraph_real_t normalization_factor;
 
     if (!igraph_is_directed(graph)) {
@@ -900,6 +902,10 @@ igraph_error_t igraph_edge_betweenness_cutoff(
     IGRAPH_CHECK(igraph_stack_int_init(&S, no_of_nodes));
     IGRAPH_FINALLY(igraph_stack_int_destroy, &S);
 
+    /* The heap is only used with weights. */
+    IGRAPH_CHECK(igraph_2wheap_init(&queue, weights ? no_of_nodes : 0));
+    IGRAPH_FINALLY(igraph_2wheap_destroy, &queue);
+
     if (!igraph_es_is_all(&eids)) {
         /* result needed only for a subset of the vertices */
         IGRAPH_VECTOR_INIT_FINALLY(tmpres, no_of_edges);
@@ -915,6 +921,7 @@ igraph_error_t igraph_edge_betweenness_cutoff(
         /* Loop invariant that is valid at this point:
          *
          * - the stack S is empty
+         * - the heap 'queue' is empty
          * - the 'dist' vector contains zeros only
          * - the 'nrgeo' array contains zeros only
          * - the 'tmpscore' array contains zeros only
@@ -926,7 +933,7 @@ igraph_error_t igraph_edge_betweenness_cutoff(
 
         /* Conduct a single-source shortest path search from the source node */
         if (weights) {
-            IGRAPH_CHECK(sspf_weighted_edge(graph, source, &dist, nrgeo, weights, &S, &parents, &inclist, cutoff));
+            IGRAPH_CHECK(sspf_weighted_edge(graph, source, &dist, nrgeo, weights, &S, &queue, &parents, &inclist, cutoff));
         } else {
             IGRAPH_CHECK(sspf_edge(graph, source, &dist, nrgeo, &S, &parents, &inclist, cutoff));
         }
@@ -990,13 +997,14 @@ igraph_error_t igraph_edge_betweenness_cutoff(
 
     IGRAPH_PROGRESS("Edge betweenness centrality: ", 100.0, 0);
 
+    igraph_2wheap_destroy(&queue);
     igraph_stack_int_destroy(&S);
     igraph_inclist_destroy(&inclist);
     igraph_inclist_destroy(&parents);
     igraph_vector_destroy(&dist);
     IGRAPH_FREE(tmpscore);
     IGRAPH_FREE(nrgeo);
-    IGRAPH_FINALLY_CLEAN(6);
+    IGRAPH_FINALLY_CLEAN(7);
 
     return IGRAPH_SUCCESS;
 }
@@ -1131,6 +1139,7 @@ igraph_error_t igraph_betweenness_subset(
     igraph_inclist_t inclist;
     igraph_int_t source, j;
     igraph_stack_int_t S;
+    igraph_2wheap_t queue;
     igraph_vector_t v_tmpres, *tmpres = &v_tmpres;
     igraph_neimode_t mode;
     igraph_int_t parent;
@@ -1165,6 +1174,10 @@ igraph_error_t igraph_betweenness_subset(
 
     IGRAPH_CHECK(igraph_stack_int_init(&S, no_of_nodes));
     IGRAPH_FINALLY(igraph_stack_int_destroy, &S);
+
+    /* The heap is only used with weights. */
+    IGRAPH_CHECK(igraph_2wheap_init(&queue, weights ? no_of_nodes : 0));
+    IGRAPH_FINALLY(igraph_2wheap_destroy, &queue);
 
     IGRAPH_VECTOR_INIT_FINALLY(&dist, no_of_nodes);
 
@@ -1205,6 +1218,7 @@ igraph_error_t igraph_betweenness_subset(
         /* Loop invariant that is valid at this point:
          *
          * - the stack S is empty
+         * - the heap 'queue' is empty
          * - the 'dist' vector contains zeros only
          * - the 'nrgeo' array contains zeros only
          * - the 'tmpscore' array contains zeros only
@@ -1220,7 +1234,7 @@ igraph_error_t igraph_betweenness_subset(
 
         /* Conduct a single-source shortest path search from the source node */
         if (weights) {
-            IGRAPH_CHECK(sspf_weighted(graph, source, &dist, nrgeo, weights, &S, &parents, &inclist, -1));
+            IGRAPH_CHECK(sspf_weighted(graph, source, &dist, nrgeo, weights, &S, &queue, &parents, &inclist, -1));
         } else {
             IGRAPH_CHECK(sspf(source, &dist, nrgeo, &S, &parents, &adjlist, -1));
         }
@@ -1308,6 +1322,7 @@ igraph_error_t igraph_betweenness_subset(
     IGRAPH_FREE(tmpscore);
     IGRAPH_FREE(nrgeo);
     igraph_vector_destroy(&dist);
+    igraph_2wheap_destroy(&queue);
     igraph_stack_int_destroy(&S);
     igraph_adjlist_destroy(&parents);
     if (weights) {
@@ -1317,7 +1332,7 @@ igraph_error_t igraph_betweenness_subset(
     }
     igraph_bitset_destroy(&target_set);
     igraph_bitset_destroy(&source_set);
-    IGRAPH_FINALLY_CLEAN(8);
+    IGRAPH_FINALLY_CLEAN(9);
 
     return IGRAPH_SUCCESS;
 }
@@ -1399,6 +1414,7 @@ igraph_error_t igraph_edge_betweenness_subset(
     igraph_int_t source, j;
     igraph_bitset_t source_set, target_set;
     igraph_stack_int_t S;
+    igraph_2wheap_t queue;
 
     if (!igraph_is_directed(graph)) {
         directed = false;
@@ -1430,6 +1446,10 @@ igraph_error_t igraph_edge_betweenness_subset(
     IGRAPH_CHECK(igraph_stack_int_init(&S, no_of_nodes));
     IGRAPH_FINALLY(igraph_stack_int_destroy, &S);
 
+    /* The heap is only used with weights. */
+    IGRAPH_CHECK(igraph_2wheap_init(&queue, weights ? no_of_nodes : 0));
+    IGRAPH_FINALLY(igraph_2wheap_destroy, &queue);
+
     if (!igraph_es_is_all(&eids)) {
         /* result needed only for a subset of the vertices */
         IGRAPH_VECTOR_INIT_FINALLY(tmpres, no_of_edges);
@@ -1459,6 +1479,7 @@ igraph_error_t igraph_edge_betweenness_subset(
         /* Loop invariant that is valid at this point:
          *
          * - the stack S is empty
+         * - the heap 'queue' is empty
          * - the 'dist' vector contains zeros only
          * - the 'nrgeo' array contains zeros only
          * - the 'tmpscore' array contains zeros only
@@ -1474,7 +1495,7 @@ igraph_error_t igraph_edge_betweenness_subset(
 
         /* Conduct a single-source shortest path search from the source node */
         if (weights) {
-            IGRAPH_CHECK(sspf_weighted_edge(graph, source, &dist, nrgeo, weights, &S, &parents, &inclist, -1));
+            IGRAPH_CHECK(sspf_weighted_edge(graph, source, &dist, nrgeo, weights, &S, &queue, &parents, &inclist, -1));
         } else {
             IGRAPH_CHECK(sspf_edge(graph, source, &dist, nrgeo, &S, &parents, &inclist, -1));
         }
@@ -1551,6 +1572,7 @@ igraph_error_t igraph_edge_betweenness_subset(
         igraph_vector_scale(res, 0.5);
     }
 
+    igraph_2wheap_destroy(&queue);
     igraph_stack_int_destroy(&S);
     IGRAPH_FREE(tmpscore);
     IGRAPH_FREE(nrgeo);
@@ -1559,7 +1581,7 @@ igraph_error_t igraph_edge_betweenness_subset(
     igraph_inclist_destroy(&inclist);
     igraph_bitset_destroy(&target_set);
     igraph_bitset_destroy(&source_set);
-    IGRAPH_FINALLY_CLEAN(8);
+    IGRAPH_FINALLY_CLEAN(9);
 
     return IGRAPH_SUCCESS;
 }
