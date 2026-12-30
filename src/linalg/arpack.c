@@ -622,9 +622,9 @@ static igraph_error_t igraph_i_arpack_rssolve_2x2(igraph_arpack_function_t *fun,
     return IGRAPH_SUCCESS;
 }
 
-igraph_error_t igraph_arpack_rssort(igraph_vector_t *values, igraph_matrix_t *vectors,
-                                    const igraph_arpack_options_t *options,
-                                    igraph_real_t *d, const igraph_real_t *v) {
+static igraph_error_t igraph_arpack_rssort(igraph_vector_t *values, igraph_matrix_t *vectors,
+                                           const igraph_arpack_options_t *options,
+                                           igraph_real_t *d, const igraph_real_t *v) {
 
     igraph_vector_t order;
     char sort[2];
@@ -710,10 +710,10 @@ igraph_error_t igraph_arpack_rssort(igraph_vector_t *values, igraph_matrix_t *ve
     return IGRAPH_SUCCESS;
 }
 
-igraph_error_t igraph_arpack_rnsort(igraph_matrix_t *values, igraph_matrix_t *vectors,
-                         const igraph_arpack_options_t *options,
-                         igraph_real_t *dr, igraph_real_t *di,
-                         igraph_real_t *v) {
+static igraph_error_t igraph_arpack_rnsort(igraph_matrix_t *values, igraph_matrix_t *vectors,
+                                           const igraph_arpack_options_t *options,
+                                           igraph_real_t *dr, igraph_real_t *di,
+                                           igraph_real_t *v) {
 
     igraph_vector_t order;
     char sort[2];

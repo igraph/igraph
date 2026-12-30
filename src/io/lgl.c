@@ -36,7 +36,7 @@ int igraph_lgl_yyparse(igraph_i_lgl_parsedata_t *context);
 void igraph_lgl_yyset_in(FILE *in_str, void *yyscanner);
 
 /* for IGRAPH_FINALLY, which assumes that destructor functions return void */
-void igraph_lgl_yylex_destroy_wrapper (void *scanner ) {
+static void igraph_lgl_yylex_destroy_wrapper (void *scanner ) {
     (void) igraph_lgl_yylex_destroy(scanner);
 }
 

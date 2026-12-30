@@ -315,7 +315,7 @@ static igraph_error_t igraph_i_maximal_cliques_up(
 
 /* igraph_maximal_cliques */
 
-igraph_error_t igraph_i_maximal_cliques(
+static igraph_error_t igraph_i_maximal_cliques(
         const igraph_t *graph,
         igraph_vector_int_list_t *res,
         igraph_int_t min_size, igraph_int_t max_size,
@@ -386,7 +386,7 @@ igraph_error_t igraph_maximal_cliques(
 
 /* igraph_maximal_cliques_count */
 
-igraph_error_t igraph_i_maximal_cliques_count(
+static igraph_error_t igraph_i_maximal_cliques_count(
         const igraph_t *graph,
         igraph_int_t *res,
         igraph_int_t min_size, igraph_int_t max_size,
@@ -428,7 +428,7 @@ igraph_error_t igraph_maximal_cliques_count(
 
 /* igraph_maximal_cliques_file */
 
-igraph_error_t igraph_i_maximal_cliques_file(
+static igraph_error_t igraph_i_maximal_cliques_file(
         const igraph_t *graph,
         FILE *outfile,
         igraph_int_t min_size, igraph_int_t max_size,
@@ -474,7 +474,7 @@ igraph_error_t igraph_maximal_cliques_file(
 
 /* igraph_maximal_cliques_subset */
 
-igraph_error_t igraph_i_maximal_cliques_subset(
+static igraph_error_t igraph_i_maximal_cliques_subset(
         const igraph_t *graph, const igraph_vector_int_t *subset,
         igraph_vector_int_list_t *res, igraph_int_t *no,
         FILE *outfile, igraph_int_t min_size, igraph_int_t max_size,
@@ -527,7 +527,7 @@ igraph_error_t igraph_maximal_cliques_subset(
 
 /* igraph_maximal_cliques_callback */
 
-igraph_error_t igraph_i_maximal_cliques_callback(
+static igraph_error_t igraph_i_maximal_cliques_callback(
         const igraph_t *graph,
         igraph_clique_handler_t *cliquehandler_fn, void *arg,
         igraph_int_t min_size, igraph_int_t max_size,
@@ -575,7 +575,7 @@ igraph_error_t igraph_maximal_cliques_callback(
 
 /* igraph_maximal_cliques_hist */
 
-igraph_error_t igraph_i_maximal_cliques_hist(
+static igraph_error_t igraph_i_maximal_cliques_hist(
         const igraph_t *graph,
         igraph_vector_t *hist,
         igraph_int_t min_size, igraph_int_t max_size,
