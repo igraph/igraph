@@ -144,6 +144,41 @@ int main(void) {
     igraph_destroy(&g);
     igraph_vector_int_destroy(&dimvector);
 
+    /* The grid variant must apply the repulsion between all pairs of vertices closer than 2.
+     * After a single iteration without edges and with a high temperature, the displacement
+     * of each vertex is the total force acting on it, up to a perturbation below 1e-9.
+     * Some of the vertices are outside of the grid, which is sqrt(vcount) wide. */
+    const igraph_int_t n = 300;
+    igraph_matrix_t start;
+    igraph_empty(&g, n, IGRAPH_UNDIRECTED);
+    igraph_matrix_init(&start, n, 2);
+    for (igraph_int_t i = 0; i < n; i++) {
+        MATRIX(start, i, 0) = RNG_UNIF(-12, 12);
+        MATRIX(start, i, 1) = RNG_UNIF(-12, 12);
+    }
+    igraph_matrix_init_copy(&result, &start);
+    igraph_layout_fruchterman_reingold(&g, &result, /*use_seed*/ true,
+                  /*niter*/ 1, /*start_temp*/ 1e10, IGRAPH_LAYOUT_GRID,
+                  /*weight*/ NULL, /*minx*/ NULL, /*maxx*/ NULL, /*miny*/ NULL,
+                  /*maxy*/ NULL);
+    for (igraph_int_t i = 0; i < n; i++) {
+        igraph_real_t fx = 0, fy = 0;
+        for (igraph_int_t j = 0; j < n; j++) {
+            const igraph_real_t dx = MATRIX(start, i, 0) - MATRIX(start, j, 0);
+            const igraph_real_t dy = MATRIX(start, i, 1) - MATRIX(start, j, 1);
+            const igraph_real_t dlen = dx * dx + dy * dy;
+            if (i != j && dlen < 4) {
+                fx += dx / dlen;
+                fy += dy / dlen;
+            }
+        }
+        IGRAPH_ASSERT(fabs(MATRIX(result, i, 0) - MATRIX(start, i, 0) - fx) < 1e-6);
+        IGRAPH_ASSERT(fabs(MATRIX(result, i, 1) - MATRIX(start, i, 1) - fy) < 1e-6);
+    }
+    igraph_matrix_destroy(&start);
+    igraph_matrix_destroy(&result);
+    igraph_destroy(&g);
+
     VERIFY_FINALLY_STACK();
     return 0;
 }
