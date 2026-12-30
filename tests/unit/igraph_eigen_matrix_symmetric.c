@@ -116,6 +116,24 @@ int main(void) {
     igraph_vector_print(&values);
     check_ev(&A, &values, &vectors);
 
+    /* Smallest magnitude eigenvalues of positive and negative definite matrices,
+     * where the eigenvalue closest to zero is the first or the last one */
+
+    igraph_matrix_resize(&A, 4, 4);
+    which.howmany = 2;
+    for (igraph_int_t sign = -1; sign <= 1; sign += 2) {
+        igraph_matrix_null(&A);
+        for (igraph_int_t k = 0; k < 4; k++) {
+            MATRIX(A, k, k) = sign * (k + 1);
+        }
+        igraph_eigen_matrix_symmetric(&A, /*sA=*/ NULL, /*fun=*/ NULL, 4, /*extra=*/ NULL,
+                                      IGRAPH_EIGEN_LAPACK, &which, /*options=*/ NULL,
+                                      /*storage=*/ NULL, &values, &vectors);
+        IGRAPH_ASSERT(igraph_almost_equals(VECTOR(values)[0], sign * 1, 1e-10));
+        IGRAPH_ASSERT(igraph_almost_equals(VECTOR(values)[1], sign * 2, 1e-10));
+        check_ev(&A, &values, &vectors);
+    }
+
     igraph_vector_destroy(&values);
     igraph_matrix_destroy(&vectors);
     igraph_matrix_destroy(&A);

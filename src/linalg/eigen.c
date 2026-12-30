@@ -79,7 +79,7 @@ static igraph_error_t igraph_i_eigen_matrix_symmetric_lapack_lm(const igraph_mat
         IGRAPH_CHECK(igraph_matrix_init(&vec1, 0, 0));
         IGRAPH_FINALLY(igraph_matrix_destroy, &vec1);
         IGRAPH_CHECK(igraph_matrix_init(&vec2, 0, 0));
-        IGRAPH_FINALLY(igraph_matrix_destroy, &vec1);
+        IGRAPH_FINALLY(igraph_matrix_destroy, &vec2);
     }
 
     IGRAPH_CHECK(igraph_lapack_dsyevr(A, IGRAPH_LAPACK_DSYEV_SELECT,
@@ -188,7 +188,7 @@ static igraph_error_t igraph_i_eigen_matrix_symmetric_lapack_sm(const igraph_mat
     }
 
     while (pr < which->howmany) {
-        if (p2 == n - 1 || fabs(VECTOR(val)[p1]) < fabs(VECTOR(val)[p2])) {
+        if (p2 == n || (p1 >= 0 && fabs(VECTOR(val)[p1]) < fabs(VECTOR(val)[p2]))) {
             if (values) {
                 VECTOR(*values)[pr] = VECTOR(val)[p1];
             }
@@ -281,7 +281,7 @@ static igraph_error_t igraph_i_eigen_matrix_symmetric_lapack_be(const igraph_mat
         IGRAPH_CHECK(igraph_matrix_init(&vec1, 0, 0));
         IGRAPH_FINALLY(igraph_matrix_destroy, &vec1);
         IGRAPH_CHECK(igraph_matrix_init(&vec2, 0, 0));
-        IGRAPH_FINALLY(igraph_matrix_destroy, &vec1);
+        IGRAPH_FINALLY(igraph_matrix_destroy, &vec2);
     }
 
     IGRAPH_CHECK(igraph_lapack_dsyevr(A, IGRAPH_LAPACK_DSYEV_SELECT,
