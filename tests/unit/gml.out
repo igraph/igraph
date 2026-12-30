@@ -1,5 +1,5 @@
 ===== graph1.gml =====
-Creator "igraph"
+Creator "&quot;igraph&quot; &amp; co."
 Version 1
 graph
 [
@@ -45,7 +45,7 @@ graph
 ======================
 
 ===== graph2.gml =====
-Creator "igraph"
+Creator "&quot;igraph&quot; &amp; co."
 Version 1
 graph
 [
@@ -69,7 +69,7 @@ graph
 ======================
 
 ===== graph3.gml =====
-Creator "igraph"
+Creator "&quot;igraph&quot; &amp; co."
 Version 1
 graph
 [
