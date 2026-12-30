@@ -668,6 +668,9 @@ igraph_error_t igraph_i_graphlets_project(
         VECTOR(celidx)[i + 2] = total_edges;
         for (j = 0; j < n; j++) {
             igraph_int_t vv = VECTOR(*v)[j] - vid1;
+            if (vv < 0 || vv >= no_of_nodes) {
+                IGRAPH_ERROR("Invalid vertex ID in graphlet basis.", IGRAPH_EINVVID);
+            }
             VECTOR(vclidx)[vv + 2] += 1;
         }
     }
