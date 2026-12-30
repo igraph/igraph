@@ -781,7 +781,9 @@ void FUNCTION(igraph_vector, fill)(TYPE(igraph_vector) *v, BASE e) {
  *
  * \param v The vector to update.
  * \param start The lower limit in the range (inclusive).
- * \param end The upper limit in the range (exclusive).
+ * \param end The upper limit in the range (exclusive). It must not be
+ *    less than \p start. If it is equal to \p start, the result is an
+ *    empty vector.
  * \return Error code:
  *         \c IGRAPH_ENOMEM: out of memory.
  *
@@ -1683,7 +1685,9 @@ igraph_error_t FUNCTION(igraph_vector, cumsum)(TYPE(igraph_vector) *to,
  *
  * \param v Pointer to an uninitialized vector object.
  * \param start The lower limit in the range (inclusive).
- * \param end The upper limit in the range (exclusive).
+ * \param end The upper limit in the range (exclusive). It must not be
+ *    less than \p start. If it is equal to \p start, the result is an
+ *    empty vector.
  * \return Error code:
  *         \c IGRAPH_ENOMEM: out of memory.
  *
