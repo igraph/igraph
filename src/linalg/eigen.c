@@ -1116,6 +1116,7 @@ static igraph_error_t igraph_i_eigen_matrix_lapack(const igraph_matrix_t *A,
     } else if (fun) {
         IGRAPH_CHECK(igraph_i_eigen_arpackfun_to_mat(fun, n, extra, &mA));
         IGRAPH_FINALLY(igraph_matrix_destroy, &mA);
+        myA = &mA;
     }
 
     IGRAPH_CHECK(igraph_i_eigen_matrix_lapack_common(myA, which,

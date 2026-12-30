@@ -24,6 +24,13 @@
 
 #include "test_utilities.h"
 
+/* Multiplies the matrix given in 'extra' by a vector. */
+igraph_error_t matrix_multiply(igraph_real_t *to, const igraph_real_t *from, int n, void *extra) {
+    const igraph_matrix_t *mat = extra;
+    IGRAPH_UNUSED(n);
+    return igraph_blas_dgemv_array(/* transpose= */ false, /* alpha= */ 1, mat, from, /* beta= */ 0, to);
+}
+
 int main(void) {
 
     igraph_int_t nodes = 10;
@@ -119,6 +126,16 @@ int main(void) {
             }
         }
     }
+
+    /* Specify the matrix as a function. The matrix is not symmetric, so this
+       also verifies that it is not transposed. */
+
+    which.pos = IGRAPH_EIGEN_LM;
+    igraph_eigen_matrix(/*matrix=*/ NULL, /*sparsemat=*/ NULL, matrix_multiply, nodes,
+                        /*extra=*/ &mat2, IGRAPH_EIGEN_LAPACK, &which,
+                        /*options=*/ NULL, /*storage=*/ NULL, &values2, &vectors2);
+    IGRAPH_ASSERT(igraph_vector_complex_all_almost_e(&values, &values2, 1e-10));
+    IGRAPH_ASSERT(igraph_matrix_complex_all_almost_e(&vectors, &vectors2, 1e-10));
 
     igraph_vector_complex_destroy(&values);
     igraph_matrix_complex_destroy(&vectors);
