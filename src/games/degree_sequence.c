@@ -714,7 +714,7 @@ static igraph_error_t configuration_simple_directed(
 
 #undef SWAP_INT_ELEM
 
-igraph_error_t edge_switching(
+static igraph_error_t edge_switching(
         igraph_t *graph,
         const igraph_vector_int_t *out_seq,
         const igraph_vector_int_t *in_seq) {
