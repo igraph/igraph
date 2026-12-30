@@ -42,7 +42,6 @@ typedef struct thread_data_t {
 
 int arpack_mult(igraph_real_t *to, igraph_real_t *from,
                 igraph_matrix_t *matrix) {
-    /* TODO */
     igraph_blas_dgemv_array(/*transpose=*/ 0, /*alpha=*/ 1.0, matrix,
                                            from, /*beta=*/ 0.0, to);
 

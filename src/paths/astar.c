@@ -202,7 +202,7 @@ igraph_error_t igraph_get_shortest_path_astar(const igraph_t *graph,
             igraph_real_t curdist = VECTOR(dists)[v];
             if (curdist == IGRAPH_INFINITY) {
                 /* This is the first finite from -> v distance we found.
-                 * Here we rely on infinite weight edges having been skipped, see TODO above. */
+                 * Here we rely on infinite weight edges having been skipped. */
                 VECTOR(dists)[v] = altdist;
                 parent_eids[v] = edge + 1;
                 IGRAPH_CHECK(heuristic(&heur_res, v, to, extra));

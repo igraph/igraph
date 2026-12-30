@@ -554,7 +554,6 @@ igraph_error_t igraph_community_leading_eigenvector(
             retval = igraph_arpack_rssolve(arpcb1, &extra, options, &storage, /*values=*/ NULL, /*vectors=*/ NULL);
             igraph_set_error_handler(errh);
             if (retval == IGRAPH_EARPACK) {
-                /* TODO(ntamas): get last ARPACK error code. Some errors are OK. */
                 igraph_arpack_error_t arpack_error = igraph_arpack_get_last_error();
                 if (arpack_error != IGRAPH_ARPACK_MAXIT && arpack_error != IGRAPH_ARPACK_NOSHIFT) {
                     IGRAPH_ERROR(igraph_arpack_error_to_string(arpack_error), IGRAPH_EARPACK);
