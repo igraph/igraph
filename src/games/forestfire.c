@@ -79,20 +79,25 @@ static void igraph_i_forest_fire_free(igraph_i_forest_fire_data_t *data) {
  * \endolist
  *
  * </para><para>
- * See also:
+ * References:
+ *
+ * </para><para>
+ * Jure Leskovec, Jon Kleinberg and Christos Faloutsos. Graph evolution:
+ * Densification and shrinking diameters.
+ * \emb ACM Transactions on Knowledge Discovery from Data \eme 1(1), 2 (2007).
+ * https://doi.org/10.1145/1217299.1217301
+ *
+ * </para><para>
+ * The model was first described in the following paper, but with incorrect
+ * means for the geometric distributions. igraph implements the corrected
+ * version from the paper above.
  *
  * </para><para>
  * Jure Leskovec, Jon Kleinberg and Christos Faloutsos. Graphs over time:
- * densification laws, shrinking diameters and possible explanations.
- * \emb KDD '05: Proceeding of the eleventh ACM SIGKDD international
- * conference on Knowledge discovery in data mining \eme, 177--187, 2005.
- *
- * </para><para>
- * Note, however, that the version of the model in the published paper is incorrect
- * in the sense that it cannot generate the kind of graphs the authors
- * claim. A corrected version is available from
- * https://www.cs.cmu.edu/~jure/pubs/powergrowth-tkdd.pdf, our
- * implementation is based on this.
+ * Densification laws, shrinking diameters and possible explanations.
+ * \emb KDD '05: Proceedings of the eleventh ACM SIGKDD international
+ * conference on Knowledge discovery in data mining \eme, 177--187 (2005).
+ * https://doi.org/10.1145/1081870.1081893
  *
  * \param graph Pointer to an uninitialized graph object.
  * \param nodes The number of vertices in the graph.
