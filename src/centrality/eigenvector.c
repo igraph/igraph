@@ -370,9 +370,11 @@ static igraph_error_t igraph_i_eigenvector_centrality_directed(const igraph_t *g
         IGRAPH_CHECK(igraph_is_dag(graph, &dag));
         if (dag) {
             /* special case: graph is a DAG */
-            IGRAPH_WARNING("Graph is directed and acyclic; "
-                           "returning eigenvector centralities of 1 in sink vertices, "
-                           "and 0 everywhere else.");
+            /* Note: 'mode' was reversed above. */
+            IGRAPH_WARNINGF("Graph is directed and acyclic; "
+                            "returning eigenvector centralities of 1 in %s vertices, "
+                            "and 0 everywhere else.",
+                            mode == IGRAPH_IN ? "sink" : "source");
             if (value) {
                 *value = 0;
             }
