@@ -22,8 +22,6 @@
 #include "igraph_cycles.h"
 
 #include "igraph_adjlist.h"
-#include "igraph_components.h"
-#include "igraph_dqueue.h"
 #include "igraph_interface.h"
 
 #include "core/interruption.h"
@@ -63,7 +61,7 @@
  *     If \c NULL then it is ignored.
  * \return Error code.
  *
- * Time complexity: O((|V|+|E|)^2), |V| is the number of vertices, |E|
+ * Time complexity: O(|V| (|V|+|E|)), |V| is the number of vertices, |E|
  * is the number of edges in the general case. If the graph has no
  * cycles at all then the function needs O(|V|+|E|) time to realize
  * this and then it stops.
@@ -75,50 +73,60 @@ igraph_error_t igraph_girth(const igraph_t *graph,
                             igraph_vector_int_t *cycle) {
 
     igraph_int_t no_of_nodes = igraph_vcount(graph);
-    igraph_dqueue_int_t q;
     igraph_lazy_adjlist_t adjlist;
     igraph_int_t mincycle = IGRAPH_INTEGER_MAX, minvertex = 0;
     igraph_int_t node;
     igraph_bool_t triangle = false;
     igraph_vector_int_t *neis;
     igraph_vector_int_t level;
+    igraph_vector_int_t bfs_queue;
     igraph_int_t stoplevel = no_of_nodes + 1;
-    igraph_bool_t anycycle = false;
     igraph_int_t t1 = 0, t2 = 0;
 
     IGRAPH_CHECK(igraph_lazy_adjlist_init(graph, &adjlist, IGRAPH_ALL, IGRAPH_NO_LOOPS, IGRAPH_NO_MULTIPLE));
     IGRAPH_FINALLY(igraph_lazy_adjlist_destroy, &adjlist);
-    IGRAPH_DQUEUE_INT_INIT_FINALLY(&q, 100);
     IGRAPH_VECTOR_INT_INIT_FINALLY(&level, no_of_nodes);
+    IGRAPH_VECTOR_INT_INIT_FINALLY(&bfs_queue, 0);
 
+    /* We run a breadth-first search from each vertex. The first edge that leads
+     * to an already reached vertex other than the parent closes a cycle. If the
+     * search starts from a vertex of a shortest cycle, this cycle is a shortest one.
+     *
+     * 'stoplevel' is shared by all searches. It limits their depth so that they
+     * can only find cycles which are not longer than the shortest one so far.
+     *
+     * Vertices are not removed from 'bfs_queue' when they are processed. Thus it
+     * contains all vertices reached by the current search, and only the 'level' of
+     * these needs to be reset afterwards. This matters because most searches reach
+     * only a few vertices when the graph has short cycles.
+     *
+     * If a search explores an entire component without finding a cycle, 'level' is
+     * not reset, and the remaining vertices of this component are skipped.
+     */
     for (node = 0; !triangle && node < no_of_nodes; node++) {
 
-        /* Are there cycles in this graph at all? */
-        if (node == 1 && !anycycle) {
-            igraph_bool_t conn;
-            IGRAPH_CHECK(igraph_is_connected(graph, &conn, IGRAPH_WEAK));
-            if (conn) {
-                /* No, there are none */
-                break;
-            }
+        if (VECTOR(level)[node] != 0) {
+            /* This vertex is in a component that is known to have no cycles. */
+            continue;
         }
 
-        anycycle = false;
-        igraph_dqueue_int_clear(&q);
-        igraph_vector_int_null(&level);
-        IGRAPH_CHECK(igraph_dqueue_int_push(&q, node));
+        igraph_bool_t anycycle = false;
+        igraph_int_t queue_head = 0;
+
+        IGRAPH_CHECK(igraph_vector_int_push_back(&bfs_queue, node));
         VECTOR(level)[node] = 1;
 
         IGRAPH_ALLOW_INTERRUPTION();
 
-        while (!igraph_dqueue_int_empty(&q)) {
-            igraph_int_t actnode = igraph_dqueue_int_pop(&q);
+        while (queue_head < igraph_vector_int_size(&bfs_queue)) {
+            igraph_int_t actnode = VECTOR(bfs_queue)[queue_head];
             igraph_int_t actlevel = VECTOR(level)[actnode];
             igraph_int_t i, n;
 
             if (actlevel >= stoplevel) {
                 break;
             }
+            queue_head++;
 
             neis = igraph_lazy_adjlist_get(&adjlist, actnode);
             IGRAPH_CHECK_OOM(neis, "Failed to query neighbors.");
@@ -149,12 +157,20 @@ igraph_error_t igraph_girth(const igraph_t *graph,
                         }
                     }
                 } else {
-                    IGRAPH_CHECK(igraph_dqueue_int_push(&q, nei));
+                    IGRAPH_CHECK(igraph_vector_int_push_back(&bfs_queue, nei));
                     VECTOR(level)[nei] = actlevel + 1;
                 }
             }
 
-        } /* while q !empty */
+        } /* while bfs_queue not exhausted */
+
+        const igraph_int_t queue_size = igraph_vector_int_size(&bfs_queue);
+        if (anycycle || queue_head < queue_size) {
+            for (igraph_int_t i = 0; i < queue_size; i++) {
+                VECTOR(level)[VECTOR(bfs_queue)[i]] = 0;
+            }
+        }
+        igraph_vector_int_clear(&bfs_queue);
     } /* node */
 
     if (girth) {
@@ -173,14 +189,14 @@ igraph_error_t igraph_girth(const igraph_t *graph,
     if (cycle) {
         IGRAPH_CHECK(igraph_vector_int_resize(cycle, mincycle));
         if (mincycle != 0) {
-            igraph_int_t i, n, idx = 0;
-            igraph_dqueue_int_clear(&q);
+            igraph_int_t i, n, idx = 0, queue_head = 0;
+            igraph_vector_int_clear(&bfs_queue);
             igraph_vector_int_null(&level); /* used for parent pointers */
 #define PARENT(x) (VECTOR(level)[(x)])
-            IGRAPH_CHECK(igraph_dqueue_int_push(&q, minvertex));
+            IGRAPH_CHECK(igraph_vector_int_push_back(&bfs_queue, minvertex));
             PARENT(minvertex) = minvertex;
             while (PARENT(t1) == 0 || PARENT(t2) == 0) {
-                igraph_int_t actnode = igraph_dqueue_int_pop(&q);
+                igraph_int_t actnode = VECTOR(bfs_queue)[queue_head++];
                 neis = igraph_lazy_adjlist_get(&adjlist, actnode);
                 IGRAPH_CHECK_OOM(neis, "Failed to query neighbors.");
                 n = igraph_vector_int_size(neis);
@@ -188,10 +204,10 @@ igraph_error_t igraph_girth(const igraph_t *graph,
                     igraph_int_t nei = VECTOR(*neis)[i];
                     if (PARENT(nei) == 0) {
                         PARENT(nei) = actnode + 1;
-                        IGRAPH_CHECK(igraph_dqueue_int_push(&q, nei));
+                        IGRAPH_CHECK(igraph_vector_int_push_back(&bfs_queue, nei));
                     }
                 }
-            }  /* while q !empty */
+            }  /* while t1 or t2 has no parent */
             /* Ok, now use PARENT to create the path */
             while (t1 != minvertex) {
                 VECTOR(*cycle)[idx++] = t1;
@@ -207,8 +223,8 @@ igraph_error_t igraph_girth(const igraph_t *graph,
     } /* cycle */
 #undef PARENT
 
+    igraph_vector_int_destroy(&bfs_queue);
     igraph_vector_int_destroy(&level);
-    igraph_dqueue_int_destroy(&q);
     igraph_lazy_adjlist_destroy(&adjlist);
     IGRAPH_FINALLY_CLEAN(3);
 
