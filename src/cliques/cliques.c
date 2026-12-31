@@ -233,9 +233,10 @@ igraph_error_t igraph_clique_size_hist(const igraph_t *graph, igraph_vector_t *h
  * Cliques are fully connected subgraphs of a graph. This function
  * enumerates all cliques within the given size range and calls
  * \p cliquehandler_fn for each of them. The cliques are passed to the
- * callback function as a pointer to an \ref igraph_vector_int_t. Destroying and
- * freeing this vector is left up to the user. Use \ref igraph_vector_int_destroy()
- * to destroy it first, then free it using \ref igraph_free().
+ * callback function as a pointer to an \ref igraph_vector_int_t. The vector is
+ * owned by the clique search routine, so the callback must not destroy or free it.
+ * To keep a clique after the callback returns, make a copy of the vector using
+ * \ref igraph_vector_int_init_copy().
  *
  * </para><para>The current implementation of this function
  * uses version 1.21 of the Cliquer library by Sampo Niskanen and
