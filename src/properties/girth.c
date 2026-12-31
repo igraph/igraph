@@ -30,14 +30,14 @@
  * \function igraph_girth
  * \brief The girth of a graph is the length of the shortest cycle in it.
  *
- * The current implementation works for undirected graphs only,
- * directed graphs are treated as undirected graphs. Self-loops and
- * multiple edges are ignored, i.e. cycles of length 1 or 2 are
- * not considered.
+ * Edge directions are ignored, i.e. directed graphs are treated as
+ * undirected. Self-loops and multi-edges are also ignored: only cycles
+ * of length at least 3 are considered. In particular, a pair of mutual
+ * directed edges is not considered to be a cycle.
  *
  * </para><para>
- * For graphs that contain no cycles, and only for such graphs,
- * infinity is returned.
+ * If the graph has no cycles of length at least 3, the girth is infinity
+ * and the returned cycle is empty.
  *
  * </para><para>
  * The first implementation of this function was done by Keith Briggs,
@@ -56,9 +56,10 @@
  * \param graph The input graph. Edge directions will be ignored.
  * \param girth Pointer to an \c igraph_real_t, if not \c NULL then the result
  *     will be stored here.
- * \param cycle Pointer to an initialized vector, the vertex IDs in
- *     the shortest cycle of length at least 3 will be stored here.
- *     If \c NULL then it is ignored.
+ * \param cycle Pointer to an initialized vector, the vertex IDs of
+ *     a shortest cycle of length at least 3 will be stored here, in the
+ *     order they appear along the cycle. If there is no such cycle, the
+ *     vector will be empty. If \c NULL then it is ignored.
  * \return Error code.
  *
  * Time complexity: O(|V| (|V|+|E|)), |V| is the number of vertices, |E|
