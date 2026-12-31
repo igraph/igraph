@@ -608,6 +608,9 @@ igraph_error_t igraph_create_bipartite(igraph_t *graph, const igraph_vector_bool
  * is set to \c true, matrix elements should be whole numbers.
  * Otherwise their fractional part will be discarded.
  *
+ * </para><para>
+ * No guarantees are given about the ordering of edges.
+ *
  * \param graph Pointer to an uninitialized graph object.
  * \param types Pointer to an initialized boolean vector, or a null
  *   pointer. If not a null pointer, then the vertex types are stored
@@ -744,6 +747,9 @@ igraph_error_t igraph_biadjacency(
  * matrix is an \em n x \em m matrix, \em n and \em m are the number of vertices
  * of the two types, respectively. Nonzero elements in the matrix denote
  * edges between the two corresponding vertices.
+ *
+ * </para><para>
+ * No guarantees are given about the ordering of edges.
  *
  * \param graph Pointer to an uninitialized graph object.
  * \param types Pointer to an initialized boolean vector, or a null
