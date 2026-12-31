@@ -770,7 +770,7 @@ static igraph_error_t igraph_i_weighted_adjacency_min(
  *
  * The order of the vertices in the matrix is preserved, i.e. the vertex
  * corresponding to the first row/column will be the vertex with ID 0, the
- * next row is for vertex 1, etc. No guarantees are given for the ordering
+ * next row is for vertex 1, etc. No guarantees are given about the ordering
  * of edges.
  *
  * \param graph Pointer to an uninitialized graph object.
@@ -1276,6 +1276,9 @@ static igraph_error_t igraph_i_sparse_adjacency_undirected(
  * This has the same functionality as \ref igraph_adjacency(), but uses
  * a column-compressed adjacency matrix.
  *
+ * </para><para>
+ * No guarantees are given about the ordering of edges.
+ *
  * \param graph Pointer to an uninitialized graph object.
  * \param adjmatrix The adjacency matrix, in column-compressed format.
  *        Its elements give the number of edges between two vertices
@@ -1510,6 +1513,9 @@ static igraph_error_t igraph_i_sparse_weighted_adjacency_directed(
  *
  * This has the same functionality as \ref igraph_weighted_adjacency(), but uses
  * a column-compressed adjacency matrix.
+ *
+ * </para><para>
+ * No guarantees are given about the ordering of edges.
  *
  * \param graph Pointer to an uninitialized graph object.
  * \param adjmatrix The weighted adjacency matrix, in column-compressed
