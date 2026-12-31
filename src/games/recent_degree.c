@@ -50,7 +50,8 @@
  * \param outpref Boolean constant, if true the edges originated by a
  *        vertex also count as recent incident edges.
  *        For most applications it is reasonable to set it to false.
- * \param zero_appeal Constant giving the attractiveness of the
+ * \param zero_appeal Constant added to the attractiveness of all vertices.
+ *        When \p power is positive, this is the attractiveness of the
  *        vertices which haven't gained any edge recently.
  * \param directed Boolean constant, whether to generate a directed
  *        graph.
@@ -219,8 +220,10 @@ igraph_error_t igraph_recent_degree_game(igraph_t *graph, igraph_int_t nodes,
  *        It determines the width of the age bins, see above.
  * \param time_window The time window to use to count the number of
  *        incident edges for the vertices.
- * \param zero_appeal The degree-dependent part of the attractiveness
- *        for zero-degree vertices.
+ * \param zero_appeal Constant added to the degree-dependent part of the
+ *        attractiveness. When \p pa_exp is positive, this is the
+ *        degree-dependent part of the attractiveness for zero-degree
+ *        vertices.
  * \param directed Boolean constant, whether to create a directed
  *        graph.
  * \return Error code.
