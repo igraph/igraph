@@ -45,6 +45,26 @@ int main(void) {
     print_graph_canon(&g);
     igraph_destroy(&g);
 
+    /* With a zero exponent, attachment does not depend on the degree.
+     * Vertex 2 cites vertex 0, which was already cited by vertex 1,
+     * and vertex 1, which was never cited, with equal probability. */
+    {
+        const igraph_int_t samples = 20000;
+        igraph_int_t count = 0;
+        for (igraph_int_t i = 0; i < samples; i++) {
+            igraph_int_t from, to;
+            igraph_recent_degree_game(&g, /*number of vertices (n)*/ 3, /*power*/ 0.0,
+                                      /*window*/ 100, /*edges per step(m)*/ 1, /*outseq*/ NULL,
+                                      /*outpref?*/ false, /*zero appeal*/ 0, /*directed?*/ IGRAPH_DIRECTED);
+            igraph_edge(&g, 1, &from, &to);
+            if (to == 0) {
+                count++;
+            }
+            igraph_destroy(&g);
+        }
+        IGRAPH_ASSERT(fabs((igraph_real_t) count / samples - 0.5) < 0.02);
+    }
+
     VERIFY_FINALLY_STACK();
     igraph_set_error_handler(igraph_error_handler_ignore);
 

@@ -78,6 +78,9 @@ igraph_error_t igraph_recent_degree_game(igraph_t *graph, igraph_int_t nodes,
     igraph_int_t edgeptr = 0;
     igraph_vector_t degree;
     igraph_dqueue_int_t history;
+    /* Weight of newly added vertices, not counting their own edges. 0^0 is taken
+     * to be 1, so that weights do not depend on the degree with a zero exponent. */
+    const igraph_real_t new_vertex_weight = (power == 0 ? 1.0 : 0.0) + zero_appeal;
 
     if (no_of_nodes < 0) {
         IGRAPH_ERRORF("Number of vertices cannot be negative, got %" IGRAPH_PRId ".", IGRAPH_EINVAL, no_of_nodes);
@@ -125,7 +128,7 @@ igraph_error_t igraph_recent_degree_game(igraph_t *graph, igraph_int_t nodes,
     IGRAPH_FINALLY(igraph_dqueue_int_destroy, &history);
 
     /* first node */
-    IGRAPH_CHECK(igraph_psumtree_update(&sumtree, 0, zero_appeal));
+    IGRAPH_CHECK(igraph_psumtree_update(&sumtree, 0, new_vertex_weight));
     IGRAPH_CHECK(igraph_dqueue_int_push(&history, -1));
 
     /* and the rest */
@@ -168,7 +171,7 @@ igraph_error_t igraph_recent_degree_game(igraph_t *graph, igraph_int_t nodes,
             VECTOR(degree)[i] += no_of_neighbors;
             IGRAPH_CHECK(igraph_psumtree_update(&sumtree, i, pow(VECTOR(degree)[i], power) + zero_appeal));
         } else {
-            IGRAPH_CHECK(igraph_psumtree_update(&sumtree, i, zero_appeal));
+            IGRAPH_CHECK(igraph_psumtree_update(&sumtree, i, new_vertex_weight));
         }
     }
 
@@ -246,6 +249,9 @@ igraph_error_t igraph_recent_degree_aging_game(igraph_t *graph,
     igraph_int_t edgeptr = 0;
     igraph_vector_t degree;
     igraph_dqueue_int_t history;
+    /* Weight of newly added vertices, not counting their own edges. 0^0 is taken
+     * to be 1, so that weights do not depend on the degree with a zero exponent. */
+    const igraph_real_t new_vertex_weight = (pa_exp == 0 ? 1.0 : 0.0) + zero_appeal;
 
     if (no_of_nodes < 0) {
         IGRAPH_ERRORF("Number of nodes should not be negative, got %" IGRAPH_PRId ".", IGRAPH_EINVAL, no_of_nodes);
@@ -297,7 +303,7 @@ igraph_error_t igraph_recent_degree_aging_game(igraph_t *graph,
     IGRAPH_FINALLY(igraph_dqueue_int_destroy, &history);
 
     /* first node */
-    IGRAPH_CHECK(igraph_psumtree_update(&sumtree, 0, zero_appeal));
+    IGRAPH_CHECK(igraph_psumtree_update(&sumtree, 0, new_vertex_weight));
     IGRAPH_CHECK(igraph_dqueue_int_push(&history, -1));
 
     /* and the rest */
@@ -311,7 +317,8 @@ igraph_error_t igraph_recent_degree_aging_game(igraph_t *graph,
 
         if (i >= time_window) {
             while ((j = igraph_dqueue_int_pop(&history)) != -1) {
-                igraph_int_t age = (i - j) / binwidth;
+                /* Weights used in step i are based on the age at the end of step i-1. */
+                igraph_int_t age = (i - 1 - j) / binwidth;
                 VECTOR(degree)[j] -= 1;
                 IGRAPH_CHECK(igraph_psumtree_update(
                     &sumtree, j,
@@ -352,7 +359,7 @@ igraph_error_t igraph_recent_degree_aging_game(igraph_t *graph,
                 pow(VECTOR(degree)[i], pa_exp) + zero_appeal
             ));
         } else {
-            IGRAPH_CHECK(igraph_psumtree_update(&sumtree, i, zero_appeal));
+            IGRAPH_CHECK(igraph_psumtree_update(&sumtree, i, new_vertex_weight));
         }
 
         /* aging */
@@ -362,7 +369,7 @@ igraph_error_t igraph_recent_degree_aging_game(igraph_t *graph,
             igraph_int_t age = (i - shnode) / binwidth;
             IGRAPH_CHECK(igraph_psumtree_update(
                 &sumtree, shnode,
-                (pow(deg, pa_exp) + zero_appeal) * pow(age + 2, aging_exp)
+                (pow(deg, pa_exp) + zero_appeal) * pow(age + 1, aging_exp)
             ));
         }
     }
