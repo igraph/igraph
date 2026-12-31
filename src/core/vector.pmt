@@ -949,8 +949,8 @@ static int FUNCTION(igraph_vector, reverse_sort_cmp)(const void *a, const void *
  * \brief Sorts the elements of the vector into ascending order.
  *
  * </para><para>
- * If the vector contains any NaN values, their ordering is undefined
- * and they may appear anywhere in the vector.
+ * The vector must not contain NaN values, otherwise the behavior is undefined.
+ *
  * \param v Pointer to an initialized vector object.
  *
  * Time complexity:
@@ -970,8 +970,8 @@ void FUNCTION(igraph_vector, sort)(TYPE(igraph_vector) *v) {
  * \brief Sorts the elements of the vector into descending order.
  *
  * </para><para>
- * If the vector contains any NaN values, their ordering is undefined
- * and they may appear anywhere in the vector.
+ * The vector must not contain NaN values, otherwise the behavior is undefined.
+ *
  * \param v Pointer to an initialized vector object.
  *
  * Time complexity:
@@ -1023,8 +1023,10 @@ static int FUNCTION(igraph_vector, i_sort_ind_cmp_desc)(const void *p1, const vo
  * \p inds such that <code>v[ inds[i] ]</code>, with \c i increasing from 0,
  * is an ordered array (either ascending or descending, depending on
  * \p order). The order of indices for identical elements is not
- * defined. If the vector contains any NaN values, the ordering of
- * NaN values is undefined.
+ * defined.
+ *
+ * </para><para>
+ * The vector must not contain NaN values, otherwise the behavior is undefined.
  *
  * \param v the array to be sorted
  * \param inds the output array of indices. This must be initialized,
@@ -2121,8 +2123,8 @@ static igraph_bool_t FUNCTION(igraph_i_vector, binsearch_slice)(const TYPE(igrap
  * It is assumed that the vector is sorted. If the specified element
  * (\p what) is not in the vector, then the
  * position of where it should be inserted (to keep the vector sorted)
- * is returned. If the vector contains any NaN values, the returned
- * value is undefined and \p pos may point to any position.
+ * is returned. The vector must not contain NaN values and \p what must not
+ * be NaN, otherwise the behavior is undefined.
  *
  * \param v The \type igraph_vector_t object.
  * \param what The element to search for.
@@ -2156,9 +2158,8 @@ igraph_bool_t FUNCTION(igraph_vector, binsearch)(const TYPE(igraph_vector) *v,
  * vector, then the position of where it should be inserted (to keep the \em slice
  * sorted) is returned. Note that this means that the returned index will point
  * \em inside the slice (including its endpoints), but will not evaluate values
- * \em outside the slice. If the indicated slice contains any NaN values, the
- * returned value is undefined and \c pos may point to any position within
- * the slice.
+ * \em outside the slice. The slice must not contain NaN values and \p what must
+ * not be NaN, otherwise the behavior is undefined.
  *
  * \param v The \type igraph_vector_t object.
  * \param what The element to search for.
@@ -2220,7 +2221,8 @@ static igraph_bool_t FUNCTION(igraph_i_vector, binsearch_slice)(const TYPE(igrap
  * \function igraph_vector_contains_sorted
  * \brief Binary search in a sorted vector.
  *
- * It is assumed that the vector is sorted.
+ * It is assumed that the vector is sorted. The vector must not contain NaN
+ * values and \p what must not be NaN, otherwise the behavior is undefined.
  *
  * \param v The \type igraph_vector_t object.
  * \param what The element to search for.
@@ -3046,6 +3048,10 @@ static igraph_error_t FUNCTION(igraph_i_vector, intersect_sorted)(
  * vector. All three vectors must be initialized.
  *
  * </para><para>
+ * The input vectors must be sorted and must not contain NaN values, otherwise
+ * the behavior is undefined.
+ *
+ * </para><para>
  * For similar-size vectors, this function uses a straightforward linear scan.
  * When the vector sizes differ substantially, it uses the set intersection
  * method of Ricardo Baeza-Yates, which takes logarithmic time in the length
@@ -3163,6 +3169,10 @@ static void FUNCTION(igraph_i_vector, intersection_size_sorted)(
  * useful for counting common neighbors of two vertices.
  *
  * </para><para>
+ * The input vectors must be sorted and must not contain NaN values, otherwise
+ * the behavior is undefined.
+ *
+ * </para><para>
  * For similar-size vectors, this function uses a straightforward linear scan.
  * When the vector sizes differ substantially, it uses the set intersection
  * method of Ricardo Baeza-Yates, which takes logarithmic time in the length
@@ -3239,6 +3249,10 @@ igraph_int_t FUNCTION(igraph_vector, intersection_size_sorted)(
  * stored in the result vector. All three vectors must be initialized.
  *
  * </para><para>
+ * The input vectors must be sorted and must not contain NaN values, otherwise
+ * the behavior is undefined.
+ *
+ * </para><para>
  * The algorithm keeps the multiplicities of the elements: if an element appears
  * \c k1 times in the first vector and \c k2 times in the second, the result
  * will include that element <code>max(0, k1-k2)</code> times.
@@ -3264,6 +3278,10 @@ igraph_error_t FUNCTION(igraph_vector, difference_sorted)(const TYPE(igraph_vect
  * first, and the intersection of the two vectors. The input vectors must be
  * initialized. The output arguments can be \c NULL, but they must be initialized
  * if they are not \c NULL and will be resized accordingly.
+ *
+ * </para><para>
+ * The input vectors must be sorted and must not contain NaN values, otherwise
+ * the behavior is undefined.
  *
  * </para><para>
  * The multiplicities of the individual elements are treated consistently with
