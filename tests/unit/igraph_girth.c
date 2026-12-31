@@ -29,9 +29,11 @@ void check_girth(const igraph_t *graph, igraph_real_t expected) {
     const igraph_int_t n = igraph_vector_int_size(&cycle);
     IGRAPH_ASSERT(n == (expected == IGRAPH_INFINITY ? 0 : expected));
     for (igraph_int_t i = 0; i < n; i++) {
-        igraph_bool_t adjacent;
-        igraph_are_adjacent(graph, VECTOR(cycle)[i], VECTOR(cycle)[(i + 1) % n], &adjacent);
-        IGRAPH_ASSERT(adjacent);
+        const igraph_int_t u = VECTOR(cycle)[i], v = VECTOR(cycle)[(i + 1) % n];
+        igraph_bool_t uv, vu;
+        igraph_are_adjacent(graph, u, v, &uv);
+        igraph_are_adjacent(graph, v, u, &vu);
+        IGRAPH_ASSERT(uv || vu);
     }
 
     igraph_vector_int_destroy(&cycle);
@@ -39,6 +41,30 @@ void check_girth(const igraph_t *graph, igraph_real_t expected) {
 
 int main(void) {
     igraph_t graph;
+
+    /* Singleton with self-loops */
+    igraph_small(&graph, 1, IGRAPH_UNDIRECTED,
+                 0,0, 0,0, -1);
+    check_girth(&graph, IGRAPH_INFINITY);
+    igraph_destroy(&graph);
+
+    /* Multi-edges and mutual edges do not count as cycles */
+    igraph_small(&graph, 3, IGRAPH_DIRECTED,
+                 0,1, 1,0, 1,2, 1,2, -1);
+    check_girth(&graph, IGRAPH_INFINITY);
+    igraph_destroy(&graph);
+
+    /* Directed acyclic triangle, edge directions are ignored */
+    igraph_small(&graph, 3, IGRAPH_DIRECTED,
+                 0,1, 1,2, 0,2, -1);
+    check_girth(&graph, 3);
+    igraph_destroy(&graph);
+
+    /* Directed 4-cycle with self-loops, multi-edges and mutual edges */
+    igraph_small(&graph, 5, IGRAPH_DIRECTED,
+                 0,0, 0,1, 1,0, 1,2, 1,2, 3,2, 3,0, 3,4, 4,3, 4,4, -1);
+    check_girth(&graph, 4);
+    igraph_destroy(&graph);
 
     /* Disconnected forest */
     igraph_small(&graph, 7, IGRAPH_UNDIRECTED,
@@ -56,6 +82,14 @@ int main(void) {
 
     /* The Petersen graph has girth 5 */
     igraph_famous(&graph, "Petersen");
+    check_girth(&graph, 5);
+    igraph_destroy(&graph);
+
+    /* A shortest cycle that does not contain the first vertices searched:
+     * a 6-cycle and a 5-cycle sharing vertex 3 */
+    igraph_small(&graph, 10, IGRAPH_UNDIRECTED,
+                 0,1, 1,2, 2,3, 3,4, 4,5, 5,0,
+                 3,6, 6,7, 7,8, 8,9, 9,3, -1);
     check_girth(&graph, 5);
     igraph_destroy(&graph);
 

@@ -102,6 +102,11 @@ igraph_error_t igraph_girth(const igraph_t *graph,
      *
      * If a search explores an entire component without finding a cycle, 'level' is
      * not reset, and the remaining vertices of this component are skipped.
+     *
+     * After searching from a vertex, no shorter cycle can pass through it. Later
+     * searches ignore such vertices, which are marked with a 'level' of -1. This
+     * effectively removes them from the graph, and may leave components without
+     * cycles behind.
      */
     for (node = 0; !triangle && node < no_of_nodes; node++) {
 
@@ -136,7 +141,7 @@ igraph_error_t igraph_girth(const igraph_t *graph,
                 igraph_int_t nei = VECTOR(*neis)[i];
                 igraph_int_t neilevel = VECTOR(level)[nei];
                 if (neilevel != 0) {
-                    if (neilevel == actlevel - 1) {
+                    if (neilevel == actlevel - 1 || neilevel == -1) {
                         continue;
                     } else {
                         /* found cycle */
@@ -170,6 +175,7 @@ igraph_error_t igraph_girth(const igraph_t *graph,
                 VECTOR(level)[VECTOR(bfs_queue)[i]] = 0;
             }
         }
+        VECTOR(level)[node] = -1;
         igraph_vector_int_clear(&bfs_queue);
     } /* node */
 
