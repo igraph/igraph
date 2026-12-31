@@ -317,7 +317,8 @@ igraph_error_t igraph_recent_degree_aging_game(igraph_t *graph,
 
         if (i >= time_window) {
             while ((j = igraph_dqueue_int_pop(&history)) != -1) {
-                igraph_int_t age = (i - j) / binwidth;
+                /* Weights used in step i are based on the age at the end of step i-1. */
+                igraph_int_t age = (i - 1 - j) / binwidth;
                 VECTOR(degree)[j] -= 1;
                 IGRAPH_CHECK(igraph_psumtree_update(
                     &sumtree, j,

@@ -88,6 +88,29 @@ int main(void) {
         IGRAPH_ASSERT(fabs((igraph_real_t) count / samples - 1.0 / 9) < 0.02);
     }
 
+    /* Check the age of vertices when their incoming edges leave the time window.
+     * With 3 vertices and 4 aging bins, the bin width is one time step.
+     * When vertex 2 is added, the edge from vertex 1 to vertex 0 has just left
+     * the time window. The weight is 2 l^-2, with l = 2 for vertex 0 and
+     * l = 1 for vertex 1. Thus vertex 2 cites vertex 0 with probability
+     * (2/4) / (2/4 + 2) = 1/5. */
+    {
+        const igraph_int_t samples = 20000;
+        igraph_int_t count = 0;
+        for (igraph_int_t i = 0; i < samples; i++) {
+            igraph_int_t from, to;
+            igraph_recent_degree_aging_game(&g, /*nodes*/ 3, /*edges per step(m)*/ 1, /*outseq*/ NULL,
+                                            /*outpref?*/ false, /*pa_exp*/ 0, /*aging_exp*/ -2, /*aging_bins*/ 4,
+                                            /*time_window*/ 1, /*zero appeal*/ 1, /*directed?*/ IGRAPH_DIRECTED);
+            igraph_edge(&g, 1, &from, &to);
+            if (to == 0) {
+                count++;
+            }
+            igraph_destroy(&g);
+        }
+        IGRAPH_ASSERT(fabs((igraph_real_t) count / samples - 1.0 / 5) < 0.02);
+    }
+
     VERIFY_FINALLY_STACK();
     igraph_set_error_handler(igraph_error_handler_ignore);
 
