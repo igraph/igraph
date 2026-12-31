@@ -117,9 +117,9 @@ IGRAPH_EXPORT igraph_error_t igraph_independence_number(const igraph_t *graph, i
  * igraph_cliques_callback().
  *
  * \param clique The current clique. The clique is owned by the clique search
- *   routine. You do not need to destroy or free it if you do not want to store
- *   it; however, if you want to hold on to it for a longer period of time, you
- *   need to make a copy of it on your own and store the copy itself.
+ *   routine and must not be modified, destroyed or freed. If you want to hold
+ *   on to it after the handler returns, you need to make a copy of it on your
+ *   own and store the copy itself.
  * \param arg This extra argument was passed to \ref
  *   igraph_cliques_callback() when it was called.
  * \return Error code; \c IGRAPH_SUCCESS to continue the search or
