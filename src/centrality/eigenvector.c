@@ -516,11 +516,11 @@ static igraph_error_t igraph_i_eigenvector_centrality_directed(const igraph_t *g
  * \function igraph_eigenvector_centrality
  * \brief Eigenvector centrality of the vertices.
  *
- * Eigenvector centrality is a measure of the importance of a node in a
- * network. It assigns relative scores to all nodes in the network based
- * on the principle that connections from high-scoring nodes contribute
- * more to the score of the node in question than equal connections from
- * low-scoring nodes. Specifically, the eigenvector centrality of each
+ * Eigenvector centrality is a measure of the importance of a vertex in a
+ * network. It assigns relative scores to all vertices in the network based
+ * on the principle that connections from high-scoring vertices contribute
+ * more to the score of the vertex in question than equal connections from
+ * low-scoring vertices. Specifically, the eigenvector centrality of each
  * vertex is proportional to the sum of eigenvector centralities of its
  * neighbors. In practice, the centralities are determined by calculating the
  * eigenvector corresponding to the largest positive eigenvalue of the
@@ -554,6 +554,12 @@ static igraph_error_t igraph_i_eigenvector_centrality_directed(const igraph_t *g
  * be zeros. When zeros are detected, a warning is issued.
  *
  * </para><para>
+ * When working with directed graphs, consider \ref igraph_hub_and_authority_scores()
+ * as well. Hub and authority scores are different measures, based on similar
+ * ideas, and are often a better choice for directed graphs, which are frequently
+ * not strongly connected.
+ *
+ * </para><para>
  * Also note that the adjacency matrix of a directed acyclic graph or the
  * adjacency matrix of an empty graph does not possess positive eigenvalues;
  * therefore the eigenvector centrality is not meaningful for these graphs.
@@ -569,10 +575,6 @@ static igraph_error_t igraph_i_eigenvector_centrality_directed(const igraph_t *g
  * Eigenvector centrality was developed for networks with non-negative edge
  * weights. While igraph does not refuse to carry out the calculation with
  * negative weights, it will issue a warning.
- *
- * </para><para>
- * When working with directed graphs, consider using hub and authority
- * scores instead; see \ref igraph_hub_and_authority_scores().
  *
  * \param graph The input graph. It may be directed.
  * \param vector Pointer to an initialized vector, it will be resized
