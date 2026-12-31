@@ -50,7 +50,8 @@
  * \param outpref Boolean constant, if true the edges originated by a
  *        vertex also count as recent incident edges.
  *        For most applications it is reasonable to set it to false.
- * \param zero_appeal Constant giving the attractiveness of the
+ * \param zero_appeal Constant added to the attractiveness of all vertices.
+ *        When \p power is positive, this is the attractiveness of the
  *        vertices which haven't gained any edge recently.
  * \param directed Boolean constant, whether to generate a directed
  *        graph.
@@ -198,7 +199,10 @@ igraph_error_t igraph_recent_degree_game(igraph_t *graph, igraph_int_t nodes,
  * given by k to the power of \p pa_exp plus \p zero_appeal; the age
  * dependent part is l to the power of \p aging_exp.
  * k is the number of edges gained in the last \p time_window time
- * steps, l is the age of the vertex.
+ * steps, l is the age of the vertex. Ages are computed as in
+ * \ref igraph_barabasi_aging_game(): the age of a newly added vertex
+ * is 1, and it is incremented by 1 after each
+ * <code>floor(nodes / aging_bins) + 1</code> time steps.
  * \param graph Pointer to an uninitialized graph object.
  * \param nodes The number of vertices in the graph.
  * \param m The number of edges to add in each time step. Only used
@@ -213,10 +217,13 @@ igraph_error_t igraph_recent_degree_game(igraph_t *graph, igraph_int_t nodes,
  * \param aging_exp The exponent for the aging, normally it is
  *        negative: old vertices gain edges with less probability.
  * \param aging_bins Integer constant, the number of age bins to use.
+ *        It determines the width of the age bins, see above.
  * \param time_window The time window to use to count the number of
  *        incident edges for the vertices.
- * \param zero_appeal The degree-dependent part of the attractiveness
- *        for zero-degree vertices.
+ * \param zero_appeal Constant added to the degree-dependent part of the
+ *        attractiveness. When \p pa_exp is positive, this is the
+ *        degree-dependent part of the attractiveness for zero-degree
+ *        vertices.
  * \param directed Boolean constant, whether to create a directed
  *        graph.
  * \return Error code.
