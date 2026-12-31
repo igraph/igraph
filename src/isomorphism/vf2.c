@@ -53,6 +53,15 @@
  * responsibility to ensure that neither graph has multi-edges, otherwise the
  * results will be incorrect. Use \ref igraph_has_multiple() to test for them.
  * </para>
+ *
+ * <para>
+ * Non-simple graphs can be handled by first converting them to vertex and edge colored
+ * simple graphs using \ref igraph_simplify_and_colorize(). To test for isomorphism, pass
+ * the resulting colors to the VF2 functions. To search for subgraphs, use compatibility
+ * functions instead, which check that the self-loop and edge multiplicities in the larger
+ * graph are not smaller than those in the smaller graph. Plain color matching would only
+ * find subgraphs with exactly the same multiplicities.
+ * </para>
  */
 
 static igraph_error_t igraph_i_perform_vf2_pre_checks(
