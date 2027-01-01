@@ -438,6 +438,8 @@ int main(void) {
     igraph_t g_full, g_ring, g_er;
     igraph_vs_t vids_all, vids_50, vids_5000, vids_200;
 
+    igraph_rng_seed(igraph_rng_default(), 42);
+
     igraph_vs_all(&vids_all);
     igraph_vs_range(&vids_50, 0, 50);
     igraph_vs_range(&vids_5000, 0, 5000);

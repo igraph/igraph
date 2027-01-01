@@ -24,6 +24,8 @@ int main(void) {
     igraph_real_t cent;
     igraph_arpack_options_t arpack_options;
 
+    igraph_rng_seed(igraph_rng_default(), 42);
+
     igraph_star(&g, 10, IGRAPH_STAR_IN, /*center=*/ 0);
     igraph_centralization_degree(&g,
                                  /*res=*/ NULL,

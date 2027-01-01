@@ -40,6 +40,8 @@ int main(void) {
     igraph_vector_int_t v;
     igraph_t g;
 
+    igraph_rng_seed(igraph_rng_default(), 42);
+
     run_test(10, true, NULL, NULL);
     run_test(10, false, NULL, NULL);
 

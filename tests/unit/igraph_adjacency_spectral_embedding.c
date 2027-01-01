@@ -42,6 +42,8 @@ int main(void) {
     igraph_matrix_t U, V;
     igraph_vector_t cvec;
 
+    igraph_rng_seed(igraph_rng_default(), 42);
+
     igraph_kary_tree(&graph, /*n=*/ 14, /*children=*/ 4, IGRAPH_TREE_OUT);
 
     igraph_matrix_init(&U, 0, 0);

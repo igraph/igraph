@@ -32,6 +32,8 @@ int main(void) {
     igraph_bool_t connected, has_loop, has_multi;
     igraph_int_t i, j, count;
 
+    igraph_rng_seed(igraph_rng_default(), 42);
+
     igraph_vector_int_init(&types, 0);
 
     /* Symmetric preference game */

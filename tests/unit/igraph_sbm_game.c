@@ -55,6 +55,8 @@ int main(void) {
     igraph_matrix_t pref_matrix_0, pref_matrix_1, pref_matrix_2, pref_matrix_3, pref_matrix_3u, pref_matrix_nonsq, pref_matrix_oor, pref_matrix_nsym;
     igraph_vector_int_t block_sizes_0, block_sizes_1, block_sizes_2, block_sizes_3, block_sizes_neg;
 
+    igraph_rng_seed(igraph_rng_default(), 42);
+
     igraph_matrix_init(&pref_matrix_0, 0, 0);
 
     igraph_matrix_init(&pref_matrix_1, 1, 1);

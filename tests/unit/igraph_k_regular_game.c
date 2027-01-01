@@ -29,6 +29,8 @@ int main(void) {
     igraph_vector_int_t deg;
     igraph_bool_t is_simple;
 
+    igraph_rng_seed(igraph_rng_default(), 42);
+
     igraph_set_error_handler(&igraph_error_handler_ignore);
 
     igraph_vector_int_init(&deg, 0);

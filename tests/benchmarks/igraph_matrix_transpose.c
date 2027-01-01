@@ -42,6 +42,7 @@ void bench(int m, int n, int rep) {
 
 int main(void) {
     BENCH_INIT();
+    igraph_rng_seed(igraph_rng_default(), 42);
 
     bench(30, 30, 100000);
     bench(100, 100, 10000);

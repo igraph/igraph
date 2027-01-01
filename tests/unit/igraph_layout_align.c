@@ -89,6 +89,8 @@ void check_align(const igraph_t *graph) {
 int main(void) {
     igraph_t graph;
 
+    igraph_rng_seed(igraph_rng_default(), 42);
+
     printf("Empty\n");
     igraph_empty(&graph, 0, IGRAPH_UNDIRECTED);
     check_align(&graph);

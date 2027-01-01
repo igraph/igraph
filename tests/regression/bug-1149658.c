@@ -28,6 +28,8 @@ int main(void) {
     igraph_t graph;
     igraph_vector_t mod;
 
+    igraph_rng_seed(igraph_rng_default(), 42);
+
     igraph_empty(&graph, 25, IGRAPH_UNDIRECTED);
     igraph_vector_init(&mod, 0);
     igraph_community_multilevel(&graph, /*weights=*/ 0, /*resolution=*/ 1,
