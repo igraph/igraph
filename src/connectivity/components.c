@@ -301,6 +301,7 @@ static igraph_error_t igraph_i_connected_components_strong(
     IGRAPH_CHECK(igraph_eit_create(graph, igraph_ess_all(IGRAPH_EDGEORDER_FROM), &eit));
     IGRAPH_FINALLY(igraph_eit_destroy, &eit);
     for (igraph_int_t i = 0; !IGRAPH_EIT_END(eit); IGRAPH_EIT_NEXT(eit), i++) {
+        IGRAPH_ALLOW_INTERRUPTION_LIMITED(iter, 100000);
         VECTOR(targets)[i] = IGRAPH_TO(graph, IGRAPH_EIT_GET(eit));
     }
     igraph_eit_destroy(&eit);
