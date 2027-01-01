@@ -85,6 +85,13 @@ int main(void) {
     IGRAPH_ASSERT(igraph_ecount(&graph) == 2);
     igraph_destroy(&graph);
 
+    /* Used to be read as the shape and a custom attribute, without a warning. */
+    read_with_number(&graph, igraph_read_graph_pajek, "*Vertices 1\n1 \"a\" %s 1. 0.5\n", ".5");
+    IGRAPH_ASSERT(VAN(&graph, "x", 0) == 0.5);
+    IGRAPH_ASSERT(VAN(&graph, "y", 0) == 1);
+    IGRAPH_ASSERT(VAN(&graph, "z", 0) == 0.5);
+    igraph_destroy(&graph);
+
     VERIFY_FINALLY_STACK();
 
     return 0;
