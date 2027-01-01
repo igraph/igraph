@@ -73,6 +73,13 @@ digit       [0-9]
 whitespace  [ \t\v\f]
 newline     [\r\n]
 
+/* Real numbers. Accepts 12, 12.5, 12. and .5, but not a lone decimal point.
+ * Keep these definitions the same in the GML, Pajek and DL lexers. */
+sign     [+-]
+decimal  {digit}+|{digit}+\.{digit}*|\.{digit}+
+exponent [eE]{sign}?{digit}+
+real     {sign}?{decimal}{exponent}?
+
 /* Use to parse inf/nan as number only when expecting a value, i.e. after a keyword.
  * Otherwise they are parsed as a keyword. */
 %s VALUE
@@ -83,7 +90,7 @@ newline     [\r\n]
 
 \"[^\0\"]*\"            { BEGIN(INITIAL); return STRING; }
 <VALUE>(\+|\-)?((?i:nan)|(?i:inf)) { BEGIN(INITIAL); return NUM; }
-(\+|\-)?{digit}+(\.{digit}+)?([eE](\+|\-)?{digit}+)? { BEGIN(INITIAL); return NUM; }
+{real} { BEGIN(INITIAL); return NUM; }
 [a-zA-Z_][a-zA-Z_0-9]*  { BEGIN(VALUE); return KEYWORD; }
 \[                      {
                           BEGIN(INITIAL);

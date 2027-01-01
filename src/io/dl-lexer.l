@@ -75,6 +75,13 @@
 digit      [0-9]
 whitespace [ \t\v\f]
 
+/* Real numbers. Accepts 12, 12.5, 12. and .5, but not a lone decimal point.
+ * Keep these definitions the same in the GML, Pajek and DL lexers. */
+sign     [+-]
+decimal  {digit}+|{digit}+\.{digit}*|\.{digit}+
+exponent [eE]{sign}?{digit}+
+real     {sign}?{decimal}{exponent}?
+
 %x LABELM FULLMATRIX EDGELIST NODELIST
 
 %%
@@ -113,7 +120,7 @@ format{whitespace}*[=]{whitespace}*nodelist1{whitespace}* {
 <FULLMATRIX>[^ \t\n\r\v\f\0,]+            { return LABEL; }
 <FULLMATRIX>{whitespace}                  { }
 
-<EDGELIST>(\+|\-)?{digit}+(\.{digit}+)?([eE](\+|\-)?{digit}+)?  { return NUM; }
+<EDGELIST>{real}  { return NUM; }
 <EDGELIST>[^ \t\n\r\v\f\0,]+                                 { return LABEL; }
 <EDGELIST>{whitespace}*                                    { }
 
