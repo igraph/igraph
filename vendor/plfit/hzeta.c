@@ -410,22 +410,13 @@ extern
 double hsl_sf_hzeta_deriv2(const double s, const double q) {
 	HSL_SF_EVAL_RESULT(hsl_sf_hzeta_deriv2_e(s,q,&result)); }
 
-static inline
-double hsl_sf_hZeta0_zed(const double s, const double q) {
-#if 1
-	const long double ld_q=(long double)(q);
-	const long double ld_s=(long double)(s);
-	const long double ld_log1prq=log1pl(1.0L/ld_q);
-	const long double ld_epsilon=expm1l(-ld_s*ld_log1prq);
-	const long double ld_z=ld_s+(ld_q+0.5L*ld_s+0.5L)*ld_epsilon;
-	const double z=(double)(ld_z);
-#else
-	double z=s+(q+0.5*s+0.5)*expm1(-s*log1p(1.0/q));
-#endif
-	return (z); }
-
 // Z_{0}(s,a) = a^s \left(\frac{1}{2}+\frac{a}{s-1}\right)^{-1} \zeta(s,a) - 1
 // Z_{0}(s,a) = O\left(\frac{(s-1)s}{6a^{2}}\right)
+//
+// Callers only use 1+Z_{0}, so it is sufficient to compute Z_{0} to a small absolute error.
+// Therefore, when shifting a, the leading terms of the zeta series are summed directly.
+// For a >= 1 they are all positive, so there is no cancellation, except when subtracting 1,
+// which does not increase the absolute error. The same applies to Z_{1} below.
 static
 int hsl_sf_hZeta0(const double s, const double q, double * value, double * abserror) {
 	const double criterion=ceil(10.0*s-q);
@@ -436,7 +427,7 @@ int hsl_sf_hZeta0(const double s, const double q, double * value, double * abser
 	const double inv_qshift=1.0/qshift;
 	const double sqr_inv_qshift=inv_qshift*inv_qshift;
 	const double sm1=s-1.0;
-	double terms[HSL_SF_LNHZETA_EULERMACLAURIN_SERIES_SHIFT_MAX+HSL_SF_HZETA_EULERMACLAURIN_SERIES_ORDER+1]={NAN};
+	double terms[HSL_SF_LNHZETA_EULERMACLAURIN_SERIES_SHIFT_MAX+HSL_SF_HZETA_EULERMACLAURIN_SERIES_ORDER+2]={NAN};
 	double delta=NAN;
 	double tscp=s;
 	double scp=s*sm1;
@@ -453,13 +444,15 @@ int hsl_sf_hZeta0(const double s, const double q, double * value, double * abser
 		const double qphsm1=q+hsm1;
 		const double inv_qphsm1=1.0/qphsm1;
 		const double qshiftphsm1=qshift+hsm1;
-		double qs=q;
 		double a=1.0;
+		ans+=(terms[n++]=-1.0);
 		for(j=0;j<shift;) {
-			ans+=(terms[n++]=a*hsl_sf_hZeta0_zed(s,qs++)*inv_qphsm1);
+			ans+=(terms[n++]=a*sm1*inv_qphsm1);
 			a=exp(-s*log1p((++j)*inv_q));
 			}
-		pcp*=a*qshiftphsm1*inv_qphsm1;
+		a*=qshiftphsm1*inv_qphsm1;
+		ans+=(terms[n++]=a);
+		pcp*=a;
 		}
 	ratio=scp*pcp;
 	ans+=terms[n++]=ratio/6.0;
@@ -474,7 +467,7 @@ int hsl_sf_hZeta0(const double s, const double q, double * value, double * abser
 		scp*=++tscp;
 		pcp*=sqr_inv_qshift;
 		ratio=scp*pcp;
-		if ((fabs(delta/ans)) < (0.5*GSL_DBL_EPSILON)) break;
+		if (fabs(delta) < (0.5*GSL_DBL_EPSILON)) break;
 		}
 	if (HSL_SF_HZETA_EULERMACLAURIN_SERIES_ORDER<j) PLFIT_ERROR("maximum iterations exceeded",PLFIT_EMAXITER);
 
@@ -482,35 +475,9 @@ int hsl_sf_hZeta0(const double s, const double q, double * value, double * abser
 	mjr=hsl_sf_hzeta_eulermaclaurin_series_majorantratios[j]*ratio;
 
 	*value=ans;
-	*abserror=2.0*((shift+1)*GSL_DBL_EPSILON*fabs(ans)+mjr);
+	*abserror=2.0*((shift+1)*GSL_DBL_EPSILON*(1.0+fabs(ans))+mjr);
 
 	return (PLFIT_SUCCESS); }
-
-static inline
-double hsl_sf_hZeta1_zed(const double s, const double q) {
-#if 1
-	const long double ld_q=(long double)(q);
-	const long double ld_s=(long double)(s);
-	const long double ld_sm1=ld_s-1.0L;
-	const long double ld_logq=logl(ld_q);
-	const long double ld_log1prq=log1pl(1.0L/ld_q);
-	const long double ld_inv_logq=1.0L/ld_logq;
-	const long double ld_logratiom1=ld_log1prq*ld_inv_logq;
-	const long double ld_powratiom1=expm1l(-ld_s*ld_log1prq);
-	const long double ld_varepsilon=expm1l(-ld_sm1*ld_log1prq);
-	const long double ld_epsilon=ld_logratiom1+ld_powratiom1+ld_logratiom1*ld_powratiom1;
-	const long double ld_z=ld_s+(ld_q+0.5L*ld_s+0.5L)*ld_epsilon+ld_q/ld_sm1*ld_inv_logq*ld_varepsilon;
-	const double z=(double)(ld_z);
-#else
-	const double sm1=s-1.0;
-	const double inv_ln_q=1.0/log(q);
-	const double log1prq=log1p(1.0/q);
-	const double logratiom1=log1prq*inv_ln_q;
-	const double powratiom1=expm1(-s*log1prq);
-	const double epsilon=logratiom1+powratiom1+logratiom1*powratiom1;
-	const double z=s+(q+0.5*s+0.5)*epsilon+q/sm1*inv_ln_q*expm1(-sm1*log1prq);
-#endif
-	return (z); }
 
 // Z_{1}(s,a) = -\frac{a^s}{\ln(a)} \left(\frac{1}{2}+\frac{a}{s-1}\,\left[1+\frac{1}{(s-1)\,\ln(a)}\right]\right)^{-1} \zeta^{\prime}(s,a) - 1
 // Z_{1}(s,a) = O\left(\frac{(s-1)s}{6a^{2}}\right)
@@ -532,7 +499,7 @@ int hsl_sf_hZeta1(const double s, const double q, const double ln_q, double * va
 	const double qshift_over_ln_qshift=qshift*inv_ln_qshift;
 	const double qphsm1=q+hsm1;
 	const double qshiftphsm1=qshift+hsm1;
-	double terms[HSL_SF_LNHZETA_EULERMACLAURIN_SERIES_SHIFT_MAX+HSL_SF_HZETA_EULERMACLAURIN_SERIES_ORDER+1]={NAN};
+	double terms[HSL_SF_LNHZETA_EULERMACLAURIN_SERIES_SHIFT_MAX+HSL_SF_HZETA_EULERMACLAURIN_SERIES_ORDER+2]={NAN};
 	double delta=NAN;
 	double tscp=s;
 	double scp=s*sm1;
@@ -554,11 +521,14 @@ int hsl_sf_hZeta1(const double s, const double q, const double ln_q, double * va
 		const double qshiftwshiftphsm1=qshift*wshift+hsm1;
 		double qs=q;
 		double a=1.0;
+		ans+=(terms[n++]=-1.0);
 		for(j=0;j<shift;) {
-			ans+=(terms[n++]=a*hsl_sf_hZeta1_zed(s,qs++)*inv_qwphsm1);
-			a=log(qs)*inv_ln_q*exp(-s*log1p((++j)*inv_q));
+			ans+=(terms[n++]=a*sm1*inv_qwphsm1);
+			a=log(++qs)*inv_ln_q*exp(-s*log1p((++j)*inv_q));
 			}
-		pcp*=a*qshiftwshiftphsm1*inv_qwphsm1;
+		a*=qshiftwshiftphsm1*inv_qwphsm1;
+		ans+=(terms[n++]=a);
+		pcp*=a;
 		}
 	ratio=scp*pcp*lcp;
 	ans+=terms[n++]=ratio/12.0;
@@ -573,7 +543,7 @@ int hsl_sf_hZeta1(const double s, const double q, const double ln_q, double * va
 		scp*=++tscp; lcp-=inv_ln_qshift/tscp;
 		pcp*=sqr_inv_qshift;
 		ratio=scp*pcp*lcp;
-		if ((fabs(delta/ans)) < (0.5*GSL_DBL_EPSILON)) break;
+		if (fabs(delta) < (0.5*GSL_DBL_EPSILON)) break;
 		}
 	if (HSL_SF_HZETA_EULERMACLAURIN_SERIES_ORDER<j) PLFIT_ERROR("maximum iterations exceeded",PLFIT_EMAXITER);
 
@@ -581,7 +551,7 @@ int hsl_sf_hZeta1(const double s, const double q, const double ln_q, double * va
 	mjr=hsl_sf_hzeta_eulermaclaurin_series_majorantratios[j]*ratio;
 
 	*value=ans;
-	*abserror=2.0*((shift+1)*GSL_DBL_EPSILON*fabs(ans)+mjr);
+	*abserror=2.0*((shift+1)*GSL_DBL_EPSILON*(1.0+fabs(ans))+mjr);
 
 	if (coeff1) *coeff1=1.0+q_over_ln_q/qphsm1/sm1;
 
