@@ -1657,7 +1657,13 @@ igraph_error_t igraph_read_graph_graphml(igraph_t *graph, FILE *instream, igraph
     /* Did we actually manage to reach the graph to be parsed, given its index?
      * If not, that's an error as well. */
     if (state.index >= 0) {
-        IGRAPH_ERROR("Graph index was too large.", IGRAPH_EINVAL);
+        /* state.index was decremented once for each graph in the file */
+        const igraph_int_t graph_count = index - state.index;
+        if (graph_count == 0) {
+            IGRAPH_ERROR("The GraphML file does not contain any graphs.", IGRAPH_EINVAL);
+        }
+        IGRAPH_ERRORF("Graph index is too large. The GraphML file contains only %" IGRAPH_PRId " graph%s.",
+                      IGRAPH_EINVAL, graph_count, graph_count == 1 ? "" : "s");
     }
 
     /* Okay, everything seems good. We can now take the parser state and
