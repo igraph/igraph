@@ -76,6 +76,13 @@
 whitespace [ \t]
 digit [0-9]
 
+/* Real numbers. Accepts 12, 12.5, 12. and .5, but not a lone decimal point.
+ * Keep these definitions the same in the GML, Pajek and DL lexers. */
+sign     [+-]
+decimal  {digit}+|{digit}+\.{digit}*|\.{digit}+
+exponent [eE]{sign}?{digit}+
+real     {sign}?{decimal}{exponent}?
+
 /* Any use of {newline} below must use yy_set_bol(true) in order to mark the character
    following a single \r as the first on a new line, and allow the ^ pattern to match.
    This pattern must match single newlines only, in order to follow Pajek's "no newline
@@ -133,7 +140,7 @@ any         {any_no_star}|\*
  /* Newlines not allowed in strings. */
 \"[^\"\0\n\r]*\"   { return QSTR; }
 
-(\+|\-)?{digit}+(\.{digit}+)?([eE](\+|\-)?{digit}+)? { return NUM; }
+{real} { return NUM; }
 
 <vert>{
  /* http://mrvar.fdv.uni-lj.si/pajek/DrawEPS.htm */

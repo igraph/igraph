@@ -548,6 +548,7 @@ add_legacy_tests(
   igraph_read_graph_graphdb
   igraph_read_graph_dl
   igraph_read_graph_graphml
+  igraph_read_graph_number_formats
   igraph_write_graph_leda
   igraph_write_graph_dimacs_flow
   igraph_write_graph_dot
