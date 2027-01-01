@@ -31,6 +31,10 @@
 - In `interfaces/functions.yaml`, the defaults of `igraph_layout_lgl()` that depend on the graph are now the symbolic constants `LGL_MAXDELTA`, `LGL_AREA`, `LGL_REPULSERAD` and `LGL_CELLSIZE`. Interface generators must define these, using the values recommended in the documentation. The previous default of `cellsize` was incorrect, and made the function much slower.
 - In `interfaces/functions.yaml`, the `lambda` and `modularity` parameters of `igraph_community_spinglass()` were renamed to `gamma_minus` and `quality`, to match the C function.
 
+### Removed
+
+- The `STR()` macro, deprecated since 0.10.9, was removed. Use `igraph_strvector_get()` instead: replace `STR(sv, i)` with `igraph_strvector_get(&sv, i)`.
+
 ### Fixed
 
 #### Incorrect results
