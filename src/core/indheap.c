@@ -820,6 +820,15 @@ void igraph_2wheap_destroy(igraph_2wheap_t *h) {
 
 /**
  * Clears a two-way heap, i.e. removes all the elements from the heap.
+ *
+ * This function takes time proportional to the maximum size of the heap, even
+ * if the heap is empty. When reusing a heap many times, e.g. for a search from
+ * each vertex, avoid calling it if possible. A heap that was emptied using only
+ * \ref igraph_2wheap_delete_max() or \ref igraph_2wheap_delete_max_index() can
+ * be reused without clearing it. This is not the case after
+ * \ref igraph_2wheap_deactivate_max(), which keeps elements marked until the
+ * heap is cleared, so that a search can recognize those it has already
+ * processed. \ref igraph_2wheap_empty() does not detect such leftover marks.
  */
 void igraph_2wheap_clear(igraph_2wheap_t *h) {
     igraph_vector_clear(&h->data);

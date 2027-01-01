@@ -191,7 +191,9 @@ static igraph_error_t igraph_i_closeness_cutoff_weighted(const igraph_t *graph,
     for (i = 0; !IGRAPH_VIT_END(vit); IGRAPH_VIT_NEXT(vit), i++) {
 
         igraph_int_t source = IGRAPH_VIT_GET(vit);
-        igraph_2wheap_clear(&Q);
+
+        /* The heap is reused without clearing it, see igraph_2wheap_clear(). */
+        IGRAPH_ASSERT(igraph_2wheap_empty(&Q));
         igraph_2wheap_push_with_index(&Q, source, -1.0); /* reserved */
         VECTOR(which)[source] = i + 1;
         VECTOR(dist)[source] = 1.0;     /* actual distance is zero but we need to store distance + 1 */
@@ -607,7 +609,9 @@ static igraph_error_t igraph_i_harmonic_centrality_weighted(const igraph_t *grap
     for (i = 0; !IGRAPH_VIT_END(vit); IGRAPH_VIT_NEXT(vit), i++) {
 
         igraph_int_t source = IGRAPH_VIT_GET(vit);
-        igraph_2wheap_clear(&Q);
+
+        /* The heap is reused without clearing it, see igraph_2wheap_clear(). */
+        IGRAPH_ASSERT(igraph_2wheap_empty(&Q));
         igraph_2wheap_push_with_index(&Q, source, -1.0); /* reserved */
         VECTOR(which)[source] = i + 1;
         VECTOR(dist)[source] = 1.0;     /* actual distance is zero but we need to store distance + 1 */
