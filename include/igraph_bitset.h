@@ -65,6 +65,10 @@ IGRAPH_BEGIN_C_DECLS
  */
 #define IGRAPH_BIT_MASK(i) ((igraph_uint_t)(1) << ((igraph_uint_t)(i) % IGRAPH_INTEGER_SIZE))
 
+/* IGRAPH_BIT_SLOT() converts the index to unsigned so that the division compiles
+ * to a shift. With a signed index, compilers must handle negative values, which
+ * adds extra instructions or even an integer division instruction (GCC with -Os). */
+
 /**
  * \ingroup bitset
  * \define IGRAPH_BIT_SLOT
@@ -84,9 +88,6 @@ IGRAPH_BEGIN_C_DECLS
  *
  * Time complexity: O(1).
  */
-/* The index is converted to unsigned so that the division compiles to a shift.
- * With a signed index, compilers must handle negative values, which adds extra
- * instructions or even an integer division instruction (GCC with -Os). */
 #define IGRAPH_BIT_SLOT(i) ((igraph_int_t)((igraph_uint_t)(i) / IGRAPH_INTEGER_SIZE))
 
 /**
