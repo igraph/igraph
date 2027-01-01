@@ -37,17 +37,22 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     }
 
     // Do the fuzzing
-    igraph_t g;
-    if (igraph_read_graph_graphml(&g, ifile, 0) == IGRAPH_SUCCESS) {
+    // Read the first two graphs. Reading the second one also tests skipping a graph.
+    for (igraph_int_t index = 0; index < 2; index++) {
+        igraph_t g;
 
-        FILE *ofile = fopen("/dev/null", "w");
-        if (ofile) {
-            igraph_write_graph_graphml(&g, ofile, true);
-            fclose(ofile);
+        rewind(ifile);
+        if (igraph_read_graph_graphml(&g, ifile, index) == IGRAPH_SUCCESS) {
+
+            FILE *ofile = fopen("/dev/null", "w");
+            if (ofile) {
+                igraph_write_graph_graphml(&g, ofile, true);
+                fclose(ofile);
+            }
+
+            // Clean up
+            igraph_destroy(&g);
         }
-
-        // Clean up
-        igraph_destroy(&g);
     }
 
     // no need to call igraph_destroy() if igraph_read_graph_graphml() returns an
