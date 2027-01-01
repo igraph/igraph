@@ -226,6 +226,7 @@ add_library(
   layout/large_graph.c
   layout/layout_bipartite.c
   layout/layout_grid.c
+  layout/layout_lattice.c
   layout/layout_random.c
   layout/mds.c
   layout/merge_dla.c
