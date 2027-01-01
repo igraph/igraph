@@ -64,6 +64,7 @@ zip $OUT/read_graphdb_seed_corpus.zip \
 zip $OUT/read_graphml_seed_corpus.zip \
         $SRC/igraph/examples/simple/*.graphml \
         $SRC/igraph/tests/unit/*.graphml \
+        $SRC/igraph/tests/unit/graphml-*.xml \
         $SRC/igraph/tests/regression/*.graphml \
         $SRC/igraph/fuzzing/test_inputs/*.graphml
 
@@ -87,6 +88,7 @@ zip $OUT/write_all_gml_seed_corpus.zip \
 zip $OUT/write_all_graphml_seed_corpus.zip \
         $SRC/igraph/examples/simple/*.graphml \
         $SRC/igraph/tests/unit/*.graphml \
+        $SRC/igraph/tests/unit/graphml-*.xml \
         $SRC/igraph/tests/regression/*.graphml \
         $SRC/igraph/fuzzing/test_inputs/*.graphml
 
