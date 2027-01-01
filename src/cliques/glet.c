@@ -600,7 +600,9 @@ igraph_error_t igraph_graphlets_candidate_basis(const igraph_t *graph,
     igraph_vector_int_list_clear(cliques);
     igraph_vector_clear(thresholds);
 
-    minthr = igraph_vector_min(weights);
+    /* igraph_vector_min() does not support empty vectors. With no edges,
+     * the threshold has no effect. */
+    minthr = no_of_edges > 0 ? igraph_vector_min(weights) : 0;
 
     IGRAPH_CHECK(igraph_vector_int_init_range(&ids, 0, no_of_nodes));
     IGRAPH_FINALLY(igraph_vector_int_destroy, &ids);
