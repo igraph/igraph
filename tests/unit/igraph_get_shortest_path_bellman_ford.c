@@ -46,6 +46,29 @@ int main(void) {
 
     VERIFY_FINALLY_STACK();
 
+    /* Weights of negative infinity used to cause an infinite loop. */
+    {
+        igraph_vector_t weights;
+        igraph_matrix_t res;
+
+        igraph_small(&g, 3, IGRAPH_UNDIRECTED, 0,1, 1,2, -1);
+        igraph_vector_init_real(&weights, 2, -IGRAPH_INFINITY, 1.0);
+        igraph_matrix_init(&res, 0, 0);
+
+        CHECK_ERROR(
+            igraph_get_shortest_path_bellman_ford(&g, &vertices, &edges, 0, 2, &weights, IGRAPH_OUT),
+            IGRAPH_EINVAL);
+        CHECK_ERROR(
+            igraph_distances_bellman_ford(&g, &res, igraph_vss_all(), igraph_vss_all(), &weights, IGRAPH_OUT),
+            IGRAPH_EINVAL);
+
+        igraph_matrix_destroy(&res);
+        igraph_vector_destroy(&weights);
+        igraph_destroy(&g);
+    }
+
+    VERIFY_FINALLY_STACK();
+
     printf("Check error when passing null graph.\n");
     igraph_empty(&g, 0, IGRAPH_UNDIRECTED);
     CHECK_ERROR(
