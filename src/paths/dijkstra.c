@@ -53,7 +53,7 @@ igraph_error_t igraph_i_validate_distance_weights(
                 *negative_weights = true;
             }
             if (isnan(min)) {
-                IGRAPH_ERROR("Edge weights must not contain NaN values.", IGRAPH_EINVAL);
+                IGRAPH_ERROR("Edge weights must not be NaN for shortest path calculations.", IGRAPH_EINVAL);
             }
             if (min == -IGRAPH_INFINITY) {
                 IGRAPH_ERROR("Edge weights must not be negative infinity for shortest path calculations.", IGRAPH_EINVAL);
