@@ -97,7 +97,9 @@ int main(void) {
      * separately from other selectors. */
     igraph_rng_seed(igraph_rng_default(), 42);
     for (igraph_int_t i = 0; i < 100; i++) {
-        igraph_erdos_renyi_game_gnm(&graph, RNG_INTEGER(1, 5), RNG_INTEGER(0, 12),
+        const igraph_int_t vcount = RNG_INTEGER(1, 5);
+        const igraph_int_t ecount = RNG_INTEGER(0, 12);
+        igraph_erdos_renyi_game_gnm(&graph, vcount, ecount,
                                     /* directed */ i % 2 == 0,
                                     IGRAPH_LOOPS_SW | IGRAPH_MULTI_SW, IGRAPH_EDGE_UNLABELED);
         check_brute_force(&graph, igraph_ess_all(IGRAPH_EDGEORDER_ID));

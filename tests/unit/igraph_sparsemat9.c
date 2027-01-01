@@ -40,14 +40,20 @@ int main(void) {
 
     igraph_sparsemat_init(&sA, DIM1, DIM2, 20);
     for (i = 0; i < 10; i++) {
-        igraph_sparsemat_entry(&sA, INT(DIM1 - 1), INT(DIM2 - 1), REAL());
+        const igraph_int_t row = INT(DIM1 - 1);
+        const igraph_int_t col = INT(DIM2 - 1);
+        const igraph_real_t value = REAL();
+        igraph_sparsemat_entry(&sA, row, col, value);
     }
     igraph_sparsemat_compress(&sA, &sB);
     igraph_sparsemat_destroy(&sA);
 
     igraph_sparsemat_init(&sA, DIM2, DIM3, 20);
     for (i = 0; i < 10; i++) {
-        igraph_sparsemat_entry(&sA, INT(DIM2 - 1), INT(DIM3 - 1), REAL());
+        const igraph_int_t row = INT(DIM2 - 1);
+        const igraph_int_t col = INT(DIM3 - 1);
+        const igraph_real_t value = REAL();
+        igraph_sparsemat_entry(&sA, row, col, value);
     }
     igraph_sparsemat_compress(&sA, &sC);
     igraph_sparsemat_destroy(&sA);

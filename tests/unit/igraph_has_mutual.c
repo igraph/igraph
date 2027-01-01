@@ -84,7 +84,9 @@ int main(void) {
     igraph_vector_bool_init(&mutual_all, 0);
     igraph_rng_seed(igraph_rng_default(), 42);
     for (igraph_int_t i = 0; i < 200; i++) {
-        igraph_erdos_renyi_game_gnm(&graph, RNG_INTEGER(1, 8), RNG_INTEGER(0, 8), IGRAPH_DIRECTED,
+        const igraph_int_t vcount = RNG_INTEGER(1, 8);
+        const igraph_int_t ecount = RNG_INTEGER(0, 8);
+        igraph_erdos_renyi_game_gnm(&graph, vcount, ecount, IGRAPH_DIRECTED,
                                     IGRAPH_LOOPS_SW | IGRAPH_MULTI_SW, IGRAPH_EDGE_UNLABELED);
         for (igraph_int_t j = 0; j < 4; j++) {
             /* Try each value of 'loops' first, so that both cases are tested
