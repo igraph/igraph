@@ -35,3 +35,24 @@ edges: {
 }
 "A" "B" "C" 
 
+Numbers as embedded labels, edge list:
+directed: true
+vcount: 4
+edges: {
+0 1
+1 2
+2 3
+}
+"1" "2" "2.5" "-1" 
+0.5 3 NaN 
+
+Numbers as embedded labels, node list:
+directed: true
+vcount: 3
+edges: {
+0 1
+0 2
+2 0
+}
+"10" "20" "foo" 
+

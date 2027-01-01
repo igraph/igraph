@@ -78,6 +78,12 @@ int main(void) {
     printf("Labels with surrounding whitespace:\n");
     print_dl_string("dl n=3\nformat = fullmatrix\nlabels:\nA , B\t\nC \ndata:\n0 1 0\n0 0 1\n1 0 0\n");
 
+    printf("Numbers as embedded labels, edge list:\n");
+    print_dl_string("dl n=4\nformat = edgelist1\nlabels embedded:\ndata:\n1 2 0.5\n2 2.5 3\n2.5 -1\n");
+
+    printf("Numbers as embedded labels, node list:\n");
+    print_dl_string("dl n=3\nformat = nodelist1\nlabels embedded:\ndata:\n10 20 foo\nfoo 10\n");
+
     /* Vertex count missing */
     CHECK_ERROR(read_dl_string(&graph, "dl\nformat = edgelist1\ndata:\n1 2\n"), IGRAPH_PARSEERROR);
 
