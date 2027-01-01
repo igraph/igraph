@@ -25,8 +25,6 @@
 #define DIM1 10
 #define DIM2 5
 
-#define RANDINT(a) (igraph_rng_get_integer(igraph_rng_default(), 0, (a)))
-
 int main(void) {
     igraph_matrix_t mat;
     igraph_sparsemat_t spmat, spmat2;
@@ -41,8 +39,8 @@ int main(void) {
     igraph_sparsemat_entry(&spmat, 1, 2, -1.0);
     igraph_sparsemat_entry(&spmat, 3, 2, 10.0);
     for (int i = 0; i < 10; i++) {
-        const igraph_int_t row = RANDINT(DIM1 - 1);
-        const igraph_int_t col = RANDINT(DIM2 - 1);
+        const igraph_int_t row = RNG_INTEGER(0, DIM1 - 1);
+        const igraph_int_t col = RNG_INTEGER(0, DIM2 - 1);
         igraph_sparsemat_entry(&spmat, row, col, 1.0);
     }
     igraph_sparsemat_entry(&spmat, 1, 2, -1.0);

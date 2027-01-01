@@ -141,7 +141,7 @@ void remove_some_edges(igraph_t* graph, igraph_real_t prob) {
 
     n = igraph_ecount(graph);
     for (i = 0; i < n; i++) {
-        if (igraph_rng_get_unif01(igraph_rng_default()) < prob) {
+        if (RNG_UNIF01() < prob) {
             igraph_vector_int_push_back(&to_remove, i);
         }
     }

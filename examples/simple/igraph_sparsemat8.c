@@ -25,8 +25,6 @@
 #define DIM1 10
 #define DIM2 5
 
-#define INT(a) (igraph_rng_get_integer(igraph_rng_default(), 0, (a)))
-
 int main(void) {
     igraph_matrix_t mat, mat2;
     igraph_sparsemat_t spmat, spmat2;
@@ -42,8 +40,8 @@ int main(void) {
 
     igraph_sparsemat_init(&spmat, DIM1, DIM2, 20);
     for (i = 0; i < 10; i++) {
-        const igraph_int_t row = INT(DIM1 - 1);
-        const igraph_int_t col = INT(DIM2 - 1);
+        const igraph_int_t row = RNG_INTEGER(0, DIM1 - 1);
+        const igraph_int_t col = RNG_INTEGER(0, DIM2 - 1);
         igraph_sparsemat_entry(&spmat, row, col, 1.0);
     }
     igraph_sparsemat_init_copy(&spmat2, &spmat);
@@ -78,8 +76,8 @@ int main(void) {
 
     igraph_sparsemat_init(&spmat, DIM1, DIM2, 20);
     for (i = 0; i < 10; i++) {
-        const igraph_int_t row = INT(DIM1 - 1);
-        const igraph_int_t col = INT(DIM2 - 1);
+        const igraph_int_t row = RNG_INTEGER(0, DIM1 - 1);
+        const igraph_int_t col = RNG_INTEGER(0, DIM2 - 1);
         igraph_sparsemat_entry(&spmat, row, col, 1.0);
     }
     igraph_sparsemat_compress(&spmat, &spmat2);
@@ -121,8 +119,8 @@ int main(void) {
     igraph_sparsemat_entry(&spmat, 1, 2, 1.0);
     igraph_sparsemat_entry(&spmat, 1, 3, 1e-12);
     for (i = 0; i < 10; i++) {
-        const igraph_int_t row = INT(DIM1 - 1);
-        const igraph_int_t col = INT(DIM2 - 1);
+        const igraph_int_t row = RNG_INTEGER(0, DIM1 - 1);
+        const igraph_int_t col = RNG_INTEGER(0, DIM2 - 1);
         igraph_sparsemat_entry(&spmat, row, col, 1.0);
     }
     igraph_sparsemat_compress(&spmat, &spmat2);
@@ -166,8 +164,8 @@ int main(void) {
 
     igraph_sparsemat_init(&spmat, DIM1, DIM2, 20);
     for (i = 0; i < 10; i++) {
-        const igraph_int_t row = INT(DIM1 - 1);
-        const igraph_int_t col = INT(DIM2 - 1);
+        const igraph_int_t row = RNG_INTEGER(0, DIM1 - 1);
+        const igraph_int_t col = RNG_INTEGER(0, DIM2 - 1);
         igraph_sparsemat_entry(&spmat, row, col, 1.0);
     }
     igraph_sparsemat_compress(&spmat, &spmat2);
@@ -193,8 +191,8 @@ int main(void) {
 
     igraph_sparsemat_init(&spmat, DIM1, DIM2, 20);
     for (i = 0; i < 10; i++) {
-        const igraph_int_t row = INT(DIM1 - 1);
-        const igraph_int_t col = INT(DIM2 - 1);
+        const igraph_int_t row = RNG_INTEGER(0, DIM1 - 1);
+        const igraph_int_t col = RNG_INTEGER(0, DIM2 - 1);
         igraph_sparsemat_entry(&spmat, row, col, 1.0);
     }
     igraph_sparsemat_compress(&spmat, &spmat2);

@@ -41,7 +41,7 @@ igraph_bool_t has_multiple(const igraph_t *graph) {
     } while (0)
 
 #define SEED() do {                         \
-        seed=igraph_rng_get_integer(igraph_rng_default(), 1, 10000);        \
+        seed=RNG_INTEGER(1, 10000);                                         \
         igraph_rng_seed(igraph_rng_default(), seed);                \
     } while (0)
 

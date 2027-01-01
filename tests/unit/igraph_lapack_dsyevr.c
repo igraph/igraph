@@ -81,8 +81,7 @@ int main(void) {
 
     for (i = 0; i < DIM; i++) {
         for (j = i; j < DIM; j++) {
-            MATRIX(A, i, j) = MATRIX(A, j, i) =
-                                  igraph_rng_get_integer(igraph_rng_default(), 1, 10);
+            MATRIX(A, i, j) = MATRIX(A, j, i) = RNG_INTEGER(1, 10);
         }
     }
 

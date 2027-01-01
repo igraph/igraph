@@ -37,9 +37,9 @@ int main(void) {
 
     igraph_matrix_init(&mat, NROW, NCOL);
     for (igraph_int_t i = 0; i < NUM_NONZEROS; i++) {
-        igraph_int_t r = igraph_rng_get_integer(igraph_rng_default(), 0, NROW - 1);
-        igraph_int_t c = igraph_rng_get_integer(igraph_rng_default(), 0, NCOL - 1);
-        igraph_real_t val = igraph_rng_get_integer(igraph_rng_default(), 1, 10);
+        igraph_int_t r = RNG_INTEGER(0, NROW - 1);
+        igraph_int_t c = RNG_INTEGER(0, NCOL - 1);
+        igraph_real_t val = RNG_INTEGER(1, 10);
         MATRIX(mat, r, c) = val;
     }
 

@@ -96,9 +96,9 @@ int main(void) {
     igraph_matrix_init(&RHS, DIM, 1);
     for (i = 0; i < DIM; i++) {
         int j;
-        MATRIX(B, i, 0) = igraph_rng_get_integer(igraph_rng_default(), 1, 10);
+        MATRIX(B, i, 0) = RNG_INTEGER(1, 10);
         for (j = 0; j < DIM; j++) {
-            MATRIX(A, i, j) = igraph_rng_get_integer(igraph_rng_default(), 1, 10);
+            MATRIX(A, i, j) = RNG_INTEGER(1, 10);
         }
     }
     igraph_blas_dgemv_array(/*transpose=*/ 0, /*alpha=*/ 1.0, /*a=*/ &A,
@@ -125,7 +125,7 @@ int main(void) {
     igraph_matrix_init(&B, DIM, 1);
     igraph_matrix_init(&RHS, DIM, 1);
     for (i = 0; i < DIM; i++) {
-        MATRIX(B, i, 0) = igraph_rng_get_integer(igraph_rng_default(), 1, 10);
+        MATRIX(B, i, 0) = RNG_INTEGER(1, 10);
         for (j = 0; j < DIM; j++) {
             MATRIX(A, i, j) = i == j ? 1 : 0;
         }

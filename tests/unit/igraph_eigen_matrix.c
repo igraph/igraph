@@ -83,7 +83,7 @@ int main(void) {
     igraph_matrix_init(&mat2, nodes, nodes);
     for (i = 0; i < nodes; i++) {
         for (j = 0; j < nodes; j++) {
-            MATRIX(mat2, i, j) = igraph_rng_get_integer(igraph_rng_default(), 1, 10);
+            MATRIX(mat2, i, j) = RNG_INTEGER(1, 10);
         }
     }
 
