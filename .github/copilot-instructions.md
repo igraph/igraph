@@ -97,6 +97,8 @@ When performing a code review, keep in mind the following.
 
  - Check that error messages do not include indices (such as vertex or edge IDs), as igraph has high-level interfaces to languages using both 0-based and 1-based indexing.
 
+ - Check that there is nothing between a documentation comment and the function, macro or type that it documents, such as an ordinary comment or a preprocessor directive. The documentation generator would include it in the reference manual.
+
 ## Review hints
 
  - Keep in mind that igraph vectors and matrices are always initialized to null values. However, in contrast to initialization, *resizing* a vector to a larger size does not ensure that newly added values are null.
