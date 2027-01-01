@@ -139,6 +139,44 @@ void test_projection(void) {
     VERIFY_FINALLY_STACK();
 }
 
+void test_no_edges(void) {
+    igraph_vector_int_list_t cliques;
+    igraph_vector_t weights, result;
+
+    igraph_vector_int_list_init(&cliques, 0);
+    igraph_vector_init(&result, 0);
+    igraph_vector_init(&weights, 0);
+
+    for (igraph_int_t vcount = 0; vcount < 3; vcount++) {
+        igraph_t g;
+
+        igraph_empty(&g, vcount, IGRAPH_UNDIRECTED);
+
+        /* Each vertex is a clique on its own, as isolated vertices are in
+         * graphs that have edges. */
+        igraph_graphlets_candidate_basis(&g, &weights, &cliques, &result);
+        IGRAPH_ASSERT(igraph_vector_int_list_size(&cliques) == vcount);
+        IGRAPH_ASSERT(igraph_vector_size(&result) == vcount);
+        for (igraph_int_t i = 0; i < vcount; i++) {
+            IGRAPH_ASSERT(igraph_vector_int_size(igraph_vector_int_list_get_ptr(&cliques, i)) == 1);
+            IGRAPH_ASSERT(VECTOR(result)[i] == IGRAPH_INFINITY);
+        }
+
+        igraph_graphlets(&g, &weights, &cliques, &result, 10);
+        IGRAPH_ASSERT(igraph_vector_int_list_size(&cliques) == vcount);
+        IGRAPH_ASSERT(igraph_vector_size(&result) == vcount);
+        IGRAPH_ASSERT(igraph_vector_isnull(&result));
+
+        igraph_destroy(&g);
+    }
+
+    igraph_vector_destroy(&weights);
+    igraph_vector_destroy(&result);
+    igraph_vector_int_list_destroy(&cliques);
+
+    VERIFY_FINALLY_STACK();
+}
+
 void test_invalid_weights(void) {
     const igraph_real_t invalid_weights[] = { IGRAPH_NAN, IGRAPH_INFINITY, -1 };
     igraph_t g;
@@ -171,6 +209,7 @@ int main(void) {
     test_graphlets_filtering();
     test_zachary_random_weights();
     test_projection();
+    test_no_edges();
     test_invalid_weights();
 
     return 0;
