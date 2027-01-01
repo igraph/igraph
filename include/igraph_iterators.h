@@ -210,7 +210,7 @@ typedef struct igraph_vit_t {
  *
  * Time complexity: O(1).
  */
-#define IGRAPH_VIT_GET(vit)  \
+#define IGRAPH_VIT_GET(vit) \
     ((igraph_int_t)(((vit).type == IGRAPH_VIT_RANGE) ? (vit).pos : \
                         VECTOR(*(vit).vec)[(vit).pos]))
 
@@ -401,7 +401,7 @@ typedef struct igraph_eit_t {
  *
  * Time complexity: O(1).
  */
-#define IGRAPH_EIT_GET(eit)  \
+#define IGRAPH_EIT_GET(eit) \
     (igraph_int_t)((((eit).type == IGRAPH_EIT_RANGE) ? (eit).pos : \
                         VECTOR(*(eit).vec)[(eit).pos]))
 

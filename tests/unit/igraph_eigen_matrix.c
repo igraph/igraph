@@ -101,10 +101,10 @@ int main(void) {
                         /*extra=*/ 0, IGRAPH_EIGEN_LAPACK, &which,
                         /*options=*/ 0, /*storage=*/ 0, &values2, &vectors2);
 
-#define DUMP() do {             \
+#define DUMP() do { \
         printf("Element-wise difference of the following two vectors is too large:\n"); \
-        igraph_vector_complex_print(&values);   \
-        igraph_vector_complex_print(&values2);  \
+        igraph_vector_complex_print(&values); \
+        igraph_vector_complex_print(&values2); \
     } while(0)
 
     for (i = 0; i < nodes; i++) {

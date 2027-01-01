@@ -24,9 +24,9 @@
 
 #include "test_utilities.h"
 
-#define DUMP() do {             \
-        igraph_vector_complex_print(&values);   \
-        igraph_vector_complex_print(&values2);  \
+#define DUMP() do { \
+        igraph_vector_complex_print(&values); \
+        igraph_vector_complex_print(&values2); \
     } while(0)
 
 int main(void) {

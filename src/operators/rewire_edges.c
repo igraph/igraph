@@ -39,33 +39,33 @@ static igraph_error_t igraph_i_rewire_edges_no_multiple(igraph_t *graph, igraph_
 
     /* Create our special graph representation */
 
-# define ADD_STUB(vertex, stub) do {                \
-        if (VECTOR(first)[(vertex)]) {              \
-            VECTOR(prev)[VECTOR(first)[(vertex)]-1]=(stub)+1;   \
-        }                               \
-        VECTOR(next)[(stub)]=VECTOR(first)[(vertex)];       \
-        VECTOR(prev)[(stub)]=0;                 \
-        VECTOR(first)[(vertex)]=(stub)+1;               \
+# define ADD_STUB(vertex, stub) do { \
+        if (VECTOR(first)[(vertex)]) { \
+            VECTOR(prev)[VECTOR(first)[(vertex)]-1]=(stub)+1; \
+        } \
+        VECTOR(next)[(stub)]=VECTOR(first)[(vertex)]; \
+        VECTOR(prev)[(stub)]=0; \
+        VECTOR(first)[(vertex)]=(stub)+1; \
     } while (0)
 
-# define DEL_STUB(vertex, stub) do {                    \
-        if (VECTOR(next)[(stub)]) {                     \
-            VECTOR(prev)[VECTOR(next)[(stub)]-1]=VECTOR(prev)[(stub)];    \
-        }                                   \
-        if (VECTOR(prev)[(stub)]) {                     \
-            VECTOR(next)[VECTOR(prev)[(stub)]-1]=VECTOR(next)[(stub)];    \
-        } else {                                \
-            VECTOR(first)[(vertex)]=VECTOR(next)[(stub)];         \
-        }                                   \
+# define DEL_STUB(vertex, stub) do { \
+        if (VECTOR(next)[(stub)]) { \
+            VECTOR(prev)[VECTOR(next)[(stub)]-1]=VECTOR(prev)[(stub)]; \
+        } \
+        if (VECTOR(prev)[(stub)]) { \
+            VECTOR(next)[VECTOR(prev)[(stub)]-1]=VECTOR(next)[(stub)]; \
+        } else { \
+            VECTOR(first)[(vertex)]=VECTOR(next)[(stub)]; \
+        } \
     } while (0)
 
-# define MARK_NEIGHBORS(vertex) do {                \
-        igraph_int_t xxx_ =VECTOR(first)[(vertex)];              \
-        while (xxx_) {                      \
-            igraph_int_t o= VECTOR(*edges)[xxx_ % 2 ? xxx_ : xxx_-2];    \
-            VECTOR(marked)[o]=other+1;                \
-            xxx_=VECTOR(next)[xxx_-1];                \
-        }                               \
+# define MARK_NEIGHBORS(vertex) do { \
+        igraph_int_t xxx_ =VECTOR(first)[(vertex)]; \
+        while (xxx_) { \
+            igraph_int_t o= VECTOR(*edges)[xxx_ % 2 ? xxx_ : xxx_-2]; \
+            VECTOR(marked)[o]=other+1; \
+            xxx_=VECTOR(next)[xxx_-1]; \
+        } \
     } while (0)
 
     IGRAPH_CHECK(igraph_vector_int_init(&first, no_verts));

@@ -629,7 +629,7 @@ IGRAPH_EXPORT int IGRAPH_FINALLY_STACK_SIZE(void);
         do { \
             int enter_stack_size = IGRAPH_FINALLY_STACK_SIZE(); \
             igraph_error_t igraph_i_ret=(a); \
-            if (IGRAPH_UNLIKELY(igraph_i_ret != IGRAPH_SUCCESS)) {\
+            if (IGRAPH_UNLIKELY(igraph_i_ret != IGRAPH_SUCCESS)) { \
                 IGRAPH_ERROR("", igraph_i_ret); \
             } \
             if (IGRAPH_UNLIKELY(enter_stack_size != IGRAPH_FINALLY_STACK_SIZE())) { \
@@ -663,7 +663,7 @@ IGRAPH_EXPORT int IGRAPH_FINALLY_STACK_SIZE(void);
 #define IGRAPH_CHECK(expr) \
     do { \
         igraph_error_t igraph_i_ret = (expr); \
-        if (IGRAPH_UNLIKELY(igraph_i_ret != IGRAPH_SUCCESS)) {\
+        if (IGRAPH_UNLIKELY(igraph_i_ret != IGRAPH_SUCCESS)) { \
             IGRAPH_ERROR("", igraph_i_ret); \
         } \
     } while (0)

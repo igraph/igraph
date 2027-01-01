@@ -48,7 +48,7 @@
 #define fromXmlChar(a) ((char *)(a)) /* not the most elegant way... */
 
 #define GRAPHML_PARSE_ERROR_WITH_CODE(state, msg, code) \
-    do {  \
+    do { \
         if (state->successful) { \
             igraph_i_graphml_sax_handler_error(state, msg); \
         } \
