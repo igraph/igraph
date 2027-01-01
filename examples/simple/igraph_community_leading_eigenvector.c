@@ -28,6 +28,9 @@ int main(void) {
     /* Initialize the library. */
     igraph_setup();
 
+    /* Seed random number generator to ensure reproducibility. */
+    igraph_rng_seed(igraph_rng_default(), 42);
+
     /* Zachary Karate club */
     igraph_small(&g, 0, IGRAPH_UNDIRECTED,
                  0,  1,  0,  2,  0,  3,  0,  4,  0,  5,

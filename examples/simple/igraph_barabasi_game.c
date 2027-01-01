@@ -31,6 +31,9 @@ int main(void) {
     /* Initialize the library. */
     igraph_setup();
 
+    /* Seed random number generator to ensure reproducibility. */
+    igraph_rng_seed(igraph_rng_default(), 42);
+
     igraph_barabasi_game(&g, 10, /*power=*/ 1, 2, 0, 0, /*A=*/ 1, 1,
                          IGRAPH_BARABASI_BAG, /*start_from=*/ 0);
     if (igraph_ecount(&g) != 18) {
@@ -75,8 +78,7 @@ int main(void) {
     igraph_vector_int_destroy(&v2);
     igraph_destroy(&g);
 
-    /* outpref, we cannot really test this quantitatively,
-       would need to set random seed */
+    /* With outpref, edges must still point from newer to older vertices. */
     igraph_barabasi_game(&g, 10, /*power=*/ 1, 2, 0, 1, /*A=*/ 1, 1,
                          IGRAPH_BARABASI_BAG, /*start_from=*/ 0);
     igraph_vector_int_init(&v, 0);

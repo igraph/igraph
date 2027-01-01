@@ -23,6 +23,9 @@ int main(void) {
     /* Initialize the library. */
     igraph_setup();
 
+    /* Seed random number generator to ensure reproducibility. */
+    igraph_rng_seed(igraph_rng_default(), 42);
+
     igraph_vector_int_init(&V, 0);
     igraph_random_sample(&V, 0, 100, 5);
     igraph_vector_int_print(&V);

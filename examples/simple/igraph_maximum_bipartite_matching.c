@@ -34,6 +34,9 @@ int main(void) {
     igraph_bool_t is_matching;
     int i;
 
+    /* Initialize the library. */
+    igraph_setup();
+
     igraph_small(&graph, 0, 0,
                  0, 8, 0, 12, 0, 14,
                  1, 9, 1, 10, 1, 13,

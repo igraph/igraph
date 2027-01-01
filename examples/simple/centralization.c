@@ -30,6 +30,9 @@ int main(void) {
     /* Initialize the library. */
     igraph_setup();
 
+    /* Seed random number generator to ensure reproducibility. */
+    igraph_rng_seed(igraph_rng_default(), 42);
+
     /* Create an undirected star graph, which is the most centralized graph
      * with several common centrality scores. */
     printf("undirected star graph:\n");
