@@ -698,6 +698,7 @@ add_legacy_tests(
   community_walktrap
   graphlets
   igraph_community_eb_get_merges
+  igraph_community_multilevel
   igraph_community_edge_betweenness
   igraph_community_fastgreedy
   igraph_community_fluid_communities
