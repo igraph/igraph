@@ -79,6 +79,12 @@ int main(void) {
     check_reader(igraph_read_graph_pajek, "*Vertices 2\n*Arcs\n1 2 %s\n");
     check_reader(read_dl, "dl n=2\nformat = edgelist1\ndata:\n1 2 %s\n");
 
+    /* Used to be treated as the end of the file, with a warning, losing all edges. */
+    igraph_t graph;
+    read_with_number(&graph, igraph_read_graph_pajek, "*Vertices 2\n*Matrix\n%s 1\n1 0\n", "0.");
+    IGRAPH_ASSERT(igraph_ecount(&graph) == 2);
+    igraph_destroy(&graph);
+
     VERIFY_FINALLY_STACK();
 
     return 0;
