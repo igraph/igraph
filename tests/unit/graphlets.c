@@ -139,11 +139,39 @@ void test_projection(void) {
     VERIFY_FINALLY_STACK();
 }
 
+void test_invalid_weights(void) {
+    const igraph_real_t invalid_weights[] = { IGRAPH_NAN, IGRAPH_INFINITY, -1 };
+    igraph_t g;
+    igraph_vector_int_list_t cliques;
+    igraph_vector_t weights, result;
+
+    igraph_full(&g, 3, IGRAPH_UNDIRECTED, IGRAPH_NO_LOOPS);
+    igraph_vector_int_list_init(&cliques, 0);
+    igraph_vector_init(&result, 0);
+    igraph_vector_init(&weights, 3);
+    igraph_vector_fill(&weights, 1);
+
+    for (igraph_int_t i = 0; i < 3; i++) {
+        VECTOR(weights)[1] = invalid_weights[i];
+        CHECK_ERROR(igraph_graphlets(&g, &weights, &cliques, &result, 10), IGRAPH_EINVAL);
+        CHECK_ERROR(igraph_graphlets_candidate_basis(&g, &weights, &cliques, &result), IGRAPH_EINVAL);
+        CHECK_ERROR(igraph_graphlets_project(&g, &weights, &cliques, &result, false, 10), IGRAPH_EINVAL);
+    }
+
+    igraph_vector_destroy(&weights);
+    igraph_vector_destroy(&result);
+    igraph_vector_int_list_destroy(&cliques);
+    igraph_destroy(&g);
+
+    VERIFY_FINALLY_STACK();
+}
+
 int main(void) {
     test_graphlets_candidate_basis_simple();
     test_graphlets_filtering();
     test_zachary_random_weights();
     test_projection();
+    test_invalid_weights();
 
     return 0;
 }

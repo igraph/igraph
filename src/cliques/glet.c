@@ -532,13 +532,25 @@ static igraph_error_t igraph_i_graphlets_filter(igraph_vector_ptr_t *cliques,
     return IGRAPH_SUCCESS;
 }
 
+/* Checks that all weights are finite and non-negative. */
+static igraph_error_t igraph_i_graphlets_validate_weights(const igraph_vector_t *weights) {
+    if (!igraph_vector_is_all_finite(weights)) {
+        IGRAPH_ERROR("Edge weights must not be NaN or infinite for graphlet decomposition.", IGRAPH_EINVAL);
+    }
+    if (!igraph_vector_empty(weights) && igraph_vector_min(weights) < 0) {
+        IGRAPH_ERROR("Edge weights must not be negative for graphlet decomposition.", IGRAPH_EINVAL);
+    }
+    return IGRAPH_SUCCESS;
+}
+
 /**
  * \function igraph_graphlets_candidate_basis
  * \brief Calculates a candidate graphlet basis.
  *
  * \param graph The input graph. It must be a simple graph. Edge directions are
  *        ignored.
- * \param weights Weights of the edges, a vector.
+ * \param weights Weights of the edges, a vector. Weights must be finite and
+ *        non-negative.
  * \param cliques An initialized list of integer vectors. The graphlet basis is
  *        stored here. Each element of the list is an integer vector of
  *        vertex IDs, encoding a single basis subgraph.
@@ -571,6 +583,7 @@ igraph_error_t igraph_graphlets_candidate_basis(const igraph_t *graph,
     if (igraph_vector_size(weights) != no_of_edges) {
         IGRAPH_ERROR("Invalid weight vector length", IGRAPH_EINVAL);
     }
+    IGRAPH_CHECK(igraph_i_graphlets_validate_weights(weights));
 
     IGRAPH_CHECK(igraph_is_simple(graph, &simple, IGRAPH_UNDIRECTED));
     if (!simple) {
@@ -627,7 +640,8 @@ igraph_error_t igraph_graphlets_candidate_basis(const igraph_t *graph,
  *
  * \param graph The input graph. It must be a simple graph. Edge directions are
  *        ignored.
- * \param weights Weights of the edges in the input graph, a vector.
+ * \param weights Weights of the edges in the input graph, a vector. Weights
+ *        must be finite and non-negative.
  * \param cliques An initialized list of integer vectors. The graphlet basis is
  *        stored here. Each element of the list is an integer vector of
  *        vertex IDs, encoding a single basis subgraph.
@@ -667,6 +681,7 @@ igraph_error_t igraph_graphlets_project(const igraph_t *graph,
     if (no_of_edges != igraph_vector_size(weights)) {
         IGRAPH_ERROR("Invalid weight vector size", IGRAPH_EINVAL);
     }
+    IGRAPH_CHECK(igraph_i_graphlets_validate_weights(weights));
     if (startMu && igraph_vector_size(Mu) != no_cliques) {
         IGRAPH_ERROR("Invalid start coefficient vector size", IGRAPH_EINVAL);
     }
@@ -840,7 +855,8 @@ static int igraph_i_graphlets_order_cmp(void *data, const void *a, const void *b
  *
  * \param graph The input graph. It must be a simple graph. Edge directions are
  *        ignored.
- * \param weights Weights of the edges, a vector.
+ * \param weights Weights of the edges, a vector. Weights must be finite and
+ *        non-negative.
  * \param cliques An initialized list of integer vectors. The graphlet basis is
  *        stored here. Each element of the list is an integer vector of
  *        vertex IDs, encoding a single basis subgraph.
