@@ -1,4 +1,4 @@
-<!-- Please disclose any use of LLMs (ChatGPT, Copilot, Gemini, etc.) during the preparation of this PR. -->
+<!-- Please do not open PRs without having discussed your plan with maintainers first through GitHub issues. Non-trivial PRs submitted without approval may be closed without notice. -->
 
 <!-- The following text must be left intact and the box checked before the PR can be merged. -->
 
