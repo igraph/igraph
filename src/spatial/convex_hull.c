@@ -32,8 +32,8 @@
  * McGraw-Hill, 2001. ISBN 0262032937. Pages 949-955 of section 33.3:
  * Finding the convex hull.
  *
- * \param data vector containing the coordinates. The length of the
- *        vector must be even, since it contains X-Y coordinate pairs.
+ * \param data A matrix with two columns containing the coordinates of
+ *        the points, one point per row. Coordinates must be finite.
  * \param resverts the vector containing the result, e.g. the vector of
  *        vertex indices used as the corners of the convex hull. Supply
  *        \c NULL here if you are only interested in the coordinates of
@@ -60,6 +60,9 @@ igraph_error_t igraph_convex_hull_2d(
     no_of_nodes = igraph_matrix_nrow(data);
     if (igraph_matrix_ncol(data) != 2) {
         IGRAPH_ERROR("Only two-dimensional point sets are supported; matrix must have two columns.", IGRAPH_EINVAL);
+    }
+    if (!igraph_matrix_is_all_finite(data)) {
+        IGRAPH_ERROR("Coordinates must not be NaN or infinite for convex hull calculations.", IGRAPH_EINVAL);
     }
     if (no_of_nodes == 0) {
         if (resverts) {

@@ -140,6 +140,25 @@ void test_bug_1115(void) {
     igraph_matrix_destroy(&coords);
 }
 
+void test_non_finite(void) {
+    const igraph_real_t non_finite[] = { IGRAPH_NAN, IGRAPH_INFINITY, -IGRAPH_INFINITY };
+    igraph_matrix_t coords;
+    igraph_vector_int_t hull;
+
+    igraph_matrix_init(&coords, 4, 2);
+    MATRIX(coords, 1, 0) = 1;
+    MATRIX(coords, 2, 1) = 1;
+    igraph_vector_int_init(&hull, 0);
+
+    for (igraph_int_t i = 0; i < 3; i++) {
+        MATRIX(coords, 3, 0) = non_finite[i];
+        CHECK_ERROR(igraph_convex_hull_2d(&coords, &hull, NULL), IGRAPH_EINVAL);
+    }
+
+    igraph_vector_int_destroy(&hull);
+    igraph_matrix_destroy(&coords);
+}
+
 int main(void) {
 
     test_simple();
@@ -151,6 +170,8 @@ int main(void) {
     test_bug_805();
 
     test_bug_1115();
+
+    test_non_finite();
 
     VERIFY_FINALLY_STACK();
 
