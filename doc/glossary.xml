@@ -83,6 +83,21 @@
     </listitem>
     <listitem>
       <para>
+        <emphasis role="strong">distance</emphasis>: In the context of
+        graph theory, the <emphasis role="strong">distance</emphasis>
+        between two vertices is the length of a shortest path connecting
+        them, also called
+        <emphasis role="strong">shortest path length</emphasis> or
+        <emphasis role="strong">geodesic distance</emphasis>. The length
+        of a path is the number of its edges or, when edge weights are
+        used, the sum of their weights. In a directed graph, the
+        distance from <literal>a</literal> to <literal>b</literal> may
+        differ from the distance from <literal>b</literal> to
+        <literal>a</literal>.
+      </para>
+    </listitem>
+    <listitem>
+      <para>
         <emphasis role="strong">edge</emphasis>: A
         <emphasis role="strong">connection</emphasis> between two
         vertices, also called a <emphasis role="strong">link</emphasis>.

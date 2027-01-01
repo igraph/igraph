@@ -224,9 +224,9 @@ static igraph_error_t igraph_i_eccentricity_dijkstra(
  * \function igraph_eccentricity
  * \brief Eccentricity of some vertices.
  *
- * The eccentricity of a vertex is calculated by measuring the shortest
- * distance from (or to) the vertex, to (or from) all vertices in the
- * graph, and taking the maximum.
+ * The eccentricity of a vertex is calculated by measuring the distance
+ * from (or to) the vertex, to (or from) all vertices in the graph, and
+ * taking the maximum.
  *
  * </para><para>
  * This implementation ignores vertex pairs that are in different
