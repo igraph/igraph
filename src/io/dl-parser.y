@@ -246,7 +246,10 @@ weight: NUM {
     $$=val;
 };
 
-elabel: LABEL {
+/* Numbers are valid labels. */
+labeltext: LABEL {} | NUM {} ;
+
+elabel: labeltext {
   igraph_int_t trie_id;
 
   /* Copy label list to trie, if needed */
