@@ -20,6 +20,50 @@
 
 #include "test_utilities.h"
 
+static igraph_error_t check_sigma_convergence(void) {
+    const igraph_int_t degrees[] = {3, 4, 5, 8};
+    const igraph_real_t sigmas[] = {0.01, 0.1, 1, 10, 100};
+    igraph_t graph;
+    igraph_vector_t distances, weights;
+
+    IGRAPH_CHECK(igraph_vector_init(&distances, 0));
+    IGRAPH_CHECK(igraph_vector_init(&weights, 0));
+
+    for (size_t i = 0; i < sizeof(degrees) / sizeof(degrees[0]); i++) {
+        igraph_int_t degree = degrees[i];
+        igraph_real_t target = log2(degree);
+        IGRAPH_CHECK(igraph_empty(&graph, degree + 1, IGRAPH_DIRECTED));
+        for (igraph_int_t v = 1; v <= degree; v++) {
+            IGRAPH_CHECK(igraph_add_edge(&graph, 0, v));
+        }
+        IGRAPH_CHECK(igraph_vector_resize(&distances, degree));
+        for (size_t j = 0; j < sizeof(sigmas) / sizeof(sigmas[0]); j++) {
+            /* One nearest neighbor and equally distant remaining neighbors.
+             * Before normalization, the exact solution is sigmas[j]. */
+            igraph_real_t far = -log((target - 1) / (degree - 1)) * sigmas[j];
+            igraph_vector_fill(&distances, far);
+            VECTOR(distances)[0] = 0;
+            IGRAPH_CHECK(igraph_layout_umap_compute_weights(&graph, &distances, &weights));
+            IGRAPH_ASSERT(fabs(igraph_vector_sum(&weights) - target) < 0.01);
+        }
+
+        /* The largest gap is 1, so normalization leaves these distances unchanged.
+         * Choose the other gaps so the second trial, sigma = 0.5, is exact:
+         * 1 + exp(-2) + (degree - 2) * exp(-2 * gap) = log2(degree). */
+        igraph_real_t gap = -0.5 * log((target - 1 - exp(-2)) / (degree - 2));
+        igraph_vector_fill(&distances, gap);
+        VECTOR(distances)[0] = 0;
+        VECTOR(distances)[1] = 1;
+        IGRAPH_CHECK(igraph_layout_umap_compute_weights(&graph, &distances, &weights));
+        IGRAPH_ASSERT(fabs(igraph_vector_sum(&weights) - target) < 1e-12);
+        igraph_destroy(&graph);
+    }
+
+    igraph_vector_destroy(&weights);
+    igraph_vector_destroy(&distances);
+    return IGRAPH_SUCCESS;
+}
+
 
 /* Helper function, computes layout span of a subset of vertices */
 igraph_real_t get_layout_span(const igraph_matrix_t *layout, int i_start, int i_end) {
@@ -210,6 +254,7 @@ int main(void) {
     igraph_vector_ptr_t graph_ptr;
     igraph_vector_int_t subgraph_sizes;
 
+    IGRAPH_CHECK(check_sigma_convergence());
     igraph_rng_seed(igraph_rng_default(), 42);
 
     igraph_matrix_init(&layout, 0, 0);
