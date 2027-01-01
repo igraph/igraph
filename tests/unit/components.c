@@ -43,16 +43,23 @@ void compute_and_print(const igraph_t *g, igraph_connectedness_t mode) {
 
 /* Checks that strongly connected components are indexed in topological order,
  * i.e. that for every edge, the component ID of its head is not smaller than
- * that of its tail. */
+ * that of its tail. Also checks that component sizes are given in the same order. */
 void check_scc_topological_order(const igraph_t *g) {
-    igraph_vector_int_t membership;
+    igraph_vector_int_t membership, csize;
+    const igraph_int_t vcount = igraph_vcount(g);
     const igraph_int_t ecount = igraph_ecount(g);
 
     igraph_vector_int_init(&membership, 0);
-    igraph_connected_components(g, &membership, NULL, NULL, IGRAPH_STRONG);
+    igraph_vector_int_init(&csize, 0);
+    igraph_connected_components(g, &membership, &csize, NULL, IGRAPH_STRONG);
     for (igraph_int_t e = 0; e < ecount; e++) {
         IGRAPH_ASSERT(VECTOR(membership)[IGRAPH_FROM(g, e)] <= VECTOR(membership)[IGRAPH_TO(g, e)]);
     }
+    for (igraph_int_t v = 0; v < vcount; v++) {
+        VECTOR(csize)[VECTOR(membership)[v]]--;
+    }
+    IGRAPH_ASSERT(igraph_vector_int_isnull(&csize));
+    igraph_vector_int_destroy(&csize);
     igraph_vector_int_destroy(&membership);
 }
 
