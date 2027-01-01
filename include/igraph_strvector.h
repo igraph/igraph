@@ -37,26 +37,6 @@ typedef struct s_igraph_strvector {
     const char **end;
 } igraph_strvector_t;
 
-/**
- * \define STR
- * \brief Indexing string vectors.
- *
- * This is a macro that allows querying the elements of a string vector, just
- * like \ref igraph_strvector_get(). Note this macro cannot be used to set an
- * element. Use \ref igraph_strvector_set() to set an element instead.
- *
- * \param sv The string vector.
- * \param i The index of the element.
- * \return The element at position \p i.
- *
- * Time complexity: O(1).
- *
- * \deprecated-by igraph_strvector_get 0.10.9
- */
-#define STR(sv,i) \
-    (IGRAPH_PREPROCESSOR_WARNING("STR() is deprecated. Use igraph_strvector_get() instead.") \
-     igraph_strvector_get(&sv, i))
-
 #define IGRAPH_STRVECTOR_NULL { 0,0,0 }
 #define IGRAPH_STRVECTOR_INIT_FINALLY(sv, size) \
     do { IGRAPH_CHECK(igraph_strvector_init(sv, size)); \

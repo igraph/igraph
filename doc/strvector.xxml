@@ -11,7 +11,6 @@
 <!-- doxrox-include igraph_strvector_init -->
 <!-- doxrox-include igraph_strvector_init_copy -->
 <!-- doxrox-include igraph_strvector_destroy -->
-<!-- doxrox-include STR -->
 <!-- doxrox-include igraph_strvector_get -->
 <!-- doxrox-include igraph_strvector_set -->
 <!-- doxrox-include igraph_strvector_set_len -->
