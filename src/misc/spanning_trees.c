@@ -272,17 +272,15 @@ static igraph_error_t igraph_i_minimum_spanning_tree_prim(
 
 /* Kruskal's algorithm */
 
+/* Finds the representative of the component that contains vertex i.
+ * Path halving keeps the chains short: each visited vertex is re-linked
+ * to its grandparent. */
 static igraph_int_t get_comp(igraph_vector_int_t *comp, igraph_int_t i) {
-    igraph_int_t k = i;
-    for (;;) {
-        igraph_int_t next = VECTOR(*comp)[k];
-        if (next == k) {
-            VECTOR(*comp)[i] = k;
-            return k;
-        } else {
-            k = next;
-        }
+    while (VECTOR(*comp)[i] != i) {
+        VECTOR(*comp)[i] = VECTOR(*comp)[ VECTOR(*comp)[i] ];
+        i = VECTOR(*comp)[i];
     }
+    return i;
 }
 
 static void merge_comp(igraph_vector_int_t *comp, igraph_int_t i, igraph_int_t j) {
