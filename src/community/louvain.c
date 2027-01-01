@@ -22,8 +22,8 @@
 #include "igraph_community.h"
 
 #include "igraph_interface.h"
+#include "igraph_iterators.h"
 #include "igraph_memory.h"
-#include "igraph_qsort.h"
 #include "igraph_random.h"
 
 #include "core/interruption.h"
@@ -61,80 +61,41 @@ static igraph_real_t igraph_i_multilevel_community_modularity(
     return result;
 }
 
-typedef struct {
-    igraph_int_t from;
-    igraph_int_t to;
-    igraph_int_t id;
-} igraph_i_multilevel_link;
-
-static int igraph_i_multilevel_link_cmp(const void *a, const void *b) {
-    igraph_int_t diff;
-
-    diff = ((igraph_i_multilevel_link*)a)->from - ((igraph_i_multilevel_link*)b)->from;
-
-    if (diff < 0) {
-        return -1;
-    } else if (diff > 0) {
-        return 1;
-    }
-
-    diff = ((igraph_i_multilevel_link*)a)->to - ((igraph_i_multilevel_link*)b)->to;
-
-    if (diff < 0) {
-        return -1;
-    } else if (diff > 0) {
-        return 1;
-    } else {
-        return 0;
-    }
-}
-
-/* removes multiple edges and returns new edge IDs for each edge in |E|log|E| */
+/* Removes multiple edges and returns new edge IDs for each edge in O(|V|+|E|) time. */
 static igraph_error_t igraph_i_multilevel_simplify_multiple(igraph_t *graph, igraph_vector_int_t *eids) {
-    igraph_int_t ecount = igraph_ecount(graph);
-    igraph_int_t l = -1, last_from = -1, last_to = -1;
-    igraph_bool_t directed = igraph_is_directed(graph);
+    const igraph_int_t ecount = igraph_ecount(graph);
+    const igraph_bool_t directed = igraph_is_directed(graph);
+    igraph_int_t last_eid = -1, last_from = -1, last_to = -1;
     igraph_vector_int_t edges;
-    igraph_i_multilevel_link *links;
+    igraph_eit_t eit;
     igraph_t new_graph;
 
     /* Make sure there's enough space in eids to store the new edge IDs */
     IGRAPH_CHECK(igraph_vector_int_resize(eids, ecount));
 
-    /* 'edges' must be on the finally stack below 'links', as 'links' is freed first. */
     IGRAPH_VECTOR_INT_INIT_FINALLY(&edges, 0);
 
-    links = IGRAPH_CALLOC(ecount, igraph_i_multilevel_link);
-    IGRAPH_CHECK_OOM(links, "Multi-level community structure detection failed.");
-    IGRAPH_FINALLY(igraph_free, links);
+    /* Parallel edges are next to each other in this edge ordering. */
+    IGRAPH_CHECK(igraph_eit_create(graph, igraph_ess_all(IGRAPH_EDGEORDER_FROM), &eit));
+    IGRAPH_FINALLY(igraph_eit_destroy, &eit);
 
-    for (igraph_int_t i = 0; i < ecount; i++) {
-        links[i].from = IGRAPH_FROM(graph, i);
-        links[i].to = IGRAPH_TO(graph, i);
-        links[i].id = i;
-    }
+    for (; !IGRAPH_EIT_END(eit); IGRAPH_EIT_NEXT(eit)) {
+        const igraph_int_t eid = IGRAPH_EIT_GET(eit);
+        const igraph_int_t from = IGRAPH_FROM(graph, eid);
+        const igraph_int_t to = IGRAPH_TO(graph, eid);
 
-    igraph_qsort(links, (size_t) ecount, sizeof(igraph_i_multilevel_link),
-                 igraph_i_multilevel_link_cmp);
-
-    for (igraph_int_t i = 0; i < ecount; i++) {
-        if (links[i].from == last_from && links[i].to == last_to) {
-            VECTOR(*eids)[links[i].id] = l;
-            continue;
+        if (from != last_from || to != last_to) {
+            IGRAPH_CHECK(igraph_vector_int_push_back(&edges, from));
+            IGRAPH_CHECK(igraph_vector_int_push_back(&edges, to));
+            last_from = from;
+            last_to = to;
+            last_eid++;
         }
 
-        last_from = links[i].from;
-        last_to = links[i].to;
-
-        IGRAPH_CHECK(igraph_vector_int_push_back(&edges, last_from));
-        IGRAPH_CHECK(igraph_vector_int_push_back(&edges, last_to));
-
-        l++;
-
-        VECTOR(*eids)[links[i].id] = l;
+        VECTOR(*eids)[eid] = last_eid;
     }
 
-    IGRAPH_FREE(links);
+    igraph_eit_destroy(&eit);
     IGRAPH_FINALLY_CLEAN(1);
 
     /* The caller owns 'graph' and may have it on the finally stack, so it must
@@ -149,103 +110,94 @@ static igraph_error_t igraph_i_multilevel_simplify_multiple(igraph_t *graph, igr
     return IGRAPH_SUCCESS;
 }
 
+/* Flat weighted adjacency list, without self-loops. The neighbors of vertex v and
+ * the weights of the corresponding edges are at indices start[v] to start[v+1] - 1. */
 typedef struct {
-    igraph_int_t community;
-    igraph_real_t weight;
-} igraph_i_multilevel_community_link;
+    igraph_vector_int_t start;
+    igraph_vector_int_t neighbors;
+    igraph_vector_t weights;
+} igraph_i_multilevel_adjlist;
 
-static int igraph_i_multilevel_community_link_cmp(const void *a, const void *b) {
-    igraph_int_t diff = (
-        ((igraph_i_multilevel_community_link*)a)->community -
-        ((igraph_i_multilevel_community_link*)b)->community
-    );
-    return diff < 0 ? -1 : diff > 0 ? 1 : 0;
+static void igraph_i_multilevel_adjlist_destroy(igraph_i_multilevel_adjlist *adjlist) {
+    igraph_vector_destroy(&adjlist->weights);
+    igraph_vector_int_destroy(&adjlist->neighbors);
+    igraph_vector_int_destroy(&adjlist->start);
+}
+
+static igraph_error_t igraph_i_multilevel_adjlist_init(
+        const igraph_t *graph, const igraph_vector_t *weights,
+        igraph_i_multilevel_adjlist *adjlist) {
+
+    const igraph_int_t vcount = igraph_vcount(graph);
+    const igraph_int_t ecount = igraph_ecount(graph);
+    igraph_vector_int_t incident;
+    igraph_int_t pos = 0;
+
+    IGRAPH_VECTOR_INT_INIT_FINALLY(&adjlist->start, vcount + 1);
+    IGRAPH_VECTOR_INT_INIT_FINALLY(&adjlist->neighbors, 2 * ecount);
+    IGRAPH_VECTOR_INIT_FINALLY(&adjlist->weights, 2 * ecount);
+    IGRAPH_VECTOR_INT_INIT_FINALLY(&incident, 0);
+
+    for (igraph_int_t v = 0; v < vcount; v++) {
+        VECTOR(adjlist->start)[v] = pos;
+
+        IGRAPH_CHECK(igraph_incident(graph, &incident, v, IGRAPH_ALL, IGRAPH_NO_LOOPS));
+        const igraph_int_t n = igraph_vector_int_size(&incident);
+        for (igraph_int_t i = 0; i < n; i++) {
+            const igraph_int_t eid = VECTOR(incident)[i];
+            VECTOR(adjlist->neighbors)[pos] = IGRAPH_OTHER(graph, eid, v);
+            VECTOR(adjlist->weights)[pos] = VECTOR(*weights)[eid];
+            pos++;
+        }
+    }
+    VECTOR(adjlist->start)[vcount] = pos;
+
+    igraph_vector_int_destroy(&incident);
+    IGRAPH_FINALLY_CLEAN(4); /* +adjlist */
+
+    return IGRAPH_SUCCESS;
 }
 
 /**
- * Given a graph, a community structure and a vertex ID, this method
- * calculates:
+ * Finds the communities that the neighbors of a vertex belong to, and the total
+ * weight of the edges between the vertex and each of these communities. Self-loops
+ * are not considered.
  *
- * - edges: the list of edge IDs that are incident on the vertex
- * - weight_all: the total weight of these edges
- * - weight_inside: the total weight of edges that stay within the same
- *   community where the given vertex is right now, excluding loop edges
- * - weight_loop: the total weight of loop edges
- * - links_community and links_weight: together these two vectors list the
- *   communities incident on this vertex and the total weight of edges
- *   pointing to these communities
+ * \param adjlist The adjacency list of the graph.
+ * \param membership The community that each vertex belongs to.
+ * \param vertex The vertex to consider.
+ * \param neighbor_communities The IDs of the neighboring communities are stored at
+ *    the beginning of this vector, in no particular order. It must have room for
+ *    all communities.
+ * \param community_weights The total weights are stored here, indexed by community
+ *    ID. All elements must be -1 on input, and the elements of communities that are
+ *    not neighbors are left at -1. The caller must restore the rest.
+ * \return The number of neighboring communities.
  */
-static igraph_error_t igraph_i_multilevel_community_links(
-        const igraph_t *graph,
-        const igraph_i_multilevel_community_list *communities,
-        igraph_int_t vertex, igraph_vector_int_t *edges,
-        igraph_real_t *weight_all, igraph_real_t *weight_inside, igraph_real_t *weight_loop,
-        igraph_vector_int_t *links_community, igraph_vector_t *links_weight) {
+static igraph_int_t igraph_i_multilevel_community_links(
+        const igraph_i_multilevel_adjlist *adjlist,
+        const igraph_vector_int_t *membership,
+        igraph_int_t vertex,
+        igraph_vector_int_t *neighbor_communities,
+        igraph_vector_t *community_weights) {
 
-    igraph_int_t n, last = -1, c = -1;
-    igraph_real_t weight = 1;
-    igraph_int_t to, to_community;
-    igraph_int_t community = VECTOR(*(communities->membership))[vertex];
-    igraph_i_multilevel_community_link *links;
+    const igraph_int_t end = VECTOR(adjlist->start)[vertex + 1];
+    igraph_int_t count = 0;
 
-    *weight_all = *weight_inside = *weight_loop = 0;
+    for (igraph_int_t i = VECTOR(adjlist->start)[vertex]; i < end; i++) {
+        const igraph_int_t community = VECTOR(*membership)[ VECTOR(adjlist->neighbors)[i] ];
+        const igraph_real_t weight = VECTOR(adjlist->weights)[i];
 
-    igraph_vector_int_clear(links_community);
-    igraph_vector_clear(links_weight);
-
-    /* Get the list of incident edges */
-    IGRAPH_CHECK(igraph_incident(graph, edges, vertex, IGRAPH_ALL, IGRAPH_LOOPS));
-
-    n = igraph_vector_int_size(edges);
-    links = IGRAPH_CALLOC(n, igraph_i_multilevel_community_link);
-    IGRAPH_CHECK_OOM(links, "Multi-level community structure detection failed.");
-    IGRAPH_FINALLY(igraph_free, links);
-
-    for (igraph_int_t i = 0; i < n; i++) {
-        igraph_int_t eidx = VECTOR(*edges)[i];
-        weight = VECTOR(*communities->weights)[eidx];
-
-        to = IGRAPH_OTHER(graph, eidx, vertex);
-
-        *weight_all += weight;
-        if (to == vertex) {
-            *weight_loop += weight;
-
-            links[i].community = community;
-            links[i].weight = 0;
-            continue;
-        }
-
-        to_community = VECTOR(*(communities->membership))[to];
-        if (community == to_community) {
-            *weight_inside += weight;
-        }
-
-        /* debug("Link %ld (C: %ld) <-> %ld (C: %ld)\n", vertex, community, to, to_community); */
-
-        links[i].community = to_community;
-        links[i].weight = weight;
-    }
-
-    /* Sort links by community ID and merge the same */
-    igraph_qsort((void*)links, (size_t) n, sizeof(igraph_i_multilevel_community_link),
-                 igraph_i_multilevel_community_link_cmp);
-    for (igraph_int_t i = 0; i < n; i++) {
-        to_community = links[i].community;
-        if (to_community != last) {
-            IGRAPH_CHECK(igraph_vector_int_push_back(links_community, to_community));
-            IGRAPH_CHECK(igraph_vector_push_back(links_weight, links[i].weight));
-            last = to_community;
-            c++;
+        /* Edge weights are not negative, but may be zero, hence the use of -1. */
+        if (VECTOR(*community_weights)[community] < 0) {
+            VECTOR(*neighbor_communities)[count++] = community;
+            VECTOR(*community_weights)[community] = weight;
         } else {
-            VECTOR(*links_weight)[c] += links[i].weight;
+            VECTOR(*community_weights)[community] += weight;
         }
     }
 
-    igraph_free(links);
-    IGRAPH_FINALLY_CLEAN(1);
-
-    return IGRAPH_SUCCESS;
+    return count;
 }
 
 static igraph_real_t igraph_i_multilevel_community_modularity_gain(
@@ -340,9 +292,12 @@ static igraph_error_t igraph_i_community_multilevel_step(
     igraph_real_t q, pass_q;
     /* int pass; // used only for debugging */
     igraph_bool_t changed;
-    igraph_vector_int_t links_community;
-    igraph_vector_t links_weight;
-    igraph_vector_int_t edges;
+    igraph_vector_int_t neighbor_communities;
+    igraph_vector_t community_weights;
+    igraph_vector_t strengths, loop_weights;
+    igraph_i_multilevel_adjlist adjlist;
+    igraph_vector_int_t new_eids;
+    igraph_vector_t old_weights;
     igraph_vector_int_t temp_membership;
     igraph_i_multilevel_community_list communities;
     igraph_vector_int_t node_order;
@@ -352,9 +307,6 @@ static igraph_error_t igraph_i_community_multilevel_step(
     igraph_vector_int_shuffle(&node_order);
 
     /* Initialize data structures */
-    IGRAPH_VECTOR_INT_INIT_FINALLY(&links_community, 0);
-    IGRAPH_VECTOR_INIT_FINALLY(&links_weight, 0);
-    IGRAPH_VECTOR_INT_INIT_FINALLY(&edges, 0);
     IGRAPH_CHECK(igraph_vector_int_resize(membership, vcount));
 
     /* Initialize list of communities from graph vertices */
@@ -392,6 +344,22 @@ static igraph_error_t igraph_i_community_multilevel_step(
         }
     }
 
+    /* At this point each community consists of a single vertex. Save the strength of
+     * vertices and the weight of their self-loops, both counting self-loops twice. */
+    IGRAPH_VECTOR_INIT_FINALLY(&strengths, vcount);
+    IGRAPH_VECTOR_INIT_FINALLY(&loop_weights, vcount);
+    for (igraph_int_t i = 0; i < vcount; i++) {
+        VECTOR(strengths)[i] = communities.item[i].weight_all;
+        VECTOR(loop_weights)[i] = communities.item[i].weight_inside;
+    }
+
+    IGRAPH_CHECK(igraph_i_multilevel_adjlist_init(graph, weights, &adjlist));
+    IGRAPH_FINALLY(igraph_i_multilevel_adjlist_destroy, &adjlist);
+
+    IGRAPH_VECTOR_INT_INIT_FINALLY(&neighbor_communities, vcount);
+    IGRAPH_VECTOR_INIT_FINALLY(&community_weights, vcount);
+    igraph_vector_fill(&community_weights, -1);
+
     q = igraph_i_multilevel_community_modularity(&communities, resolution);
     /* pass = 1; */
 
@@ -418,22 +386,21 @@ static igraph_error_t igraph_i_community_multilevel_step(
 
         for (igraph_int_t i = 0; i < vcount; i++) {
             /* Exclude vertex from its current community */
-            igraph_real_t weight_all = 0;
-            igraph_real_t weight_inside = 0;
-            igraph_real_t weight_loop = 0;
+            const igraph_int_t ni = VECTOR(node_order)[i];
+            const igraph_int_t old_id = VECTOR(*communities.membership)[ni];
+            const igraph_real_t weight_all = VECTOR(strengths)[ni];
+            const igraph_real_t weight_loop = VECTOR(loop_weights)[ni];
             igraph_real_t max_q_gain = 0;
             igraph_real_t max_weight;
-            igraph_int_t old_id, new_id, n, ni;
+            igraph_int_t new_id = old_id;
 
-            ni = VECTOR(node_order)[i];
+            const igraph_int_t n = igraph_i_multilevel_community_links(
+                    &adjlist, communities.membership, ni,
+                    &neighbor_communities, &community_weights);
 
-            IGRAPH_CHECK(igraph_i_multilevel_community_links(
-                    graph, &communities, ni, &edges,
-                    &weight_all, &weight_inside, &weight_loop,
-                    &links_community, &links_weight));
-
-            old_id = VECTOR(*(communities.membership))[ni];
-            new_id = old_id;
+            /* Total weight of edges to the rest of the current community */
+            const igraph_real_t weight_inside =
+                VECTOR(community_weights)[old_id] < 0 ? 0 : VECTOR(community_weights)[old_id];
 
             /* Update old community */
             VECTOR(*communities.membership)[ni] = -1;
@@ -451,15 +418,16 @@ static igraph_error_t igraph_i_community_multilevel_step(
              * Choosing e.g. the community with the lowest ID instead would make the
              * distribution of results depend on the vertex ordering of the graph.
              * If the current community is among the best ones, the vertex stays. */
-            max_q_gain = 0;
             max_weight = weight_inside;
-            n = igraph_vector_int_size(&links_community);
             igraph_int_t tie_count = 0;
             igraph_bool_t old_is_best = false;
 
             for (igraph_int_t j = 0; j < n; j++) {
-                igraph_int_t c = VECTOR(links_community)[j];
-                igraph_real_t w = VECTOR(links_weight)[j];
+                igraph_int_t c = VECTOR(neighbor_communities)[j];
+                igraph_real_t w = VECTOR(community_weights)[c];
+
+                /* Restore for the next vertex */
+                VECTOR(community_weights)[c] = -1;
 
                 igraph_real_t q_gain =
                     igraph_i_multilevel_community_modularity_gain(&communities, c, ni,
@@ -522,6 +490,13 @@ static igraph_error_t igraph_i_community_multilevel_step(
         IGRAPH_ALLOW_INTERRUPTION();
     } while (changed && (q > pass_q)); /* Pass end */
 
+    igraph_vector_destroy(&community_weights);
+    igraph_vector_int_destroy(&neighbor_communities);
+    igraph_i_multilevel_adjlist_destroy(&adjlist);
+    igraph_vector_destroy(&loop_weights);
+    igraph_vector_destroy(&strengths);
+    IGRAPH_FINALLY_CLEAN(5);
+
     if (modularity) {
         *modularity = q;
     }
@@ -538,27 +513,26 @@ static igraph_error_t igraph_i_community_multilevel_step(
     IGRAPH_CHECK(igraph_vector_int_update(&temp_membership, membership));
     IGRAPH_CHECK(igraph_i_multilevel_shrink(graph, &temp_membership));
     igraph_vector_int_destroy(&temp_membership);
-    IGRAPH_FINALLY_CLEAN(1);
+    igraph_free(communities.item);
+    IGRAPH_FINALLY_CLEAN(2);
 
     /* Update edge weights after shrinking and simplification */
-    /* Here we reuse the edges vector as we don't need the previous contents anymore */
     /* TODO: can we use igraph_simplify here? */
-    IGRAPH_CHECK(igraph_i_multilevel_simplify_multiple(graph, &edges));
+    IGRAPH_VECTOR_INT_INIT_FINALLY(&new_eids, 0);
+    IGRAPH_CHECK(igraph_i_multilevel_simplify_multiple(graph, &new_eids));
 
-    /* We reuse the links_weight vector to store the old edge weights */
-    IGRAPH_CHECK(igraph_vector_update(&links_weight, weights));
+    IGRAPH_CHECK(igraph_vector_init_copy(&old_weights, weights));
+    IGRAPH_FINALLY(igraph_vector_destroy, &old_weights);
     igraph_vector_null(weights);
 
     for (igraph_int_t i = 0; i < ecount; i++) {
-        VECTOR(*weights)[VECTOR(edges)[i]] += VECTOR(links_weight)[i];
+        VECTOR(*weights)[VECTOR(new_eids)[i]] += VECTOR(old_weights)[i];
     }
 
-    igraph_free(communities.item);
-    igraph_vector_int_destroy(&links_community);
-    igraph_vector_destroy(&links_weight);
-    igraph_vector_int_destroy(&edges);
+    igraph_vector_destroy(&old_weights);
+    igraph_vector_int_destroy(&new_eids);
     igraph_vector_int_destroy(&node_order);
-    IGRAPH_FINALLY_CLEAN(5);
+    IGRAPH_FINALLY_CLEAN(3);
 
     return IGRAPH_SUCCESS;
 }
