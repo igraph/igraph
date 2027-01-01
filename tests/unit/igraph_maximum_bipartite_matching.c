@@ -196,6 +196,14 @@ int main(void) {
     VECTOR(types)[2] = 0;
     CHECK_ERROR(igraph_maximum_bipartite_matching(&g, &types, &matching_size, &weighted_size, &matching, &weights, 0), IGRAPH_EINVAL);
 
+    // Test NaN tolerance, and NaN and infinite weights
+    VECTOR(types)[2] = 1;
+    CHECK_ERROR(igraph_maximum_bipartite_matching(&g, &types, &matching_size, &weighted_size, &matching, &weights, IGRAPH_NAN), IGRAPH_EINVAL);
+    VECTOR(weights)[1] = IGRAPH_NAN;
+    CHECK_ERROR(igraph_maximum_bipartite_matching(&g, &types, &matching_size, &weighted_size, &matching, &weights, 0), IGRAPH_EINVAL);
+    VECTOR(weights)[1] = IGRAPH_INFINITY;
+    CHECK_ERROR(igraph_maximum_bipartite_matching(&g, &types, &matching_size, &weighted_size, &matching, &weights, 0), IGRAPH_EINVAL);
+
     // Test types vector of the wrong length in igraph_is_matching() and igraph_is_maximal_matching()
     {
         igraph_vector_bool_t short_types;
@@ -222,7 +230,6 @@ int main(void) {
         VECTOR(long_types)[2] = true;
         VECTOR(long_types)[3] = true;
         CHECK_ERROR(igraph_maximum_bipartite_matching(&g, &long_types, &matching_size, NULL, &matching, NULL, 0), IGRAPH_EINVAL);
-        VECTOR(types)[2] = 1;
         CHECK_ERROR(igraph_maximum_bipartite_matching(&g, &types, &matching_size, &weighted_size, &matching, &long_weights, 0), IGRAPH_EINVAL);
         igraph_vector_destroy(&long_weights);
         igraph_vector_bool_destroy(&long_types);

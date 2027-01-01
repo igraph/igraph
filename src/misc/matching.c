@@ -258,8 +258,11 @@ static igraph_error_t igraph_i_maximum_bipartite_matching_weighted(
  *                 contains the ID of the vertex that vertex i is matched to,
  *                 or -1 if vertex i is unmatched.
  * \param weights A null pointer (=no edge weights), or a vector giving the
- *                weights of the edges. Note that the algorithm is stable
- *                only for integer weights.
+ *                weights of the edges. Weights must not be NaN or positive
+ *                infinity. Edges with negative weights are not included in
+ *                the matching, except when the weight is within \p eps of
+ *                zero. Note that the algorithm is stable only for integer
+ *                weights.
  * \param eps A small real number used in equality tests in the weighted
  *            bipartite matching algorithm. Two real numbers are considered
  *            equal in the algorithm if their difference is smaller than
@@ -291,6 +294,19 @@ igraph_error_t igraph_maximum_bipartite_matching(const igraph_t *graph,
     if (weights && igraph_vector_size(weights) != ecount) {
         IGRAPH_ERRORF("Weight vector length (%" IGRAPH_PRId ") does not match number of edges (%" IGRAPH_PRId ").",
                       IGRAPH_EINVAL, igraph_vector_size(weights), ecount);
+    }
+    if (weights && isnan(eps)) {
+        IGRAPH_ERROR("The tolerance used for comparing weights must not be NaN.", IGRAPH_EINVAL);
+    }
+    if (weights && ecount > 0) {
+        /* igraph_vector_max() returns NaN if any of the elements are NaN. */
+        const igraph_real_t max_weight = igraph_vector_max(weights);
+        if (isnan(max_weight)) {
+            IGRAPH_ERROR("Edge weights must not be NaN for bipartite matching.", IGRAPH_EINVAL);
+        }
+        if (max_weight == IGRAPH_INFINITY) {
+            IGRAPH_ERROR("Edge weights must not be positive infinity for bipartite matching.", IGRAPH_EINVAL);
+        }
     }
 
     if (weights == 0) {
