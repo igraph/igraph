@@ -7,6 +7,8 @@ int main(void) {
     igraph_t ug;
     igraph_t dg;
 
+    igraph_rng_seed(igraph_rng_default(), 42);
+
     igraph_small(&ug, 6, /* directed= */ 0,
                  2,0, 1,4, 3,2, 2,3, 0,4, 5,0, 2,3, 5,3, 2,5, 0,1,
                  -1);

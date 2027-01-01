@@ -100,6 +100,9 @@ void bench_gabriel(igraph_int_t test_nr, igraph_int_t point_count, igraph_int_t 
 
 int main(void) {
     igraph_int_t test_nr = 0;
+
+    igraph_rng_seed(igraph_rng_default(), 42);
+
     bench_lune(++test_nr, 100, 2, 2);
     bench_lune(++test_nr, 1000, 2, 2);
     bench_lune(++test_nr, 10000, 2, 2);

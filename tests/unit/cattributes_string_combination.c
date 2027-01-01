@@ -71,6 +71,8 @@ void contract_and_check(igraph_attribute_combination_type_t type, igraph_functio
 }
 
 int main(void) {
+    igraph_rng_seed(igraph_rng_default(), 42);
+
     igraph_set_attribute_table(&igraph_cattribute_table);
 
     contract_and_check(IGRAPH_ATTRIBUTE_COMBINE_CONCAT, NULL, "yy", "xxxx", "z");

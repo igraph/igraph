@@ -29,6 +29,8 @@ int main(void) {
     igraph_matrix_t coords;
     int i;
 
+    igraph_rng_seed(igraph_rng_default(), 42);
+
     igraph_matrix_init(&coords, 0, 0);
 
     for (i = 0; i < 10; i++) {

@@ -43,6 +43,8 @@ int main(void) {
     igraph_t g;
     igraph_vector_t weights;
 
+    igraph_rng_seed(igraph_rng_default(), 42);
+
     printf("Undirected graph with no vertices:\n");
     igraph_small(&g, 0, IGRAPH_UNDIRECTED, -1);
     print_and_destroy(&g, IGRAPH_ALL, NULL);

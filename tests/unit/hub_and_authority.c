@@ -54,6 +54,8 @@ int main(void) {
     igraph_arpack_options_t options;
     igraph_real_t value;
 
+    igraph_rng_seed(igraph_rng_default(), 42);
+
     igraph_arpack_options_init(&options);
 
     printf("Null graph:\n");

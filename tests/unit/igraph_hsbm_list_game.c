@@ -35,6 +35,8 @@ int main(void) {
     igraph_vector_list_t rholist;
     igraph_vector_int_t mlist;
 
+    igraph_rng_seed(igraph_rng_default(), 42);
+
     igraph_vector_list_init(&rholist, 0);
     igraph_vector_init_int(&rho, 1, 1);
     igraph_vector_list_push_back(&rholist, &rho);

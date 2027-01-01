@@ -34,6 +34,8 @@ int main(void) {
     igraph_arpack_options_t options;
     igraph_vector_t weights;
 
+    igraph_rng_seed(igraph_rng_default(), 42);
+
     /* Zachary Karate club */
     igraph_small(&g, 0, IGRAPH_UNDIRECTED,
                  0,  1,  0,  2,  0,  3,  0,  4,  0,  5,

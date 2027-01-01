@@ -24,6 +24,8 @@ int main(void) {
     igraph_vector_t tri;
     igraph_t graph;
 
+    igraph_rng_seed(igraph_rng_default(), 42);
+
     igraph_set_warning_handler(igraph_warning_handler_ignore);
 
     igraph_small(&graph, 10, IGRAPH_DIRECTED,

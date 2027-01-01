@@ -24,6 +24,8 @@ int main(void) {
     igraph_matrix_t d, d2;
     igraph_vector_t weights;
 
+    igraph_rng_seed(igraph_rng_default(), 42);
+
     igraph_matrix_init(&d, 0, 0);
     igraph_matrix_init(&d2, 0, 0);
 

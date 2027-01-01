@@ -43,6 +43,8 @@ int main(void) {
                                         0.0711, 0.2409
                                       };
 
+    igraph_rng_seed(igraph_rng_default(), 42);
+
     printf("BA graph (smoke test)\n");
     printf("==========================================================\n");
     igraph_barabasi_game(/* graph= */    &g,

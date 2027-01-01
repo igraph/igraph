@@ -46,6 +46,8 @@ int main(void) {
 
     /*******************************************************/
 
+    igraph_rng_seed(igraph_rng_default(), 42);
+
     printf("BA graph\n");
     printf("==========================================================\n");
     igraph_barabasi_game(/* graph= */    &g,

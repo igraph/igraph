@@ -52,6 +52,8 @@ int main(void) {
     igraph_matrix_t M, N, O;
     igraph_int_t i;
 
+    igraph_rng_seed(igraph_rng_default(), 42);
+
     /* Matrix-vector product */
 #define NROW 10
 #define NCOL 5

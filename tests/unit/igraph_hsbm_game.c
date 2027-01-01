@@ -32,6 +32,8 @@ int main(void) {
     igraph_matrix_t pref_matrix;
     igraph_vector_t rho;
 
+    igraph_rng_seed(igraph_rng_default(), 42);
+
     igraph_vector_init_int(&rho, 1, 1);
 
     igraph_matrix_init(&pref_matrix, 1, 1);
