@@ -76,6 +76,10 @@ void test_two_levels(void) {
         }
     }
 
+    /* With zero resolution, merging connected communities always increases the modularity. */
+    igraph_community_multilevel(&graph, &weights, 0, &membership, NULL, NULL);
+    IGRAPH_ASSERT(igraph_vector_int_min(&membership) == igraph_vector_int_max(&membership));
+
     igraph_vector_destroy(&modularity);
     igraph_matrix_int_destroy(&memberships);
     igraph_vector_int_destroy(&membership);
