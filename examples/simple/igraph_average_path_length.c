@@ -8,6 +8,9 @@ int main(void) {
     /* Initialize the library. */
     igraph_setup();
 
+    /* Seed random number generator to ensure reproducibility. */
+    igraph_rng_seed(igraph_rng_default(), 42);
+
     /* Create a random preferential attachment graph. */
     igraph_barabasi_game(&graph, 30, /*power=*/ 1, 30, NULL, /*outpref=*/ false, /*A=*/ 1,
                          IGRAPH_DIRECTED, IGRAPH_BARABASI_BAG,

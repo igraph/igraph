@@ -25,6 +25,9 @@
 int main(void) {
     igraph_t g;
 
+    /* Initialize the library. */
+    igraph_setup();
+
     /* without edges */
     igraph_small(&g, 15, IGRAPH_UNDIRECTED, -1);
 

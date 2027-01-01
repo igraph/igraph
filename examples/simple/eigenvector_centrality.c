@@ -31,6 +31,9 @@ int main(void) {
     /* Initialize the library. */
     igraph_setup();
 
+    /* Seed random number generator to ensure reproducibility. */
+    igraph_rng_seed(igraph_rng_default(), 42);
+
     /* Create a star graph, with vertex 0 at the center, and associated edge weights. */
     igraph_star(&graph, 10, IGRAPH_STAR_UNDIRECTED, 0);
     igraph_vector_init_range(&weights, 1, igraph_ecount(&graph)+1);

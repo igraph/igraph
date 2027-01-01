@@ -30,6 +30,9 @@ int main(void) {
     /* Initialize the library. */
     igraph_setup();
 
+    /* Seed random number generator to ensure reproducibility. */
+    igraph_rng_seed(igraph_rng_default(), 42);
+
     igraph_barabasi_game(/* graph=    */ &g,
                                          /* n=        */ 100,
                                          /* power=    */ 1.0,
