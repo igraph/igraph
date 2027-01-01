@@ -934,6 +934,10 @@ igraph_error_t igraph_extended_chordal_ring(
         IGRAPH_ERROR("An extended chordal ring has at least 3 nodes.", IGRAPH_EINVAL);
     }
 
+    if (period == 0) {
+        IGRAPH_ERROR("W must have at least one column.", IGRAPH_EINVAL);
+    }
+
     if (nodes % period != 0) {
         IGRAPH_ERROR("The period (number of columns in W) should divide the number of nodes.",
                      IGRAPH_EINVAL);
@@ -959,7 +963,8 @@ igraph_error_t igraph_extended_chordal_ring(
         for (i = 0; i < nodes; i++) {
             for (j = 0; j < nrow; j++) {
                 igraph_int_t offset = MATRIX(*W, j, mpos);
-                igraph_int_t v = (i + offset) % nodes;
+                /* Reduce offset first to avoid overflow for large offsets. */
+                igraph_int_t v = (i + offset % nodes) % nodes;
 
                 if (v < 0) {
                     v += nodes;    /* handle negative offsets */

@@ -69,6 +69,36 @@ int main(void) {
     igraph_destroy(&g_test);
     igraph_matrix_int_destroy(&W);
 
+    /* W without columns must be rejected instead of dividing by zero. */
+    igraph_matrix_int_init(&W, 0, 0);
+    IGRAPH_ASSERT(igraph_extended_chordal_ring(&g, 4, &W, IGRAPH_UNDIRECTED) == IGRAPH_EINVAL);
+    igraph_matrix_int_destroy(&W);
+
+    igraph_matrix_int_init(&W, 2, 0);
+    IGRAPH_ASSERT(igraph_extended_chordal_ring(&g, 4, &W, IGRAPH_UNDIRECTED) == IGRAPH_EINVAL);
+    igraph_matrix_int_destroy(&W);
+
+    /* Large offsets are reduced modulo nodes without signed overflow.
+       IGRAPH_INTEGER_MAX is congruent to 1 modulo 3. */
+    igraph_matrix_int_init(&W, 1, 1);
+    MATRIX(W, 0, 0) = IGRAPH_INTEGER_MAX;
+    IGRAPH_ASSERT(igraph_extended_chordal_ring(&g, 3, &W, IGRAPH_UNDIRECTED) == IGRAPH_SUCCESS);
+    igraph_small(&g_test, 3, IGRAPH_UNDIRECTED, 0, 1, 1, 2, 2, 0, 0, 1, 1, 2, 2, 0, -1);
+    IGRAPH_ASSERT(igraph_is_same_graph(&g, &g_test, &same) == IGRAPH_SUCCESS);
+    IGRAPH_ASSERT(same);
+    igraph_destroy(&g);
+    igraph_destroy(&g_test);
+
+    /* IGRAPH_INTEGER_MIN is congruent to 1 modulo 3 as well. */
+    MATRIX(W, 0, 0) = IGRAPH_INTEGER_MIN;
+    IGRAPH_ASSERT(igraph_extended_chordal_ring(&g, 3, &W, IGRAPH_UNDIRECTED) == IGRAPH_SUCCESS);
+    igraph_small(&g_test, 3, IGRAPH_UNDIRECTED, 0, 1, 1, 2, 2, 0, 0, 1, 1, 2, 2, 0, -1);
+    IGRAPH_ASSERT(igraph_is_same_graph(&g, &g_test, &same) == IGRAPH_SUCCESS);
+    IGRAPH_ASSERT(same);
+    igraph_destroy(&g);
+    igraph_destroy(&g_test);
+    igraph_matrix_int_destroy(&W);
+
     VERIFY_FINALLY_STACK();
     return 0;
 }
