@@ -1397,9 +1397,9 @@ igraph_error_t igraph_i_random_sample_real(igraph_vector_t *res, igraph_real_t l
 #define R_DT_Log(p) (lower_tail? (p) : R_Log1_Exp(p))
 /* ==   R_DT_log when we already "know" log_p == true :*/
 
-#define R_Q_P01_check(p)            \
-    if ((log_p  && p > 0) ||            \
-        (!log_p && (p < 0 || p > 1)) )      \
+#define R_Q_P01_check(p) \
+    if ((log_p  && p > 0) || \
+        (!log_p && (p < 0 || p > 1)) ) \
         ML_ERR_return_NAN
 
 /* additions for density functions (C.Loader) */
@@ -1409,10 +1409,10 @@ igraph_error_t igraph_i_random_sample_real(igraph_vector_t *res, igraph_real_t l
 /* [neg]ative or [non int]eger : */
 #define R_D_negInonint(x) (x < 0. || R_D_nonint(x))
 
-#define R_D_nonint_check(x)                 \
-    if (R_D_nonint(x)) {                  \
-        MATHLIB_WARNING("non-integer x = %f", x);   \
-        return R_D__0;                  \
+#define R_D_nonint_check(x) \
+    if (R_D_nonint(x)) { \
+        MATHLIB_WARNING("non-integer x = %f", x); \
+        return R_D__0; \
     }
 
 static double igraph_i_qnorm5(double p, double mu, double sigma, igraph_bool_t lower_tail, igraph_bool_t log_p) {

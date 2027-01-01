@@ -605,13 +605,13 @@ igraph_error_t igraph_adjlist_fprint(const igraph_adjlist_t *al, FILE *outfile) 
 }
 
 #define ADJLIST_CANON_EDGE(from, to, directed) \
-    do {                     \
-        igraph_int_t temp;         \
-        if ((!directed) && from < to) {     \
-            temp = to;               \
-            to = from;               \
-            from = temp;             \
-        }                      \
+    do { \
+        igraph_int_t temp; \
+        if ((!directed) && from < to) { \
+            temp = to; \
+            to = from; \
+            from = temp; \
+        } \
     } while (0);
 
 /**

@@ -35,14 +35,14 @@ igraph_bool_t has_multiple(const igraph_t *graph) {
     return res;
 }
 
-#define ERR() do {              \
-        printf("Seed: %" IGRAPH_PRIu "\n", seed);           \
+#define ERR() do { \
+        printf("Seed: %" IGRAPH_PRIu "\n", seed); \
         print_graph(&ws); \
     } while (0)
 
-#define SEED() do {                         \
-        seed=RNG_INTEGER(1, 10000);                                         \
-        igraph_rng_seed(igraph_rng_default(), seed);                \
+#define SEED() do { \
+        seed=RNG_INTEGER(1, 10000); \
+        igraph_rng_seed(igraph_rng_default(), seed); \
     } while (0)
 
 int main(void) {

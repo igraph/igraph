@@ -273,23 +273,23 @@ static igraph_error_t igraph_i_maxflow_undirected(
 #define EXCESS(i)      (VECTOR(*excess)[(i)])
 #define DIST(i)        (VECTOR(*distance)[(i)])
 #define DISCHARGE(v)   (igraph_i_mf_discharge((v), &current, &first, &rescap, \
-                        &to, &distance, &excess,        \
-                        no_of_nodes, source, target,    \
-                        &buckets, &ibuckets,        \
-                        &rev, stats, &npushsince,       \
+                        &to, &distance, &excess, \
+                        no_of_nodes, source, target, \
+                        &buckets, &ibuckets, \
+                        &rev, stats, &npushsince, \
                         &nrelabelsince))
-#define PUSH(v,e,n)    (igraph_i_mf_push((v), (e), (n), current, rescap,      \
-                        excess, target, source, buckets,     \
-                        ibuckets, distance, rev, stats,      \
+#define PUSH(v,e,n)    (igraph_i_mf_push((v), (e), (n), current, rescap, \
+                        excess, target, source, buckets, \
+                        ibuckets, distance, rev, stats, \
                         npushsince))
-#define RELABEL(v)     (igraph_i_mf_relabel((v), no_of_nodes, distance,       \
-                        first, rescap, to, current,       \
+#define RELABEL(v)     (igraph_i_mf_relabel((v), no_of_nodes, distance, \
+                        first, rescap, to, current, \
                         stats, nrelabelsince))
-#define GAP(b)         (igraph_i_mf_gap((b), stats, buckets, ibuckets,        \
+#define GAP(b)         (igraph_i_mf_gap((b), stats, buckets, ibuckets, \
                                         no_of_nodes, distance))
-#define BFS()          (igraph_i_mf_bfs(&bfsq, source, target, no_of_nodes,   \
-                                        &buckets, &ibuckets, &distance,       \
-                                        &first, &current, &to, &excess,       \
+#define BFS()          (igraph_i_mf_bfs(&bfsq, source, target, no_of_nodes, \
+                                        &buckets, &ibuckets, &distance, \
+                                        &first, &current, &to, &excess, \
                                         &rescap, &rev))
 
 static void igraph_i_mf_gap(igraph_int_t b, igraph_maxflow_stats_t *stats,

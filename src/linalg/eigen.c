@@ -915,15 +915,15 @@ static int igraph_i_eigen_matrix_lapack_cmp_si(void *extra, const void *a,
 #undef ZERO
 #undef NONZERO
 
-#define INITMAG()                           \
-    do {                                  \
-        int i;                              \
-        IGRAPH_VECTOR_INIT_FINALLY(&mag, nev);              \
-        hasmag=1;                               \
-        for (i=0; i<nev; i++) {                     \
-            VECTOR(mag)[i] = VECTOR(*real)[i] * VECTOR(*real)[i] +        \
-                             VECTOR(*imag)[i] * VECTOR(*imag)[i];                \
-        }                                   \
+#define INITMAG() \
+    do { \
+        int i; \
+        IGRAPH_VECTOR_INIT_FINALLY(&mag, nev); \
+        hasmag=1; \
+        for (i=0; i<nev; i++) { \
+            VECTOR(mag)[i] = VECTOR(*real)[i] * VECTOR(*real)[i] + \
+                             VECTOR(*imag)[i] * VECTOR(*imag)[i]; \
+        } \
     } while (0)
 
 static igraph_error_t igraph_i_eigen_matrix_lapack_reorder(const igraph_vector_t *real,
