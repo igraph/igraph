@@ -23,6 +23,67 @@
 
 #include "fuzz_utilities.h"
 
+// Checks that 'edges' and 'vertices', as returned by igraph_find_cycle() in
+// IGRAPH_OUT mode, describe a directed cycle without repeated vertices.
+// Both vectors are empty if no cycle was found. The check accepts either
+// alignment of the two vectors: 'vertices[i]' may be the tail or the head
+// of 'edges[i]'.
+static void check_directed_cycle(const igraph_t *graph,
+                                 const igraph_vector_int_t *vertices,
+                                 const igraph_vector_int_t *edges) {
+    const igraph_int_t vcount = igraph_vcount(graph);
+    const igraph_int_t len = igraph_vector_int_size(edges);
+    bool tail_aligned = true, head_aligned = true;
+    igraph_vector_bool_t seen;
+
+    IGRAPH_ASSERT(igraph_vector_int_size(vertices) == len);
+
+    igraph_vector_bool_init(&seen, vcount);
+    for (igraph_int_t i=0; i < len; i++) {
+        const igraph_int_t e = VECTOR(*edges)[i];
+        const igraph_int_t v = VECTOR(*vertices)[i];
+        IGRAPH_ASSERT(! VECTOR(seen)[v]);
+        VECTOR(seen)[v] = true;
+        // Consecutive edges must form a closed walk.
+        IGRAPH_ASSERT(IGRAPH_TO(graph, e) == IGRAPH_FROM(graph, VECTOR(*edges)[(i+1) % len]));
+        tail_aligned = tail_aligned && IGRAPH_FROM(graph, e) == v;
+        head_aligned = head_aligned && IGRAPH_TO(graph, e) == v;
+    }
+    IGRAPH_ASSERT(tail_aligned || head_aligned);
+    igraph_vector_bool_destroy(&seen);
+}
+
+// Checks that 'edges' and 'vertices' describe a directed walk that traverses
+// every edge of the graph exactly once. If 'closed' is true, the walk must
+// also end where it started.
+static void check_eulerian_walk(const igraph_t *graph,
+                                const igraph_vector_int_t *edges,
+                                const igraph_vector_int_t *vertices,
+                                bool closed) {
+    const igraph_int_t ecount = igraph_ecount(graph);
+    igraph_vector_bool_t seen;
+
+    IGRAPH_ASSERT(igraph_vector_int_size(edges) == ecount);
+    if (ecount == 0) {
+        return;
+    }
+    IGRAPH_ASSERT(igraph_vector_int_size(vertices) == ecount + 1);
+
+    igraph_vector_bool_init(&seen, ecount);
+    for (igraph_int_t i=0; i < ecount; i++) {
+        const igraph_int_t e = VECTOR(*edges)[i];
+        IGRAPH_ASSERT(! VECTOR(seen)[e]);
+        VECTOR(seen)[e] = true;
+        IGRAPH_ASSERT(IGRAPH_FROM(graph, e) == VECTOR(*vertices)[i]);
+        IGRAPH_ASSERT(IGRAPH_TO(graph, e) == VECTOR(*vertices)[i+1]);
+    }
+    igraph_vector_bool_destroy(&seen);
+
+    if (closed) {
+        IGRAPH_ASSERT(VECTOR(*vertices)[0] == VECTOR(*vertices)[ecount]);
+    }
+}
+
 extern "C" int LLVMFuzzerTestOneInput(const uint8_t *Data, size_t Size) {
     igraph_t graph;
     igraph_vector_int_t edges;
@@ -194,16 +255,63 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t *Data, size_t Size) {
             igraph_destroy(&g);
         }
 
-        igraph_is_dag(&graph, &b);
-        if (b) {
-            igraph_topological_sorting(&graph, &iv1, IGRAPH_OUT);
+        // Cross-check acyclicity with independent algorithms: Kahn's algorithm
+        // (igraph_is_dag()), a DFS-based cycle search, strongly connected
+        // components, topological sorting and a feedback arc set. The cache is
+        // cleared so that each function computes its result from scratch.
+        {
+            const igraph_int_t vcount = igraph_vcount(&graph);
+            igraph_int_t scc_count;
+
+            igraph_invalidate_cache(&graph);
+            igraph_is_dag(&graph, &b);
+
+            igraph_invalidate_cache(&graph);
+            igraph_find_cycle(&graph, &iv1, &iv2, IGRAPH_OUT);
+            IGRAPH_ASSERT(igraph_vector_int_empty(&iv2) == b);
+            check_directed_cycle(&graph, &iv1, &iv2);
+
+            igraph_invalidate_cache(&graph);
+            igraph_connected_components(&graph, NULL, NULL, &scc_count, IGRAPH_STRONG);
+            IGRAPH_ASSERT((scc_count == vcount && !loop) == b);
+
+            if (b) {
+                // Every edge must point forward in the topological order.
+                igraph_topological_sorting(&graph, &iv1, IGRAPH_OUT);
+                IGRAPH_ASSERT(igraph_vector_int_size(&iv1) == vcount);
+                igraph_vector_int_resize(&iv2, vcount);
+                igraph_vector_int_fill(&iv2, -1);
+                for (igraph_int_t j=0; j < vcount; j++) {
+                    IGRAPH_ASSERT(VECTOR(iv2)[VECTOR(iv1)[j]] == -1);
+                    VECTOR(iv2)[VECTOR(iv1)[j]] = j;
+                }
+                for (igraph_int_t e=0; e < ecount; e++) {
+                    IGRAPH_ASSERT(VECTOR(iv2)[IGRAPH_FROM(&graph, e)] < VECTOR(iv2)[IGRAPH_TO(&graph, e)]);
+                }
+            }
+
+            // Removing a feedback arc set must leave a DAG. On a DAG, the
+            // Eades heuristic finds the empty set.
+            igraph_feedback_arc_set(&graph, &iv1, NULL, IGRAPH_FAS_APPROX_EADES);
+            if (b) {
+                IGRAPH_ASSERT(igraph_vector_int_empty(&iv1));
+            }
+            igraph_copy(&g, &graph);
+            igraph_delete_edges(&g, igraph_ess_vector(&iv1));
+            igraph_is_dag(&g, &b2);
+            IGRAPH_ASSERT(b2);
+            igraph_destroy(&g);
         }
 
-        igraph_feedback_arc_set(&graph, &iv1, NULL, IGRAPH_FAS_APPROX_EADES);
-
         igraph_is_eulerian(&graph, &b, &b2);
-        if (b) igraph_eulerian_path(&graph, &iv1, &iv2);
-        if (b2) igraph_eulerian_cycle(&graph, &iv1, &iv2);
+        if (b) {
+            igraph_eulerian_path(&graph, &iv1, &iv2);
+            check_eulerian_walk(&graph, &iv1, &iv2, false);
+        }
+        if (b2) {
+            igraph_eulerian_cycle(&graph, &iv1, &iv2);
+            check_eulerian_walk(&graph, &iv1, &iv2, true);
+        }
 
         igraph_graph_list_init(&gl, 0);
         igraph_decompose(&graph, &gl, IGRAPH_STRONG, 10, 5);
