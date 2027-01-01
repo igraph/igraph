@@ -253,7 +253,9 @@ int main(void) {
     /* FROM and TO edge orders in random multigraphs with self-loops */
     igraph_rng_seed(igraph_rng_default(), 42);
     for (igraph_int_t i = 0; i < 100; i++) {
-        igraph_erdos_renyi_game_gnm(&g, RNG_INTEGER(1, 6), RNG_INTEGER(0, 12),
+        const igraph_int_t vcount = RNG_INTEGER(1, 6);
+        const igraph_int_t ecount = RNG_INTEGER(0, 12);
+        igraph_erdos_renyi_game_gnm(&g, vcount, ecount,
                                     /* directed */ i % 2 == 0,
                                     IGRAPH_LOOPS_SW | IGRAPH_MULTI_SW, IGRAPH_EDGE_UNLABELED);
         check_edge_order(&g, IGRAPH_EDGEORDER_FROM);

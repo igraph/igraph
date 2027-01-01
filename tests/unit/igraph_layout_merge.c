@@ -21,7 +21,6 @@
 */
 
 #include <igraph.h>
-#include <stdlib.h>
 
 #include "layout/layout_internal.h"
 
@@ -46,7 +45,7 @@ int main(void) {
 
     /* radius */
     for (i = 0; i < nodes; i++) {
-        VECTOR(r)[i] = rand() / (double)RAND_MAX;
+        VECTOR(r)[i] = RNG_UNIF01();
     }
     igraph_vector_sort(&r);
 

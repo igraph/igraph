@@ -82,7 +82,10 @@ int main(void) {
 
         igraph_sparsemat_init(&A, DIM, DIM, noelements);
         for (i = 0; i < noelements; i++) {
-            igraph_sparsemat_entry(&A, INT(DIM - 1), INT(DIM - 1), INT(100));
+            const igraph_int_t row = INT(DIM - 1);
+            const igraph_int_t col = INT(DIM - 1);
+            const igraph_real_t value = INT(100);
+            igraph_sparsemat_entry(&A, row, col, value);
         }
         igraph_sparsemat_is_symmetric(&A, &result);
         if (result) {

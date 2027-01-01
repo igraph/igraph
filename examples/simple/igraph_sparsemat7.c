@@ -41,7 +41,9 @@ int main(void) {
     igraph_sparsemat_entry(&spmat, 1, 2, -1.0);
     igraph_sparsemat_entry(&spmat, 3, 2, 10.0);
     for (int i = 0; i < 10; i++) {
-        igraph_sparsemat_entry(&spmat, RANDINT(DIM1 - 1), RANDINT(DIM2 - 1), 1.0);
+        const igraph_int_t row = RANDINT(DIM1 - 1);
+        const igraph_int_t col = RANDINT(DIM2 - 1);
+        igraph_sparsemat_entry(&spmat, row, col, 1.0);
     }
     igraph_sparsemat_entry(&spmat, 1, 2, -1.0);
     igraph_sparsemat_entry(&spmat, 3, 2, 10.0);
