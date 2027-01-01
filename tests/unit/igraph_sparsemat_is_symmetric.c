@@ -26,8 +26,6 @@
 
 #define DIM 10
 
-#define INT(a) (igraph_rng_get_integer(igraph_rng_default(), 0, (a)))
-
 /* Checks igraph_sparsemat_is_symmetric() on a 2x2 matrix, both in triplet and
  * in column-compressed format. The off-diagonal entries are stored only if
  * the corresponding 'store' flag is set. */
@@ -68,9 +66,9 @@ int main(void) {
 
         igraph_sparsemat_init(&A, DIM, DIM, noelements * 2);
         for (i = 0; i < noelements; i++) {
-            int row = INT(DIM - 1);
-            int col = INT(DIM - 1);
-            int val = INT(100);
+            int row = RNG_INTEGER(0, DIM - 1);
+            int col = RNG_INTEGER(0, DIM - 1);
+            int val = RNG_INTEGER(0, 100);
             igraph_sparsemat_entry(&A, row, col, val);
             igraph_sparsemat_entry(&A, col, row, val);
         }
@@ -82,9 +80,9 @@ int main(void) {
 
         igraph_sparsemat_init(&A, DIM, DIM, noelements);
         for (i = 0; i < noelements; i++) {
-            const igraph_int_t row = INT(DIM - 1);
-            const igraph_int_t col = INT(DIM - 1);
-            const igraph_real_t value = INT(100);
+            const igraph_int_t row = RNG_INTEGER(0, DIM - 1);
+            const igraph_int_t col = RNG_INTEGER(0, DIM - 1);
+            const igraph_real_t value = RNG_INTEGER(0, 100);
             igraph_sparsemat_entry(&A, row, col, value);
         }
         igraph_sparsemat_is_symmetric(&A, &result);

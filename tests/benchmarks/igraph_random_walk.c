@@ -39,7 +39,7 @@ int main(void) {
 
     igraph_vector_resize(&weights, ec);
     for (i = 0; i < ec; ++i) {
-        VECTOR(weights)[i] = igraph_rng_get_unif01(igraph_rng_default());
+        VECTOR(weights)[i] = RNG_UNIF01();
     }
 
     /* Only edges */
@@ -96,7 +96,7 @@ int main(void) {
 
     igraph_vector_resize(&weights, ec);
     for (i = 0; i < ec; ++i) {
-        VECTOR(weights)[i] = igraph_rng_get_unif01(igraph_rng_default());
+        VECTOR(weights)[i] = RNG_UNIF01();
     }
 
     /* Only edges */

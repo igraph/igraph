@@ -210,15 +210,13 @@ int main(void) {
 
     for (i = 0; i < nrow1; i++) {
         for (j = 0; j <= i; j++) {
-            MATRIX(m1, i, j) = MATRIX(m1, j, i) =
-                                   igraph_rng_get_integer(igraph_rng_default(), 0, 10);
+            MATRIX(m1, i, j) = MATRIX(m1, j, i) = RNG_INTEGER(0, 10);
         }
     }
 
     for (i = 0; i < nrow2; i++) {
         for (j = 0; j <= i; j++) {
-            MATRIX(m2, i, j) = MATRIX(m2, j, i) =
-                                   igraph_rng_get_integer(igraph_rng_default(), 0, 10);
+            MATRIX(m2, i, j) = MATRIX(m2, j, i) = RNG_INTEGER(0, 10);
         }
     }
 

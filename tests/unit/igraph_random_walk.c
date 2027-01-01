@@ -71,7 +71,7 @@ int main(void) {
     ec = igraph_ecount(&g_de_bruijn);
     igraph_vector_resize(&g_de_bruijn_weights, ec);
     for (i = 0; i < ec; ++i) {
-        VECTOR(g_de_bruijn_weights)[i] = igraph_rng_get_unif01(igraph_rng_default());
+        VECTOR(g_de_bruijn_weights)[i] = RNG_UNIF01();
     }
 
     /* Initialize g_line graph weights */
@@ -79,7 +79,7 @@ int main(void) {
     ec = igraph_ecount(&g_line);
     igraph_vector_resize(&g_line_weights, ec);
     for (i = 0; i < ec; ++i) {
-        VECTOR(g_line_weights)[i] = igraph_rng_get_unif01(igraph_rng_default());
+        VECTOR(g_line_weights)[i] = RNG_UNIF01();
     }
 
 

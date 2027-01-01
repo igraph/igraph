@@ -164,8 +164,7 @@ igraph_error_t check(const igraph_bool_t directed, const igraph_int_t vertices)
     /* We must make sure that it is not a loop or an edge that has parallel
        edges */
     do {
-        eid = igraph_rng_get_integer(igraph_rng_default(), 0,
-                                     igraph_ecount(&multiple) - 1);
+        eid = RNG_INTEGER(0, igraph_ecount(&multiple) - 1);
         igraph_es_pairs_small(&es, false, IGRAPH_FROM(&multiple, eid),
                               IGRAPH_TO(&multiple, eid), -1);
 

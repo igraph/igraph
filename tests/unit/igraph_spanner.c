@@ -107,7 +107,7 @@ int main(void) {
     no_of_edges = igraph_ecount(&graph);
     igraph_vector_init(&weights, no_of_edges);
     for (int i = 0; i < no_of_edges; i++) {
-        double generated_number = igraph_rng_get_unif(igraph_rng_default(), 1, 100);
+        double generated_number = RNG_UNIF(1, 100);
         VECTOR(weights)[i] = generated_number;
     }
     igraph_spanner(&graph, &spanner, 10, &weights);
@@ -128,7 +128,7 @@ int main(void) {
     no_of_edges = igraph_ecount(&graph);
     igraph_vector_init(&weights, no_of_edges);
     for (igraph_int_t i = 0; i < no_of_edges; i++) {
-        double generated_number = igraph_rng_get_unif(igraph_rng_default(), 1, 100);
+        double generated_number = RNG_UNIF(1, 100);
         VECTOR(weights)[i] = generated_number;
     }
     igraph_spanner(&graph, &spanner, 7, &weights);
@@ -166,7 +166,7 @@ int main(void) {
     no_of_edges = igraph_ecount(&graph);
     igraph_vector_init(&weights, no_of_edges);
     for (igraph_int_t i = 0; i < no_of_edges; i++) {
-        double generated_number = igraph_rng_get_unif(igraph_rng_default(), 1, 100);
+        double generated_number = RNG_UNIF(1, 100);
         VECTOR(weights)[i] = generated_number;
     }
 
