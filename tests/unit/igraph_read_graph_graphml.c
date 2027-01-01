@@ -278,6 +278,22 @@ int main(void) {
     CHECK_ERROR(igraph_read_graph_graphml(&g, ifile, 3), IGRAPH_EINVAL);
     fclose(ifile);
 
+    /* Attributes with an unknown or missing type are ignored, the rest of the file is read. */
+    ifile = fopen("graphml-ignored-attrs.xml", "r");
+    IGRAPH_ASSERT(ifile != NULL);
+    EXPECT_WARNING(igraph_read_graph_graphml(&g, ifile, 0),
+                   "Ignoring attribute 'weight' because of its unknown type 'short'.");
+    fclose(ifile);
+    IGRAPH_ASSERT(igraph_vcount(&g) == 2);
+    IGRAPH_ASSERT(igraph_ecount(&g) == 1);
+    IGRAPH_ASSERT(!igraph_cattribute_has_attr(&g, IGRAPH_ATTRIBUTE_EDGE, "weight"));
+    IGRAPH_ASSERT(!strcmp(VAS(&g, "name", 1), "b"));
+    IGRAPH_ASSERT(EAN(&g, "length", 0) == 2.5);
+    /* Ignored attributes named 'id' do not prevent storing the vertex and edge IDs. */
+    IGRAPH_ASSERT(!strcmp(VAS(&g, "id", 1), "n1"));
+    IGRAPH_ASSERT(!strcmp(EAS(&g, "id", 0), "e0"));
+    igraph_destroy(&g);
+
     VERIFY_FINALLY_STACK();
 
     return 0;

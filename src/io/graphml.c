@@ -424,13 +424,13 @@ static igraph_error_t igraph_i_graphml_parser_state_finish_parsing(struct igraph
             VECTOR(state->v_attrs)[i];
         igraph_attribute_record_t *rec = &graphmlrec->record;
 
-        /* Check that the name of the vertex attribute is not 'id'.
-         * If it is then we cannot add the complementary 'id' attribute. */
-        if (!strcmp(rec->name, idstr)) {
-            already_has_vertex_id = 1;
-        }
-
         if (rec->type != IGRAPH_ATTRIBUTE_UNSPECIFIED) {
+            /* Check that the name of the vertex attribute is not 'id'.
+             * If it is then we cannot add the complementary 'id' attribute. */
+            if (!strcmp(rec->name, idstr)) {
+                already_has_vertex_id = 1;
+            }
+
             IGRAPH_CHECK(igraph_attribute_record_resize(rec, igraph_trie_size(&state->node_trie)));
             IGRAPH_CHECK(igraph_attribute_record_list_push_back(&vattr, rec));
             graphmlrec->record_disowned = true;
@@ -454,11 +454,11 @@ static igraph_error_t igraph_i_graphml_parser_state_finish_parsing(struct igraph
             VECTOR(state->e_attrs)[i];
         igraph_attribute_record_t *rec = &graphmlrec->record;
 
-        if (!strcmp(rec->name, idstr)) {
-            already_has_edge_id = 1;
-        }
-
         if (rec->type != IGRAPH_ATTRIBUTE_UNSPECIFIED) {
+            if (!strcmp(rec->name, idstr)) {
+                already_has_edge_id = 1;
+            }
+
             IGRAPH_CHECK(igraph_attribute_record_resize(rec, igraph_vector_int_size(&state->edgelist) / 2));
             IGRAPH_CHECK(igraph_attribute_record_list_push_back(&eattr, rec));
             graphmlrec->record_disowned = true;
@@ -579,6 +579,7 @@ static igraph_error_t igraph_i_graphml_add_attribute_key(
     igraph_i_graphml_attribute_record_t *rec = NULL;
     char *attr_name;
     igraph_attribute_type_t igraph_attr_type;
+    xmlChar **unknown_type = NULL; /* the 'attr.type' attribute if its value is not recognized */
     igraph_bool_t skip = false;
 
     attr_name = NULL;
@@ -595,6 +596,7 @@ static igraph_error_t igraph_i_graphml_add_attribute_key(
     IGRAPH_FINALLY(igraph_i_graphml_attribute_record_destroy, rec);
     memset(rec, 0, sizeof(igraph_i_graphml_attribute_record_t));
 
+    rec->type = I_GRAPHML_UNKNOWN_TYPE;
     igraph_attr_type = IGRAPH_ATTRIBUTE_UNSPECIFIED;
 
     for (i = 0, it = (xmlChar**)attrs; i < nb_attrs; i++, it += 5) {
@@ -631,8 +633,7 @@ static igraph_error_t igraph_i_graphml_add_attribute_key(
                 igraph_attr_type = IGRAPH_ATTRIBUTE_NUMERIC;
                 rec->type = I_GRAPHML_LONG;
             } else {
-                IGRAPH_ERRORF("Unknown attribute type '%.*s'.", IGRAPH_PARSEERROR,
-                              XML_ATTR_VALUE_PF(it));
+                unknown_type = it;
             }
         } else if (xmlStrEqual(*it, toXmlChar("for"))) {
             /* graph, vertex or edge attribute? */
@@ -686,10 +687,15 @@ static igraph_error_t igraph_i_graphml_add_attribute_key(
         IGRAPH_CHECK_OOM(attr_name, "Cannot duplicate attribute ID as name.");
     }
 
-    /* if the attribute type is missing, ignore the attribute with a warning */
+    /* if the attribute type is missing or unknown, ignore the attribute with a warning */
     if (!skip && rec->type == I_GRAPHML_UNKNOWN_TYPE) {
-        IGRAPH_WARNINGF("Ignoring <key id=\"%s\"> because of a missing 'attr.type' attribute.", rec->id);
-        skip = 1;
+        if (unknown_type) {
+            IGRAPH_WARNINGF("Ignoring attribute '%s' because of its unknown type '%.*s'.",
+                            attr_name, XML_ATTR_VALUE_PF(unknown_type));
+        } else {
+            IGRAPH_WARNINGF("Ignoring attribute '%s' because it has no type.", attr_name);
+        }
+        skip = true;
     }
 
     /* if the value of the 'for' attribute was missing, ignore the attribute with a warning */
@@ -1509,6 +1515,11 @@ static void igraph_i_libxml_structured_error_handler(void* ctx, const xmlError *
  * Attributes of the graph are loaded only if an attribute interface
  * is attached, see \ref igraph_set_attribute_table(). String attribute values
  * are returned in UTF-8 encoding.
+ *
+ * </para><para>
+ * The attribute types defined by GraphML are supported: \c boolean, \c int, \c long,
+ * \c float, \c double and \c string. Attributes of any other type, or with no type
+ * specified, are ignored with a warning.
  *
  * </para><para>
  * Graph attribute names are taken from the <code>attr.name</code> attributes of the

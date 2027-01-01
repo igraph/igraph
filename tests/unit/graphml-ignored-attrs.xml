@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<graphml xmlns="http://graphml.graphdrawing.org/xmlns">
+  <key id="d0" for="node" attr.name="name" attr.type="string"/>
+  <key id="d1" for="node" attr.name="id"/>
+  <key id="d4" for="edge" attr.name="id" attr.type="short"/>
+  <key id="d2" for="edge" attr.name="weight" attr.type="short">
+    <default>1</default>
+  </key>
+  <key id="d3" for="edge" attr.name="length" attr.type="double"/>
+  <graph edgedefault="undirected">
+    <node id="n0">
+      <data key="d0">a</data>
+      <data key="d1">x</data>
+    </node>
+    <node id="n1">
+      <data key="d0">b</data>
+    </node>
+    <edge id="e0" source="n0" target="n1">
+      <data key="d2">3</data>
+      <data key="d3">2.5</data>
+    </edge>
+  </graph>
+</graphml>
