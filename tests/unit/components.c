@@ -137,6 +137,47 @@ int main(void) {
     check_scc_topological_order(&g);
     igraph_destroy(&g);
 
+    /* Indexing and sizes of weakly connected components. Components are
+     * indexed by their smallest vertex ID, which appears late in the edge list:
+     * {0,5,7,8}, {1,3,9}, {2}, {4,6} with a multi-edge and a self-loop. */
+    printf("\nIndexing of weakly connected components\n");
+    {
+        igraph_vector_int_t membership, csize;
+
+        igraph_vector_int_init(&membership, 0);
+        igraph_vector_int_init(&csize, 0);
+
+        igraph_small(&g, 10, IGRAPH_DIRECTED,
+                     9,3, 8,7, 6,4, 4,6, 6,6, 5,8, 3,1, 7,5, 0,5,
+                     -1);
+
+        igraph_connected_components(&g, &membership, NULL, NULL, IGRAPH_WEAK);
+        print_vector_int(&membership);
+
+        igraph_connected_components(&g, NULL, &csize, NULL, IGRAPH_WEAK);
+        print_vector_int(&csize);
+
+        igraph_connected_components(&g, NULL, NULL, &component_count, IGRAPH_WEAK);
+        IGRAPH_ASSERT(component_count == 4);
+
+        igraph_destroy(&g);
+
+        /* Undirected graph in which an edge joins two components that both
+         * have several vertices already: {1,3} and {5,6}. */
+        igraph_small(&g, 8, IGRAPH_UNDIRECTED,
+                     5,6, 1,3, 0,7, 3,6,
+                     -1);
+
+        igraph_connected_components(&g, &membership, &csize, &component_count, IGRAPH_WEAK);
+        print_vector_int(&membership);
+        print_vector_int(&csize);
+        IGRAPH_ASSERT(component_count == 4);
+
+        igraph_destroy(&g);
+        igraph_vector_int_destroy(&csize);
+        igraph_vector_int_destroy(&membership);
+    }
+
     VERIFY_FINALLY_STACK();
 
     return 0;
