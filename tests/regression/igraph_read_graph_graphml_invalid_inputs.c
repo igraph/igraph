@@ -74,6 +74,9 @@ int main(void) {
     RUN_TEST("invalid4.graphml", /* should_parse = */ 0);
     RUN_TEST("invalid5.graphml", /* should_parse = */ 0);
     RUN_TEST("invalid6.graphml", /* should_parse = */ 0);
+    RUN_TEST("graphml-duplicate-attr-name.graphml", /* should_parse = */ 0);
+    RUN_TEST("graphml-same-attr-name-different-target.graphml", /* should_parse = */ 1);
+    RUN_TEST("graphml-empty-attr-name.graphml", /* should_parse = */ 1);
 
     VERIFY_FINALLY_STACK();
 

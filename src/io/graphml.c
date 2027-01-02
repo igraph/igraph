@@ -86,10 +86,16 @@ struct igraph_i_graphml_parser_state {
     igraph_bool_t successful;
     igraph_bool_t edges_directed;
     igraph_trie_t v_attr_ids;
+    igraph_trie_t v_attr_names;
+    igraph_bool_t v_attr_empty_name;
     igraph_vector_ptr_t v_attrs;
     igraph_trie_t e_attr_ids;
+    igraph_trie_t e_attr_names;
+    igraph_bool_t e_attr_empty_name;
     igraph_vector_ptr_t e_attrs;
     igraph_trie_t g_attr_ids;
+    igraph_trie_t g_attr_names;
+    igraph_bool_t g_attr_empty_name;
     igraph_vector_ptr_t g_attrs;
     igraph_i_graphml_attribute_record_t* current_attr_record;
     xmlChar *data_key;
@@ -240,9 +246,18 @@ static igraph_error_t igraph_i_graphml_parser_state_init(struct igraph_i_graphml
     IGRAPH_CHECK(igraph_trie_init(&state->g_attr_ids, 0));
     IGRAPH_FINALLY(igraph_trie_destroy, &state->g_attr_ids);
 
+    IGRAPH_CHECK(igraph_trie_init(&state->v_attr_names, 0));
+    IGRAPH_FINALLY(igraph_trie_destroy, &state->v_attr_names);
+
+    IGRAPH_CHECK(igraph_trie_init(&state->e_attr_names, 0));
+    IGRAPH_FINALLY(igraph_trie_destroy, &state->e_attr_names);
+
+    IGRAPH_CHECK(igraph_trie_init(&state->g_attr_names, 0));
+    IGRAPH_FINALLY(igraph_trie_destroy, &state->g_attr_names);
+
     IGRAPH_VECTOR_CHAR_INIT_FINALLY(&state->data_char, 0);
 
-    IGRAPH_FINALLY_CLEAN(11);
+    IGRAPH_FINALLY_CLEAN(14);
 
     return IGRAPH_SUCCESS;
 }
@@ -253,6 +268,9 @@ static void igraph_i_graphml_parser_state_destroy(struct igraph_i_graphml_parser
     igraph_trie_destroy(&state->v_attr_ids);
     igraph_trie_destroy(&state->e_attr_ids);
     igraph_trie_destroy(&state->g_attr_ids);
+    igraph_trie_destroy(&state->v_attr_names);
+    igraph_trie_destroy(&state->e_attr_names);
+    igraph_trie_destroy(&state->g_attr_names);
     igraph_vector_int_destroy(&state->edgelist);
     igraph_vector_int_destroy(&state->prev_state_stack);
 
@@ -573,8 +591,10 @@ static igraph_error_t igraph_i_graphml_add_attribute_key(
     xmlChar **it;
     xmlChar *localname;
     igraph_trie_t *trie = NULL;
+    igraph_trie_t *name_trie = NULL;
+    igraph_bool_t *empty_name_seen = NULL;
     igraph_vector_ptr_t *ptrvector = NULL;
-    igraph_int_t i, n;
+    igraph_int_t i;
     igraph_int_t id;
     igraph_i_graphml_attribute_record_t *rec = NULL;
     char *attr_name;
@@ -639,12 +659,18 @@ static igraph_error_t igraph_i_graphml_add_attribute_key(
             /* graph, vertex or edge attribute? */
             if (xmlAttrValueEqual(it, "graph")) {
                 trie = &state->g_attr_ids;
+                name_trie = &state->g_attr_names;
+                empty_name_seen = &state->g_attr_empty_name;
                 ptrvector = &state->g_attrs;
             } else if (xmlAttrValueEqual(it, "node")) {
                 trie = &state->v_attr_ids;
+                name_trie = &state->v_attr_names;
+                empty_name_seen = &state->v_attr_empty_name;
                 ptrvector = &state->v_attrs;
             } else if (xmlAttrValueEqual(it, "edge")) {
                 trie = &state->e_attr_ids;
+                name_trie = &state->e_attr_names;
+                empty_name_seen = &state->e_attr_empty_name;
                 ptrvector = &state->e_attrs;
             } else if (xmlAttrValueEqual(it, "graphml")) {
                 igraph_i_report_unhandled_attribute_target("graphml", IGRAPH_FILE_BASENAME, __LINE__);
@@ -729,13 +755,21 @@ static igraph_error_t igraph_i_graphml_add_attribute_key(
         IGRAPH_ERRORF("Duplicate attribute ID found: '%s'.", IGRAPH_PARSEERROR, rec->id);
     }
 
-    /* check if we have already seen this attribute name */
-    n = igraph_vector_ptr_size(ptrvector);
-    for (i = 0; i < n; i++) {
-        if (!strcmp(
-            attr_name,
-            ((igraph_i_graphml_attribute_record_t*) igraph_vector_ptr_get(ptrvector, i))->record.name
-        )) {
+    /* Check if we have already seen this attribute name. Attribute names
+     * are indexed in a trie, like attribute IDs above, so that reading a
+     * file with many <key> elements does not degrade to a quadratic scan
+     * over all previously seen names for each new key. Empty names cannot
+     * be stored in a trie, so they are tracked with a flag instead. */
+    if (attr_name[0] == '\0') {
+        if (*empty_name_seen) {
+            IGRAPH_ERRORF(
+                "Duplicate attribute name found: '%s' (for <key id='%s'>).",
+                IGRAPH_PARSEERROR, attr_name, rec->id
+            );
+        }
+    } else {
+        IGRAPH_CHECK(igraph_trie_check(name_trie, attr_name, &id));
+        if (id >= 0) {
             IGRAPH_ERRORF(
                 "Duplicate attribute name found: '%s' (for <key id='%s'>).",
                 IGRAPH_PARSEERROR, attr_name, rec->id
@@ -743,8 +777,13 @@ static igraph_error_t igraph_i_graphml_add_attribute_key(
         }
     }
 
-    /* add to trie, attributes */
+    /* add to tries, attributes */
     IGRAPH_CHECK(igraph_trie_get(trie, rec->id, &id));
+    if (attr_name[0] == '\0') {
+        *empty_name_seen = true;
+    } else {
+        IGRAPH_CHECK(igraph_trie_get(name_trie, attr_name, &id));
+    }
     IGRAPH_CHECK(igraph_vector_ptr_push_back(ptrvector, rec));
 
     /* Ownership of 'rec' is now taken by ptrvector so we are not responsible

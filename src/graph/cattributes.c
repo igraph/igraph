@@ -23,6 +23,7 @@
 #include "igraph_memory.h"
 #include "igraph_interface.h"
 #include "igraph_random.h"
+#include "core/trie.h"
 
 #include <string.h>
 
@@ -69,27 +70,6 @@ static igraph_attribute_record_t* igraph_i_cattribute_find(
 ) {
     igraph_int_t index = igraph_i_cattribute_find_index(attrs, name);
     igraph_attribute_record_t *rec;
-
-    if (index >= 0) {
-        rec = igraph_attribute_record_list_get_ptr(attrs, index);
-        if (type == IGRAPH_ATTRIBUTE_UNSPECIFIED || type == rec->type) {
-            return rec;
-        }
-    }
-
-    return NULL;
-}
-
-/*
- * Same as igraph_i_cattribute_find(), but suitable for const attribute record
- * lists.
- */
-static const igraph_attribute_record_t* igraph_i_cattribute_find_const(
-    const igraph_attribute_record_list_t *attrs, const char *name,
-    igraph_attribute_type_t type
-) {
-    igraph_int_t index = igraph_i_cattribute_find_index(attrs, name);
-    const igraph_attribute_record_t *rec;
 
     if (index >= 0) {
         rec = igraph_attribute_record_list_get_ptr(attrs, index);
@@ -262,6 +242,85 @@ static igraph_error_t igraph_i_cattribute_copy(
     return IGRAPH_SUCCESS;
 }
 
+/* Name -> index map for an attribute record list. Adding many attributes
+ * at once (e.g. when reading a GraphML file with many <key> elements)
+ * would otherwise scan the whole list for every attribute, taking time
+ * quadratic in the number of attributes. The first record with a given
+ * name wins, matching igraph_i_cattribute_find_index(). Empty names cannot
+ * be stored in a trie, so the index of the first empty-named record is
+ * tracked separately. */
+typedef struct {
+    igraph_trie_t trie;
+    igraph_vector_int_t record_index;
+    igraph_int_t empty_name_index;
+} igraph_i_cattribute_name_index_t;
+
+static void igraph_i_cattribute_name_index_destroy(
+    igraph_i_cattribute_name_index_t *index
+) {
+    igraph_trie_destroy(&index->trie);
+    igraph_vector_int_destroy(&index->record_index);
+}
+
+static igraph_error_t igraph_i_cattribute_name_index_add(
+    igraph_i_cattribute_name_index_t *index,
+    const char *name, igraph_int_t record_index
+) {
+    if (name[0] == '\0') {
+        if (index->empty_name_index < 0) {
+            index->empty_name_index = record_index;
+        }
+        return IGRAPH_SUCCESS;
+    }
+
+    igraph_int_t id;
+    IGRAPH_CHECK(igraph_trie_check(&index->trie, name, &id));
+    if (id < 0) {
+        IGRAPH_CHECK(igraph_trie_get(&index->trie, name, &id));
+        IGRAPH_ASSERT(id == igraph_vector_int_size(&index->record_index));
+        IGRAPH_CHECK(igraph_vector_int_push_back(&index->record_index, record_index));
+    }
+    return IGRAPH_SUCCESS;
+}
+
+static igraph_error_t igraph_i_cattribute_name_index_init(
+    igraph_i_cattribute_name_index_t *index,
+    const igraph_attribute_record_list_t *attrs
+) {
+    index->empty_name_index = -1;
+    IGRAPH_CHECK(igraph_trie_init(&index->trie, 0));
+    IGRAPH_FINALLY(igraph_trie_destroy, &index->trie);
+    IGRAPH_CHECK(igraph_vector_int_init(&index->record_index, 0));
+    IGRAPH_FINALLY(igraph_vector_int_destroy, &index->record_index);
+
+    if (attrs) {
+        igraph_int_t n = igraph_attribute_record_list_size(attrs);
+        for (igraph_int_t i = 0; i < n; i++) {
+            const igraph_attribute_record_t *rec =
+                igraph_attribute_record_list_get_ptr(attrs, i);
+            IGRAPH_CHECK(igraph_i_cattribute_name_index_add(index, rec->name, i));
+        }
+    }
+
+    IGRAPH_FINALLY_CLEAN(2);
+    return IGRAPH_SUCCESS;
+}
+
+static igraph_error_t igraph_i_cattribute_name_index_lookup(
+    igraph_i_cattribute_name_index_t *index,
+    const char *name, igraph_int_t *record_index
+) {
+    if (name[0] == '\0') {
+        *record_index = index->empty_name_index;
+        return IGRAPH_SUCCESS;
+    }
+
+    igraph_int_t id;
+    IGRAPH_CHECK(igraph_trie_check(&index->trie, name, &id));
+    *record_index = id < 0 ? -1 : VECTOR(index->record_index)[id];
+    return IGRAPH_SUCCESS;
+}
+
 static igraph_error_t igraph_i_cattribute_add_vertices_or_edges_inner(
     igraph_attribute_record_list_t *val,
     igraph_int_t newlen, igraph_int_t nv,
@@ -273,21 +332,59 @@ static igraph_error_t igraph_i_cattribute_add_vertices_or_edges_inner(
 
     IGRAPH_ASSERT(origlen >= 0);
 
+    igraph_i_cattribute_name_index_t val_index, nattr_index;
+    IGRAPH_CHECK(igraph_i_cattribute_name_index_init(&val_index, val));
+    IGRAPH_FINALLY(igraph_i_cattribute_name_index_destroy, &val_index);
+    IGRAPH_CHECK(igraph_i_cattribute_name_index_init(&nattr_index, nattr));
+    IGRAPH_FINALLY(igraph_i_cattribute_name_index_destroy, &nattr_index);
+
     /* Find all the attributes that are newly added, and create new value vectors
      * for them in the original graph */
     for (igraph_int_t i = 0; i < nattrno; i++) {
         const igraph_attribute_record_t *nattr_entry = igraph_attribute_record_list_get_ptr(nattr, i);
         const char *nname = nattr_entry->name;
-        IGRAPH_CHECK(igraph_i_cattribute_find_or_create(val, nname, nattr_entry->type, origlen, NULL));
+        igraph_int_t existing;
+        igraph_attribute_record_t *rec;
+
+        IGRAPH_CHECK(igraph_i_cattribute_name_index_lookup(&val_index, nname, &existing));
+        if (existing >= 0) {
+            rec = igraph_attribute_record_list_get_ptr(val, existing);
+            if (nattr_entry->type != IGRAPH_ATTRIBUTE_UNSPECIFIED) {
+                IGRAPH_CHECK(igraph_attribute_record_check_type(rec, nattr_entry->type));
+            }
+        } else {
+            IGRAPH_CHECK(igraph_attribute_record_list_push_back_new(val, &rec));
+            IGRAPH_CHECK(igraph_attribute_record_set_name(rec, nname));
+            IGRAPH_CHECK(igraph_attribute_record_set_type(rec, nattr_entry->type));
+            IGRAPH_CHECK(igraph_i_cattribute_name_index_add(
+                &val_index, nname, igraph_attribute_record_list_size(val) - 1
+            ));
+        }
+
+        if (origlen > 0 && igraph_attribute_record_size(rec) < origlen) {
+            IGRAPH_CHECK(igraph_attribute_record_resize(rec, origlen));
+        }
     }
 
     /* Now append the new values */
     length = igraph_attribute_record_list_size(val);
     for (igraph_int_t i = 0; i < length; i++) {
         igraph_attribute_record_t *oldrec = igraph_attribute_record_list_get_ptr(val, i);
-        const igraph_attribute_record_t *newrec = nattr
-            ? igraph_i_cattribute_find_const(nattr, oldrec->name, oldrec->type)
-            : NULL;
+        const igraph_attribute_record_t *newrec = NULL;
+
+        if (nattr) {
+            igraph_int_t new_index;
+            IGRAPH_CHECK(igraph_i_cattribute_name_index_lookup(
+                &nattr_index, oldrec->name, &new_index
+            ));
+            if (new_index >= 0) {
+                const igraph_attribute_record_t *candidate =
+                    igraph_attribute_record_list_get_ptr(nattr, new_index);
+                if (candidate->type == oldrec->type) {
+                    newrec = candidate;
+                }
+            }
+        }
 
         IGRAPH_ASSERT(igraph_attribute_record_size(oldrec) == origlen);
 
@@ -333,6 +430,10 @@ static igraph_error_t igraph_i_cattribute_add_vertices_or_edges_inner(
 
         IGRAPH_ASSERT(igraph_attribute_record_size(oldrec) == newlen);
     }
+
+    igraph_i_cattribute_name_index_destroy(&val_index);
+    igraph_i_cattribute_name_index_destroy(&nattr_index);
+    IGRAPH_FINALLY_CLEAN(2);
 
     return IGRAPH_SUCCESS;
 }
