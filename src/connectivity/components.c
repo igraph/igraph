@@ -115,7 +115,9 @@ static igraph_int_t find_component_root(igraph_vector_int_t *parent, igraph_int_
 
 /* Uses union-find instead of a graph traversal, as it only needs a single
  * pass over the edges, in any order. Components are indexed in the order of
- * their smallest vertex ID. 'membership', 'csize' and 'no' may be NULL. */
+ * their smallest vertex ID. The union-find forest is stored in 'membership'
+ * to save memory, and is converted to component indices at the end.
+ * 'membership', 'csize' and 'no' may be NULL. */
 static igraph_error_t igraph_i_connected_components_weak(
     const igraph_t *graph, igraph_vector_int_t *membership,
     igraph_vector_int_t *csize, igraph_int_t *no
@@ -124,7 +126,8 @@ static igraph_error_t igraph_i_connected_components_weak(
     const igraph_int_t vcount = igraph_vcount(graph);
     const igraph_int_t ecount = igraph_ecount(graph);
     igraph_int_t component_count;
-    igraph_vector_int_t parent;
+    igraph_vector_int_t own_parent;
+    igraph_vector_int_t *parent;
     int iter = 0;
 
     /* Try to make use of cached information. */
@@ -152,59 +155,65 @@ static igraph_error_t igraph_i_connected_components_weak(
         return IGRAPH_SUCCESS;
     }
 
+    if (membership) {
+        IGRAPH_CHECK(igraph_vector_int_resize(membership, vcount));
+        parent = membership;
+    } else {
+        IGRAPH_VECTOR_INT_INIT_FINALLY(&own_parent, vcount);
+        parent = &own_parent;
+    }
+
     /* Initially, each vertex is a component of size one. */
-    IGRAPH_VECTOR_INT_INIT_FINALLY(&parent, vcount);
-    igraph_vector_int_fill(&parent, -1);
+    igraph_vector_int_fill(parent, -1);
 
     /* Merge the components of the endpoints of each edge. We can stop
      * as soon as there is a single component. */
     component_count = vcount;
     for (igraph_int_t e = 0; e < ecount && component_count > 1; e++) {
-        igraph_int_t root1 = find_component_root(&parent, IGRAPH_FROM(graph, e));
-        igraph_int_t root2 = find_component_root(&parent, IGRAPH_TO(graph, e));
+        igraph_int_t root1 = find_component_root(parent, IGRAPH_FROM(graph, e));
+        igraph_int_t root2 = find_component_root(parent, IGRAPH_TO(graph, e));
 
         if (root1 != root2) {
             /* Attach the smaller component to the larger one. Without this,
              * some edge orders would be much slower than others. */
-            if (VECTOR(parent)[root1] > VECTOR(parent)[root2]) {
+            if (VECTOR(*parent)[root1] > VECTOR(*parent)[root2]) {
                 const igraph_int_t tmp = root1;
                 root1 = root2;
                 root2 = tmp;
             }
-            VECTOR(parent)[root1] += VECTOR(parent)[root2];
-            VECTOR(parent)[root2] = root1;
+            VECTOR(*parent)[root1] += VECTOR(*parent)[root2];
+            VECTOR(*parent)[root2] = root1;
             component_count--;
         }
 
         IGRAPH_ALLOW_INTERRUPTION_LIMITED(iter, 1 << 16);
     }
 
-    if (membership) {
-        IGRAPH_CHECK(igraph_vector_int_resize(membership, vcount));
-    }
     if (csize) {
         IGRAPH_CHECK(igraph_vector_int_resize(csize, component_count));
     }
 
     if (membership || csize) {
         /* Index components in the order in which their first vertex appears.
-         * Roots of already indexed components are marked with IGRAPH_INTEGER_MIN. */
+         * Component indices are stored as IGRAPH_INTEGER_MIN + index for now, so
+         * that vertices which already have one still act as roots. These values
+         * are always smaller than the negated component sizes stored in roots, as
+         * the size of a component plus the number of others is at most vcount. */
         igraph_int_t next_component = 0;
         for (igraph_int_t v = 0; v < vcount; v++) {
-            const igraph_int_t root = find_component_root(&parent, v);
-            if (VECTOR(parent)[root] != IGRAPH_INTEGER_MIN) {
+            const igraph_int_t root = find_component_root(parent, v);
+            if (VECTOR(*parent)[root] >= IGRAPH_INTEGER_MIN + next_component) {
+                /* This root does not have a component index yet. */
                 if (csize) {
-                    VECTOR(*csize)[next_component] = -VECTOR(parent)[root];
+                    VECTOR(*csize)[next_component] = -VECTOR(*parent)[root];
                 }
-                if (membership) {
-                    VECTOR(*membership)[root] = next_component;
-                }
-                VECTOR(parent)[root] = IGRAPH_INTEGER_MIN;
+                VECTOR(*parent)[root] = IGRAPH_INTEGER_MIN + next_component;
                 next_component++;
             }
-            if (membership) {
-                VECTOR(*membership)[v] = VECTOR(*membership)[root];
-            }
+            VECTOR(*parent)[v] = VECTOR(*parent)[root];
+        }
+        for (igraph_int_t v = 0; v < vcount; v++) {
+            VECTOR(*parent)[v] -= IGRAPH_INTEGER_MIN;
         }
     }
 
@@ -212,8 +221,10 @@ static igraph_error_t igraph_i_connected_components_weak(
         *no = component_count;
     }
 
-    igraph_vector_int_destroy(&parent);
-    IGRAPH_FINALLY_CLEAN(1);
+    if (!membership) {
+        igraph_vector_int_destroy(&own_parent);
+        IGRAPH_FINALLY_CLEAN(1);
+    }
 
     /* Update cache */
     igraph_i_property_cache_set_bool_checked(graph, IGRAPH_PROP_IS_WEAKLY_CONNECTED, component_count == 1);
