@@ -41,26 +41,61 @@ void compute_and_print(const igraph_t *g, igraph_connectedness_t mode) {
     igraph_vector_int_destroy(&membership);
 }
 
-/* Checks that strongly connected components are indexed in topological order,
- * i.e. that for every edge, the component ID of its head is not smaller than
- * that of its tail. Also checks that component sizes are given in the same order. */
-void check_scc_topological_order(const igraph_t *g) {
+/* Checks strongly connected components against the reachability of vertices:
+ *  - two vertices are in the same component iff they are reachable from each other,
+ *  - components are indexed in topological order,
+ *  - component sizes and the component count are consistent with the membership. */
+void check_scc(const igraph_t *g) {
     igraph_vector_int_t membership, csize;
+    igraph_matrix_t dist;
+    igraph_int_t component_count;
     const igraph_int_t vcount = igraph_vcount(g);
-    const igraph_int_t ecount = igraph_ecount(g);
 
     igraph_vector_int_init(&membership, 0);
     igraph_vector_int_init(&csize, 0);
-    igraph_connected_components(g, &membership, &csize, NULL, IGRAPH_STRONG);
-    for (igraph_int_t e = 0; e < ecount; e++) {
-        IGRAPH_ASSERT(VECTOR(membership)[IGRAPH_FROM(g, e)] <= VECTOR(membership)[IGRAPH_TO(g, e)]);
-    }
-    for (igraph_int_t v = 0; v < vcount; v++) {
-        VECTOR(csize)[VECTOR(membership)[v]]--;
+    igraph_matrix_init(&dist, 0, 0);
+
+    igraph_connected_components(g, &membership, &csize, &component_count, IGRAPH_STRONG);
+    IGRAPH_ASSERT(igraph_vector_int_size(&membership) == vcount);
+    IGRAPH_ASSERT(igraph_vector_int_size(&csize) == component_count);
+    IGRAPH_ASSERT(igraph_vector_int_isininterval(&membership, 0, component_count - 1));
+
+    igraph_distances(g, NULL, &dist, igraph_vss_all(), igraph_vss_all(), IGRAPH_OUT);
+    for (igraph_int_t u = 0; u < vcount; u++) {
+        const igraph_int_t cu = VECTOR(membership)[u];
+        for (igraph_int_t v = 0; v < vcount; v++) {
+            const igraph_int_t cv = VECTOR(membership)[v];
+            const igraph_bool_t u_to_v = MATRIX(dist, u, v) < IGRAPH_INFINITY;
+            const igraph_bool_t v_to_u = MATRIX(dist, v, u) < IGRAPH_INFINITY;
+            IGRAPH_ASSERT((cu == cv) == (u_to_v && v_to_u));
+            if (u_to_v) {
+                IGRAPH_ASSERT(cu <= cv);
+            }
+        }
+        VECTOR(csize)[cu]--;
     }
     IGRAPH_ASSERT(igraph_vector_int_isnull(&csize));
+
+    igraph_matrix_destroy(&dist);
     igraph_vector_int_destroy(&csize);
     igraph_vector_int_destroy(&membership);
+}
+
+/* Checks strongly connected components on all non-isomorphic directed graphs
+ * with 3 and 4 vertices. */
+void check_scc_small_graphs(void) {
+    for (igraph_int_t size = 3; size <= 4; size++) {
+        igraph_int_t graph_count;
+
+        igraph_graph_count(size, IGRAPH_DIRECTED, &graph_count);
+        for (igraph_int_t i = 0; i < graph_count; i++) {
+            igraph_t g;
+
+            igraph_isoclass_create(&g, size, i, IGRAPH_DIRECTED);
+            check_scc(&g);
+            igraph_destroy(&g);
+        }
+    }
 }
 
 int main(void) {
@@ -141,8 +176,10 @@ int main(void) {
                  -1);
     igraph_connected_components(&g, NULL, NULL, &component_count, IGRAPH_STRONG);
     IGRAPH_ASSERT(component_count == 7);
-    check_scc_topological_order(&g);
+    check_scc(&g);
     igraph_destroy(&g);
+
+    check_scc_small_graphs();
 
     VERIFY_FINALLY_STACK();
 
