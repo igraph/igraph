@@ -207,7 +207,7 @@ static igraph_error_t igraph_i_connected_components_weak(
  * Tarjan's algorithm completes the components in reverse topological order.
  * Therefore, indexing them in decreasing order yields a topological order.
  *
- * 'membership', 'csize' and 'no' may be NULL. */
+ * The graph must be directed. 'membership', 'csize' and 'no' may be NULL. */
 static igraph_error_t igraph_i_connected_components_strong(
     const igraph_t *graph, igraph_vector_int_t *membership,
     igraph_vector_int_t *csize, igraph_int_t *no
@@ -221,12 +221,13 @@ static igraph_error_t igraph_i_connected_components_strong(
 
     /* rindex[v] is zero if v has not been visited yet. While the component of v is
      * incomplete, it is the smallest visiting index (starting at 1) known to be
-     * reachable from v. Once the component of v is complete, it is vcount - 1 - k if
-     * this was the k-th component to be completed, counting from zero. Visiting
-     * indices are reused after completing a component, thus the values for complete
-     * components are never smaller than those currently in use as visiting indices.
-     * The value of a complete component can be zero only for the very last one, when
-     * no more vertices will be examined. */
+     * reachable from v. Once the component of v is complete, it is vcount - k if
+     * this was the k-th component to be completed, counting from zero.
+     *
+     * Visiting indices are reused after completing a component, thus they never exceed
+     * the number of vertices in incomplete components. After completing k components,
+     * this is at most vcount - k, while the values used for complete components are at
+     * least vcount - k + 1. Therefore the latter are always larger. */
     igraph_vector_int_t *rindex;
     igraph_vector_int_t own_rindex; /* used only when 'membership' is NULL */
 
@@ -339,7 +340,8 @@ static igraph_error_t igraph_i_connected_components_strong(
                 const igraph_int_t w = VECTOR(targets)[j];
                 const igraph_int_t w_rindex = VECTOR(*rindex)[w];
                 if (w_rindex == 0) {
-                    /* Visit w first. We will return to this same edge afterwards. */
+                    /* Visit w first. We will return to this same edge afterwards, to
+                     * update the value of v based on the final value of w. */
                     to_visit = w;
                     break;
                 }
@@ -359,8 +361,11 @@ static igraph_error_t igraph_i_connected_components_strong(
             path_length--;
             if (VECTOR(is_root)[path_length]) {
                 /* The component of v is complete. It consists of v and those pending
-                 * vertices which were visited after v. */
-                const igraph_int_t component = vcount - 1 - component_count;
+                 * vertices which were visited after v. These are at the top of the
+                 * stack. They can be recognized by their rindex values, as they cannot
+                 * reach incomplete vertices visited before v, while all other pending
+                 * vertices were visited before v, thus have a smaller rindex. */
+                const igraph_int_t component = vcount - component_count;
                 igraph_int_t component_size = 1;
                 while (pending_start < vcount &&
                        VECTOR(*rindex)[ VECTOR(stack)[pending_start] ] >= v_rindex) {
@@ -390,7 +395,7 @@ static igraph_error_t igraph_i_connected_components_strong(
     /* Convert to component indices starting at zero, in topological order. */
     if (membership) {
         for (igraph_int_t v = 0; v < vcount; v++) {
-            VECTOR(*membership)[v] -= vcount - component_count;
+            VECTOR(*membership)[v] -= vcount - component_count + 1;
         }
     }
     if (csize) {
