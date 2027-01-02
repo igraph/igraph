@@ -201,21 +201,54 @@ static igraph_error_t igraph_i_connected_components_weak(
     return IGRAPH_SUCCESS;
 }
 
+/* Finds strongly connected components using D. J. Pearce's single-pass variant of
+ * Tarjan's algorithm, https://doi.org/10.1016/j.ipl.2015.08.010
+ *
+ * Tarjan's algorithm completes the components in reverse topological order.
+ * Therefore, indexing them in decreasing order yields a topological order.
+ *
+ * The graph must be directed. 'membership', 'csize' and 'no' may be NULL. */
 static igraph_error_t igraph_i_connected_components_strong(
     const igraph_t *graph, igraph_vector_int_t *membership,
     igraph_vector_int_t *csize, igraph_int_t *no
 ) {
-    igraph_int_t no_of_nodes = igraph_vcount(graph);
-    igraph_vector_int_t next_nei = IGRAPH_VECTOR_NULL;
-    igraph_int_t num_seen;
-    igraph_dqueue_int_t q = IGRAPH_DQUEUE_NULL;
-    igraph_int_t no_of_components = 0;
-    igraph_vector_int_t out = IGRAPH_VECTOR_NULL;
-    igraph_adjlist_t adjlist;
+    const igraph_int_t vcount = igraph_vcount(graph);
+    const igraph_int_t ecount = igraph_ecount(graph);
+    igraph_int_t component_count = 0;
+
+    /* The out-neighbors of v are targets[offsets[v]], ..., targets[offsets[v+1] - 1]. */
+    igraph_vector_int_t offsets, targets;
+
+    /* rindex[v] is zero if v has not been visited yet. While the component of v is
+     * incomplete, it is the smallest visiting index (starting at 1) known to be
+     * reachable from v. Once the component of v is complete, it is vcount - k if
+     * this was the k-th component to be completed, counting from zero.
+     *
+     * Visiting indices are reused after completing a component, thus they never exceed
+     * the number of vertices in incomplete components. After completing k components,
+     * this is at most vcount - k, while the values used for complete components are at
+     * least vcount - k + 1. Therefore the latter are always larger. */
+    igraph_vector_int_t *rindex;
+    igraph_vector_int_t own_rindex; /* used only when 'membership' is NULL */
+
+    /* Two stacks sharing the same storage. The current search path grows from the front.
+     * Vertices that are finished, but whose component is incomplete, grow from the back.
+     * A vertex is never in both, so the two cannot overlap. */
+    igraph_vector_int_t stack;
+    igraph_int_t path_length = 0;
+    igraph_int_t pending_start = vcount;
+
+    /* These are indexed by the position within the search path. */
+    igraph_vector_int_t next_edge; /* index of the next element of 'targets' to process */
+    igraph_vector_bool_t is_root;  /* may the vertex still be the root of its component? */
+
+    igraph_int_t visiting_index = 1;
+    igraph_int_t finished_count = 0;
+    int iter = 0;
 
     /* Memory for result, csize is dynamically allocated */
     if (membership) {
-        IGRAPH_CHECK(igraph_vector_int_resize(membership, no_of_nodes));
+        IGRAPH_CHECK(igraph_vector_int_resize(membership, vcount));
     }
     if (csize) {
         igraph_vector_int_clear(csize);
@@ -235,7 +268,7 @@ static igraph_error_t igraph_i_connected_components_strong(
         }
         if (csize) {
             /* The size of the single component is the same as the vertex count. */
-            IGRAPH_CHECK(igraph_vector_int_push_back(csize, no_of_nodes));
+            IGRAPH_CHECK(igraph_vector_int_push_back(csize, vcount));
         }
         if (no) {
             /* There is one component. */
@@ -244,142 +277,147 @@ static igraph_error_t igraph_i_connected_components_strong(
         return IGRAPH_SUCCESS;
     }
 
-    /* The result */
+    /* Use 'membership' as working storage, if available. */
+    IGRAPH_VECTOR_INT_INIT_FINALLY(&own_rindex, membership ? 0 : vcount);
+    if (membership) {
+        igraph_vector_int_null(membership);
+        rindex = membership;
+    } else {
+        rindex = &own_rindex;
+    }
 
-    IGRAPH_VECTOR_INT_INIT_FINALLY(&next_nei, no_of_nodes);
-    IGRAPH_VECTOR_INT_INIT_FINALLY(&out, 0);
-    IGRAPH_DQUEUE_INT_INIT_FINALLY(&q, 100);
+    /* A contiguous copy of the out-neighbor lists makes the search much faster. */
+    IGRAPH_VECTOR_INT_INIT_FINALLY(&offsets, vcount + 1);
+    IGRAPH_CHECK(igraph_degree(graph, &offsets, igraph_vss_all(), IGRAPH_OUT, IGRAPH_LOOPS));
+    igraph_int_t offset = 0;
+    for (igraph_int_t v = 0; v < vcount; v++) {
+        const igraph_int_t degree = VECTOR(offsets)[v];
+        VECTOR(offsets)[v] = offset;
+        offset += degree;
+    }
+    IGRAPH_CHECK(igraph_vector_int_push_back(&offsets, offset)); /* ecount */
 
-    IGRAPH_CHECK(igraph_vector_int_reserve(&out, no_of_nodes));
-
-    IGRAPH_CHECK(igraph_adjlist_init(graph, &adjlist, IGRAPH_OUT, IGRAPH_LOOPS_ONCE, IGRAPH_MULTIPLE));
-    IGRAPH_FINALLY(igraph_adjlist_destroy, &adjlist);
-
-    num_seen = 0;
-    for (igraph_int_t i = 0; i < no_of_nodes; i++) {
-        const igraph_vector_int_t *tmp;
-
-        IGRAPH_ALLOW_INTERRUPTION();
-
-        tmp = igraph_adjlist_get(&adjlist, i);
-        if (VECTOR(next_nei)[i] > igraph_vector_int_size(tmp)) {
-            continue;
-        }
-
-        IGRAPH_CHECK(igraph_dqueue_int_push(&q, i));
-        while (!igraph_dqueue_int_empty(&q)) {
-            igraph_int_t act_node = igraph_dqueue_int_back(&q);
-            tmp = igraph_adjlist_get(&adjlist, act_node);
-            if (VECTOR(next_nei)[act_node] == 0) {
-                /* this is the first time we've met this vertex */
-                VECTOR(next_nei)[act_node]++;
-            } else if (VECTOR(next_nei)[act_node] <= igraph_vector_int_size(tmp)) {
-                /* we've already met this vertex but it has more children */
-                igraph_int_t neighbor = VECTOR(*tmp)[VECTOR(next_nei)[act_node] - 1];
-                if (VECTOR(next_nei)[neighbor] == 0) {
-                    IGRAPH_CHECK(igraph_dqueue_int_push(&q, neighbor));
-                }
-                VECTOR(next_nei)[act_node]++;
-            } else {
-                /* we've met this vertex and it has no more children */
-                IGRAPH_CHECK(igraph_vector_int_push_back(&out, act_node));
-                igraph_dqueue_int_pop_back(&q);
-                num_seen++;
-
-                if (num_seen % 10000 == 0) {
-                    /* time to report progress and allow the user to interrupt */
-                    IGRAPH_PROGRESS("Strongly connected components: ",
-                                    num_seen * 50.0 / no_of_nodes, NULL);
-                    IGRAPH_ALLOW_INTERRUPTION();
-                }
-            }
-        } /* while q */
-    }  /* for */
-
-    IGRAPH_PROGRESS("Strongly connected components: ", 50.0, NULL);
-
-    igraph_adjlist_destroy(&adjlist);
+    IGRAPH_VECTOR_INT_INIT_FINALLY(&targets, ecount);
+    igraph_eit_t eit;
+    IGRAPH_CHECK(igraph_eit_create(graph, igraph_ess_all(IGRAPH_EDGEORDER_FROM), &eit));
+    IGRAPH_FINALLY(igraph_eit_destroy, &eit);
+    for (igraph_int_t i = 0; !IGRAPH_EIT_END(eit); IGRAPH_EIT_NEXT(eit), i++) {
+        IGRAPH_ALLOW_INTERRUPTION_LIMITED(iter, 100000);
+        VECTOR(targets)[i] = IGRAPH_TO(graph, IGRAPH_EIT_GET(eit));
+    }
+    igraph_eit_destroy(&eit);
     IGRAPH_FINALLY_CLEAN(1);
 
-    IGRAPH_CHECK(igraph_adjlist_init(graph, &adjlist, IGRAPH_IN, IGRAPH_LOOPS_ONCE, IGRAPH_MULTIPLE));
-    IGRAPH_FINALLY(igraph_adjlist_destroy, &adjlist);
+    IGRAPH_VECTOR_INT_INIT_FINALLY(&stack, vcount);
+    IGRAPH_VECTOR_INT_INIT_FINALLY(&next_edge, vcount);
+    IGRAPH_VECTOR_BOOL_INIT_FINALLY(&is_root, vcount);
 
-    /* OK, we've the 'out' values for the nodes, let's use them in
-       decreasing order with the help of a heap */
-
-    igraph_vector_int_null(&next_nei);             /* mark already added vertices */
-    num_seen = 0;
-
-    while (!igraph_vector_int_empty(&out)) {
-        igraph_int_t act_component_size;
-        igraph_int_t grandfather = igraph_vector_int_pop_back(&out);
-
-        if (VECTOR(next_nei)[grandfather] != 0) {
+    for (igraph_int_t start = 0; start < vcount; start++) {
+        if (VECTOR(*rindex)[start] != 0) {
             continue;
         }
-        VECTOR(next_nei)[grandfather] = 1;
-        act_component_size = 1;
-        if (membership) {
-            VECTOR(*membership)[grandfather] = no_of_components;
-        }
-        IGRAPH_CHECK(igraph_dqueue_int_push(&q, grandfather));
 
-        num_seen++;
-        if (num_seen % 10000 == 0) {
-            /* time to report progress and allow the user to interrupt */
-            IGRAPH_PROGRESS("Strongly connected components: ",
-                            50.0 + num_seen * 50.0 / no_of_nodes, NULL);
-            IGRAPH_ALLOW_INTERRUPTION();
-        }
+        igraph_int_t to_visit = start;
 
-        while (!igraph_dqueue_int_empty(&q)) {
-            igraph_int_t act_node = igraph_dqueue_int_pop_back(&q);
-            const igraph_vector_int_t *tmp = igraph_adjlist_get(&adjlist, act_node);
-            const igraph_int_t n = igraph_vector_int_size(tmp);
-            for (igraph_int_t i = 0; i < n; i++) {
-                igraph_int_t neighbor = VECTOR(*tmp)[i];
-                if (VECTOR(next_nei)[neighbor] != 0) {
-                    continue;
+        do {
+            IGRAPH_ALLOW_INTERRUPTION_LIMITED(iter, 10000);
+
+            if (to_visit >= 0) {
+                VECTOR(*rindex)[to_visit] = visiting_index++;
+                VECTOR(stack)[path_length] = to_visit;
+                VECTOR(next_edge)[path_length] = VECTOR(offsets)[to_visit];
+                VECTOR(is_root)[path_length] = true;
+                path_length++;
+                to_visit = -1;
+            }
+
+            const igraph_int_t v = VECTOR(stack)[path_length - 1];
+            const igraph_int_t end = VECTOR(offsets)[v + 1];
+            igraph_int_t v_rindex = VECTOR(*rindex)[v];
+            igraph_int_t j = VECTOR(next_edge)[path_length - 1];
+
+            for (; j < end; j++) {
+                const igraph_int_t w = VECTOR(targets)[j];
+                const igraph_int_t w_rindex = VECTOR(*rindex)[w];
+                if (w_rindex == 0) {
+                    /* Visit w first. We will return to this same edge afterwards, to
+                     * update the value of v based on the final value of w. */
+                    to_visit = w;
+                    break;
                 }
-                IGRAPH_CHECK(igraph_dqueue_int_push(&q, neighbor));
-                VECTOR(next_nei)[neighbor] = 1;
-                act_component_size++;
-                if (membership) {
-                    VECTOR(*membership)[neighbor] = no_of_components;
-                }
-
-                num_seen++;
-                if (num_seen % 10000 == 0) {
-                    /* time to report progress and allow the user to interrupt */
-                    IGRAPH_PROGRESS("Strongly connected components: ",
-                                    50.0 + num_seen * 50.0 / no_of_nodes, NULL);
-                    IGRAPH_ALLOW_INTERRUPTION();
+                if (w_rindex < v_rindex) {
+                    v_rindex = w_rindex;
+                    VECTOR(is_root)[path_length - 1] = false;
                 }
             }
-        }
+            VECTOR(*rindex)[v] = v_rindex;
 
-        no_of_components++;
-        if (csize) {
-            IGRAPH_CHECK(igraph_vector_int_push_back(csize, act_component_size));
+            if (to_visit >= 0) {
+                VECTOR(next_edge)[path_length - 1] = j;
+                continue;
+            }
+
+            /* All out-neighbors of v have been processed. */
+            path_length--;
+            if (VECTOR(is_root)[path_length]) {
+                /* The component of v is complete. It consists of v and those pending
+                 * vertices which were visited after v. These are at the top of the
+                 * stack. They can be recognized by their rindex values, as they cannot
+                 * reach incomplete vertices visited before v, while all other pending
+                 * vertices were visited before v, thus have a smaller rindex. */
+                const igraph_int_t component = vcount - component_count;
+                igraph_int_t component_size = 1;
+                while (pending_start < vcount &&
+                       VECTOR(*rindex)[ VECTOR(stack)[pending_start] ] >= v_rindex) {
+                    VECTOR(*rindex)[ VECTOR(stack)[pending_start] ] = component;
+                    pending_start++;
+                    component_size++;
+                }
+                VECTOR(*rindex)[v] = component;
+                visiting_index -= component_size;
+                component_count++;
+                if (csize) {
+                    IGRAPH_CHECK(igraph_vector_int_push_back(csize, component_size));
+                }
+            } else {
+                pending_start--;
+                VECTOR(stack)[pending_start] = v;
+            }
+
+            finished_count++;
+            if (finished_count % 10000 == 0) {
+                IGRAPH_PROGRESS("Strongly connected components: ",
+                                finished_count * 100.0 / vcount, NULL);
+            }
+        } while (path_length > 0);
+    }
+
+    /* Convert to component indices starting at zero, in topological order. */
+    if (membership) {
+        for (igraph_int_t v = 0; v < vcount; v++) {
+            VECTOR(*membership)[v] -= vcount - component_count + 1;
         }
+    }
+    if (csize) {
+        igraph_vector_int_reverse(csize);
+    }
+    if (no) {
+        *no = component_count;
     }
 
     IGRAPH_PROGRESS("Strongly connected components: ", 100.0, NULL);
 
-    if (no) {
-        *no = no_of_components;
-    }
-
-    /* Clean up */
-    igraph_adjlist_destroy(&adjlist);
-    igraph_vector_int_destroy(&out);
-    igraph_dqueue_int_destroy(&q);
-    igraph_vector_int_destroy(&next_nei);
-    IGRAPH_FINALLY_CLEAN(4);
+    igraph_vector_bool_destroy(&is_root);
+    igraph_vector_int_destroy(&next_edge);
+    igraph_vector_int_destroy(&stack);
+    igraph_vector_int_destroy(&targets);
+    igraph_vector_int_destroy(&offsets);
+    igraph_vector_int_destroy(&own_rindex);
+    IGRAPH_FINALLY_CLEAN(6);
 
     /* Update cache */
-    igraph_i_property_cache_set_bool_checked(graph, IGRAPH_PROP_IS_STRONGLY_CONNECTED, no_of_components == 1);
-    if (no_of_components == 1) {
+    igraph_i_property_cache_set_bool_checked(graph, IGRAPH_PROP_IS_STRONGLY_CONNECTED, component_count == 1);
+    if (component_count == 1) {
         igraph_i_property_cache_set_bool_checked(graph, IGRAPH_PROP_IS_WEAKLY_CONNECTED, true);
     }
 
